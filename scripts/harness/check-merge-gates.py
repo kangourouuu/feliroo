@@ -71,20 +71,20 @@ def check_template(body: str, template: str) -> GateResult:
     return not empty, f"missing or empty: {sorted(empty)}" if empty else "every section is filled"
 
 
-def check_checks(checks: list[dict], verdict_passed: bool) -> GateResult:
+def check_checks(checks: list[dict]) -> GateResult:
     if not checks:
-        return verdict_passed, "no checks exist, so this follows the reviewer's verdict"
+        return False, "no checks reported"
     waiting = [check for check in checks if check["bucket"] not in ("pass", "skipping")]
     return not waiting, f"not green: {waiting}" if waiting else f"{len(checks)} checks are green"
 
 
-def check_quality_gate(verdict: str, verdict_passed: bool) -> GateResult:
-    if not verdict_passed:
-        return False, "the newest verdict is not a PASS on the head commit"
-    codes = review_checks["quality_gate_codes"](verdict)
-    if not codes:
-        return False, "the verdict has no separate line '`quality-gate.py`: exit 0'"
-    return not any(codes), f"quality-gate.py exit codes posted by the reviewer: {codes}"
+def check_quality_gate(checks: list[dict]) -> GateResult:
+    harness = [check for check in checks if check.get("name") == "harness-checks"]
+    if not harness:
+        return False, "missing harness-checks CI check"
+    if all(check.get("bucket") == "pass" for check in harness):
+        return True, "harness-checks passed"
+    return False, f"harness-checks is not passing: {harness}"
 
 
 def check_approval(pr: dict, reviews: list[dict]) -> GateResult:
@@ -120,8 +120,8 @@ def evaluate_gates(facts: dict) -> dict[str, GateResult]:
         "base branch": base,
         "title and commits": check_subjects(pr),
         "PR template": check_template(pr["body"], facts["template"]),
-        "checks": check_checks(facts["checks"], review[0]),
-        "quality gate": check_quality_gate(verdict, review[0]),
+        "checks": check_checks(facts["checks"]),
+        "quality gate": check_quality_gate(facts["checks"]),
         "user approval": check_approval(pr, facts["reviews"]),
         "worker reports": check_reports(pr, run_log),
     }

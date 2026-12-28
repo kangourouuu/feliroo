@@ -19,11 +19,6 @@ def score_review(diff: str, pr: dict, head: str, repo_root: Path) -> dict:
         errors.append("newest trusted verdict must begin with exact PASS or CHANGES NEEDED")
     if not CHECKS["has_reviewed_commit"](verdict, head):
         errors.append(f"the verdict must have an unindented Reviewed commit line naming {head}")
-    codes = CHECKS["quality_gate_codes"](verdict)
-    if first == "PASS" and codes != [0]:
-        errors.append("PASS requires exactly one quality-gate.py exit code: 0")
-    elif first == "CHANGES NEEDED" and (not codes or len(set(codes)) != 1):
-        errors.append("CHANGES NEEDED requires one or more non-conflicting quality-gate.py codes")
     grouped = CHECKS["finding_locations"](CHECKS["finding_lines"](verdict))
     files = CHECKS["diff_locations"](diff)
     if first == "PASS" and any(grouped):
