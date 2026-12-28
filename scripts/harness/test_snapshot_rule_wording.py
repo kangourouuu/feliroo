@@ -36,26 +36,46 @@ class SnapshotRuleWordingTest(unittest.TestCase):
         for expected in (
             "**Step 0.** A dispatch record, fresh `.agent-runs/report.md`, and finish record",
             "**Step 1.** Evaluation passing on the latest head",
-            "**Step 2.** A blind-review `PASS` comment on the latest head with a `Reviewer:`",
-            "`Fallback: Claude has no allowance`",
-            "without running tests or `quality-gate.py` locally",
+            "**Step 2.** A blind-review `PASS` comment on the latest head",
             "**Step 3.** Owner approval from `kangourouuu` on the latest head.",
         ):
             self.assertIn(expected, section_six)
+        step_two_lines = [
+            line for line in section_six.splitlines() if line.startswith("- **Step 2.**")
+        ]
+        self.assertEqual(len(step_two_lines), 1)
+        step_two = step_two_lines[0]
+        for expected in (
+            "`PASS` on line 1",
+            "`Reviewer: claude-opus-5-6` or `Reviewer: gemini-4-neon` on line 2",
+            "`Fallback: Claude has no allowance` on line 3 only for `gemini-4-neon`",
+            "full head commit on a `Reviewed commit` line after those lines",
+            "without running tests or `quality-gate.py` locally",
+        ):
+            self.assertIn(expected, step_two)
+        self.assertNotIn("Claude Opus 5.6", step_two)
+        self.assertNotIn("Gemini 4 Neon", step_two)
 
     def test_blind_review_skill_requires_reviewer_and_fallback(self):
         agents_skill = read_repo_text(".agents/skills/blind-review/SKILL.md")
         claude_skill = read_repo_text(".claude/skills/blind-review/SKILL.md")
         self.assertEqual(agents_skill, claude_skill)
+        expected_lines = [
+            "Line 1 is exactly `PASS` or `CHANGES NEEDED`",
+            "Line 2 is `Reviewer: claude-opus-5-6` (or `Reviewer: gemini-4-neon` for the fallback)",
+            "For `gemini-4-neon`, line 3 is exactly `Fallback: Claude has no allowance`",
+            "After those lines, one line starts with `Reviewed commit`",
+        ]
         for expected in (
             "Do not run tests or `quality-gate.py` locally",
-            "The first line is exactly `PASS` or `CHANGES NEEDED`",
-            "One line starts with `Reviewed commit`",
             "## Findings",
-            "One `Reviewer:` line naming the reviewer model",
-            "`Fallback: Claude has no allowance`",
+            *expected_lines,
         ):
             self.assertIn(expected, agents_skill)
+        self.assertNotIn("Claude Opus 5.6", agents_skill)
+        self.assertNotIn("Gemini 4 Neon", agents_skill)
+        positions = [agents_skill.index(item) for item in expected_lines]
+        self.assertEqual(positions, sorted(positions))
 
 
 if __name__ == "__main__":
