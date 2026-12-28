@@ -1,4 +1,6 @@
 import re
+import stat
+from pathlib import Path
 
 LINK_RE = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 MARKUP_CHARS = str.maketrans("", "", "*_\\")
@@ -41,10 +43,23 @@ def find_unused_sources(sources, questions):
     return sorted(s["id"] for s in sources if is_official(s) and s["id"] not in used)
 
 
-def find_snapshot_errors(filenames, sources):
+def snapshot_body(text):
+    if not text.startswith("---\n"):
+        return text
+    _, sep, body = text[4:].partition("\n---\n")
+    return body.removeprefix("\n") if sep else ""
+
+
+def find_snapshot_errors(entries, sources):
     allowed = {"status.json"} | {f"{s['id']}.md" for s in sources if is_official(s)}
-    msg = "does not belong to an official source"
-    return [f"snapshots/{name}: {msg}" for name in sorted(filenames) if name not in allowed]
+    errors = []
+    for entry in sorted(entries, key=lambda item: item.name if isinstance(item, Path) else item):
+        name = entry.name if isinstance(entry, Path) else entry
+        if name not in allowed:
+            errors.append(f"snapshots/{name}: does not belong to an official source")
+        elif isinstance(entry, Path) and not stat.S_ISREG(entry.lstat().st_mode):
+            errors.append(f"snapshots/{name}: not a regular file")
+    return errors
 
 
 def find_snapshot_text_errors(snapshot_dir, sources):
@@ -54,11 +69,18 @@ def find_snapshot_text_errors(snapshot_dir, sources):
             continue
         name = f"{source['id']}.md"
         path = snapshot_dir / name
-        if not path.is_file():
+        try:
+            mode = path.lstat().st_mode
+        except FileNotFoundError:
             errors.append(f"snapshots/{name}: missing snapshot file")
             continue
-        phrase = source.get("must_contain", "")
-        text = path.read_text(encoding="utf-8")
-        if remove_markup(phrase) not in remove_markup(text):
+        if not stat.S_ISREG(mode):
+            errors.append(f"snapshots/{name}: not a regular file")
+            continue
+        phrase = source.get("must_contain")
+        if not isinstance(phrase, str) or not phrase.strip():
+            continue
+        body = snapshot_body(path.read_text(encoding="utf-8"))
+        if remove_markup(phrase) not in remove_markup(body):
             errors.append(f"snapshots/{name}: missing must_contain {phrase!r}")
     return errors
