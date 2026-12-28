@@ -22,8 +22,9 @@ LABEL_RE = re.compile(r"- \*\*[^*]+:\*\*")
 
 GateResult = tuple[bool, str]
 review_checks = runpy.run_path(f"{REPO_ROOT}/scripts/harness/review-checks.py")
-visible_lines, newest_verdict, names_head = map(
-    review_checks.__getitem__, ("visible_lines", "newest_verdict", "names_head")
+visible_lines, newest_verdict, names_head, latest_checks = map(
+    review_checks.__getitem__,
+    ("visible_lines", "newest_verdict", "names_head", "latest_checks"),
 )
 approval_review = runpy.run_path(str(Path(__file__).with_name("github-approval-review.py")))
 gate_reports = runpy.run_path(str(Path(__file__).with_name("merge-gate-reports.py")))
@@ -109,7 +110,7 @@ def check_reports(pr: dict, run_log: list[dict]) -> GateResult:
 
 
 def evaluate_gates(facts: dict) -> dict[str, GateResult]:
-    pr, run_log = facts["pr"], facts["run_log"]
+    pr, run_log, checks = facts["pr"], facts["run_log"], latest_checks(facts["checks"])
     verdict = newest_verdict(pr)
     review = check_verdict(verdict, pr["headRefOid"])
     merges, base_ref = facts.get("merges_cleanly", True), pr["baseRefName"]
@@ -120,8 +121,8 @@ def evaluate_gates(facts: dict) -> dict[str, GateResult]:
         "base branch": base,
         "title and commits": check_subjects(pr),
         "PR template": check_template(pr["body"], facts["template"]),
-        "checks": check_checks(facts["checks"]),
-        "quality gate": check_quality_gate(facts["checks"]),
+        "checks": check_checks(checks),
+        "quality gate": check_quality_gate(checks),
         "user approval": check_approval(pr, facts["reviews"]),
         "worker reports": check_reports(pr, run_log),
     }
@@ -176,9 +177,10 @@ def main(argv: list[str] | None = None, run_log: Path | None = None) -> int:
         parser.error("pr must be greater than zero")
     try:
         pr = read_pr(number)
+        checks = json.loads(read_gh("pr", "checks", str(number), "--json", "name,bucket,link"))
         facts = {
             "pr": pr,
-            "checks": json.loads(read_gh("pr", "checks", str(number), "--json", "name,bucket")),
+            "checks": checks,
             "reviews": read_reviews(number),
             "run_log": read_run_log(run_log or run_log_path()),
             "template": TEMPLATE.read_text(encoding="utf-8"),

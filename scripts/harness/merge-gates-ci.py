@@ -24,7 +24,7 @@ def merges_on_github(number: int) -> bool:
 
 def build_facts(number: int) -> dict:
     pr = gate["read_pr"](number)
-    checks = json.loads(gate["read_gh"]("pr", "checks", str(number), "--json", "name,bucket"))
+    checks = json.loads(gate["read_gh"]("pr", "checks", str(number), "--json", "name,bucket,link"))
     return {
         "pr": pr,
         "checks": without_own_check(checks),
