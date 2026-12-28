@@ -1,7 +1,7 @@
 import fcntl
 import importlib.util
 import io
-import subprocess
+import subprocess  # nosec B404
 import sys
 import tempfile
 import unittest
@@ -17,7 +17,8 @@ HTTPS_ORIGIN = "https://github.com/kangourouuu/feliroo.git"
 
 def git(repo, *args):
     cmd = ["git", "-C", str(repo), *args]
-    return subprocess.run(cmd, check=True, capture_output=True, text=True).stdout.strip()
+    out = subprocess.run(cmd, check=True, capture_output=True, text=True)  # nosec B603
+    return out.stdout.strip()
 
 
 def init_repo(repo, *bodies):
@@ -82,9 +83,8 @@ class DevContainerRunTests(unittest.TestCase):
         self.write_token()
         for bad in ({}, {"FELIROO_APPROVED_COMMIT": ""}, {"FELIROO_APPROVED_COMMIT": "-bad"}):
             calls = []
-            self.assertNotEqual(0, self.call(env=bad, runner=calls.append))
-            locked = (self.state / "run.lock").exists()
-            self.assertEqual((True, [], False), (bool(self.err), calls, locked))
+            fail = self.call(env=bad, runner=calls.append) != 0 and bool(self.err)
+            self.assertEqual((True, [], False), (fail, calls, (self.state / "run.lock").exists()))
 
     def test_wrapper_refuses_second_run_before_checkout(self):
         calls = []
@@ -112,8 +112,10 @@ class DevContainerRunTests(unittest.TestCase):
             return ok(f"{HTTPS_ORIGIN}\n") if "get-url" in cmd else ok()
 
         self.assertEqual(0, self.call(runner=fake))
-        git_ops = {"clone", "remote", "reset", "clean", "fetch", "checkout"}
-        ops = [next(x for x in c[0] if x in git_ops) for c in calls[:-1]]
+        ops = [
+            next(x for x in c[0] if x in {"clone", "remote", "reset", "clean", "fetch", "checkout"})
+            for c in calls[:-1]
+        ]
         self.assertEqual(["clone", "remote", "reset", "clean", "fetch", "checkout"], ops)
         for cmd, _, env, _ in (calls[0], calls[4]):
             joined = " ".join(cmd)
@@ -121,8 +123,8 @@ class DevContainerRunTests(unittest.TestCase):
             self.assertTrue("$GH_TOKEN" in joined and "secret-one" not in joined)
             self.assertEqual("secret-one", env.get("GH_TOKEN"))
         ecmd, ecwd, eenv, efds = calls[-1]
-        self.assertEqual((self.checkout, 1), (ecwd, len(efds)))
-        self.assertEqual(["--lock-fd", str(efds[0])], ecmd[-2:])
+        expected = (self.checkout, 1, ["--lock-fd", str(efds[0])])
+        self.assertEqual(expected, (ecwd, len(efds), ecmd[-2:]))
         self.assertNotIn("GH_TOKEN", eenv)
 
     def test_wrapper_refuses_non_https_origin(self):
@@ -148,14 +150,12 @@ class DevContainerRunTests(unittest.TestCase):
         self.write_token()
         marker, lock_path = self.root / "ran.txt", self.state / "run.lock"
         body = (
-            f"import fcntl, pathlib\nf = open({str(lock_path)!r}, 'r+')\n"
+            f"import fcntl, pathlib; f = open({str(lock_path)!r}, 'r+')\n"
             "try: fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB); s = 'u'\n"
             "except BlockingIOError: s = 'l'\n"
             f"pathlib.Path({str(marker)!r}).write_text(f'approved:{{s}}')\n"
         )
-        sha_a = init_repo(
-            self.checkout, body, f"import pathlib\npathlib.Path({str(marker)!r}).write_text('d')\n"
-        )
+        sha_a = init_repo(self.checkout, body, f"open({str(marker)!r}, 'w').write('d')\n")
         self.assertEqual(0, self.call(sha=sha_a, runner=self.hybrid()))
         head = git(self.checkout, "rev-parse", "HEAD")
         self.assertEqual((sha_a, "approved:l"), (head, marker.read_text(encoding="utf-8")))
@@ -170,10 +170,9 @@ class DevContainerRunTests(unittest.TestCase):
     def test_check_only_refuses_token_mount_or_gh_token(self):
         calls, args = [], ("--check-only", "--sources-file", str(self.sources))
         self.write_token()
-        self.assertNotEqual(0, self.call(args, runner=calls.append))
-        self.assertTrue(self.err)
+        self.assertTrue(self.call(args, runner=calls.append) != 0 and bool(self.err))
         self.token.unlink()
-        env = {"FELIROO_APPROVED_COMMIT": SHA_A, "GH_TOKEN": "v"}
+        env = {"FELIROO_APPROVED_COMMIT": SHA_A, "GH_TOKEN": "v"}  # nosec B105
         self.assertNotEqual(0, self.call(args, env=env, runner=calls.append))
         with self.assertRaises(SystemExit):
             self.call(("--check-only",), runner=calls.append)
@@ -182,8 +181,8 @@ class DevContainerRunTests(unittest.TestCase):
     def test_check_only_requires_approved_commit_matching_head(self):
         seen, args = [], ("--check-only", "--sources-file", str(self.sources))
         sha = init_repo(self.checkout, "import sys\n")
-        self.assertNotEqual(0, self.call(args, sha=SHA_B, runner=self.hybrid(seen)))
-        self.assertEqual((1, True), (len(seen), bool(self.err)))
+        bad_ok = self.call(args, sha=SHA_B, runner=self.hybrid(seen)) != 0 and bool(self.err)
+        self.assertEqual((True, 1), (bad_ok, len(seen)))
         seen.clear()
         self.assertEqual(0, self.call(args, sha=sha, runner=self.hybrid(seen)))
         self.assertEqual(2, len(seen))
