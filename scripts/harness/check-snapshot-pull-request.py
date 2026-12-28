@@ -60,12 +60,12 @@ def parse_git_header_candidates(header_line: str) -> list[tuple[str, str]]:
     return candidates
 
 
-def parse_prefixed_header(token: str, prefix: str) -> str | None:
-    if token == "/dev/null":
+def parse_prefixed_header(entry: str, prefix: str) -> str | None:
+    if entry == "/dev/null":
         return None
-    value = unquote_token(token)
+    value = unquote_token(entry)
     if not value.startswith(prefix):
-        raise ValueError(f"malformed diff header: {token}")
+        raise ValueError(f"malformed diff header: {entry}")
     return value.removeprefix(prefix)
 
 
