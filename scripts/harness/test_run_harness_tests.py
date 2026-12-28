@@ -35,11 +35,17 @@ class RunHarnessTestsUnitTest(unittest.TestCase):
     def test_find_test_files_and_parse_ran_count(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for name in ("test_b.py", "test_a.py", "helper.py"):
-                write_test(root, name, "")
+            write_test(root, "test_disc_b.py", "")
+            write_test(
+                root,
+                "test_disc_a.py",
+                "import unittest\nclass D(unittest.TestCase):\n    def test_d(self): pass\n",
+            )
+            write_test(root, "helper.py", "")
             (root / "test_dir.py").mkdir()
             found = [p.name for p in self.module.find_test_files(root)]
-            self.assertEqual(found, ["test_a.py", "test_b.py"])
+            self.assertEqual(found, ["test_disc_a.py", "test_disc_b.py"])
+            self.assertEqual(self.module.count_discovered_tests(root), 1)
         self.assertEqual(self.module.parse_ran_count("Ran 1 test in 0.001s\nOK\n"), 1)
         self.assertEqual(
             self.module.parse_ran_count("Ran 2 tests in 0.01s\nRan 16 tests in 0.25s\n"), 16
