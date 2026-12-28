@@ -1,0 +1,19 @@
+---
+trigger: glob
+globs: scripts/harness/test_*.py
+---
+
+# Harness test rules
+
+- Test every branch of any script that refuses, returns early or chooses a path, not only guard or gate branches, so removing the branch fails a test. For example, a cleanup that matches a worktree only through its created-on branch, which a stop record supplies without a checked-out branch, needs its own case. A keyword pattern in a word list that picks a path, such as `HIGH_TRUST_WORD` in `pick-review-tier.py`, needs a case for each singular and plural alternative, so editing one alternative fails a test. Why: a branch that no test reaches can be deleted without any test failing, so a refusal or early return could stop working unseen.
+- Use a temporary run log and a temporary worktree. Never read or write `.agent-runs/` in the repository, and never write into a fixture file under `scripts/harness/fixtures/`. Why: touching live repo state or fixtures pollutes developer worktrees and causes tests to interfere with each other.
+- Tests never run `gh`, Orca or the network. Why: invoking external CLIs or the network makes tests flaky, environment-dependent, or destructive to real PRs and sessions.
+- A run-log test must prove the record it expects, not only that some record exists. Why: checking only that a line was written misses wrong fields, missing values, or mismatched dispatch entries.
+- Update any test asserting a value from `pyproject.toml`, `.github/workflows/harness-checks.yml` or `requirements-snapshots.txt` in the same commit that changes that value. Why: splitting config changes from their test updates leaves a broken commit in history and fails CI.
+- List command output in the PR body for every test file the PR touches and for the folder's full `unittest discover` run, not only a subset. Why: running only a subset hides cross-file regressions and leaves reviewers without proof that the whole suite passes.
+- Resolve test fixtures and repository paths from `__file__` or a temporary directory, never from `Path.cwd()`, so tests pass from any working directory. Why: tests that read the current directory pass only from one location and fail or pass wrongly from another.
+- Exercise the real entry-point script or copied repository skill folders in harness tests rather than testing only a helper module or a helper defined inside the test file. Why: testing isolated helpers misses broken CLI wiring, argument parsing, and real skill-folder layouts.
+- Skip a test for a platform limitation only on the exact platform error code (such as Windows error 1314 for symlink privilege) and re-raise every other `OSError` so setup bugs never turn into skips. Why: a skip on any `OSError` would hide real setup bugs as skipped tests, so only the platform's exact error code may skip.
+- Give every spawned test helper loop its own time limit and disable background git maintenance in temporary test repositories so tests never hang or flake. Why: a helper loop without a time limit, or git maintenance left running, can hang the suite or make it flaky.
+- Verify that every glob in a path-scoped rule file matches at least one tracked file and test missing-stub detection when the target folder already exists. Why: typos in globs silently disable rules and existing target folders can mask bugs checking only directory existence.
+- Update existing harness test fixtures and boundary assertions in the same PR when tightening validation or tier-routing rules, such as updating literal snapshot text in `scripts/harness/test_check_snapshot_ownership.py` when checking `must_contain` or updating `Small`-tier `data/snapshots/` cases in `scripts/harness/test_pick_review_tier_thresholds_and_cli.py` when adding `HIGH_TRUST_DIRS` entries. Why: existing synthetic fixtures and boundary cases otherwise fail CI once the stricter rule lands.

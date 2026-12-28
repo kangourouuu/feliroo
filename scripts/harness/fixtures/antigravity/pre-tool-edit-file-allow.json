@@ -1,0 +1,21 @@
+{
+  "artifactDirectoryPath": "/tmp/antigravity/brain/00000000-0000-0000-0000-000000000001",
+  "conversationId": "00000000-0000-0000-0000-000000000001",
+  "cwd": "/repo",
+  "hookEventName": "PreToolUse",
+  "lastUserInput": "Replace hello with world in README.md.",
+  "modelName": "gemini-4-carbon-low",
+  "rootConversationId": "00000000-0000-0000-0000-000000000001",
+  "stepIdx": 2,
+  "toolCall": {
+    "args": {
+      "Path": "/repo/README.md",
+      "Replacement": "world",
+      "Target": "hello"
+    },
+    "id": "call_0000000000000006",
+    "name": "edit_file"
+  },
+  "transcriptPath": "/tmp/antigravity/transcript.jsonl",
+  "workspacePaths": ["/repo"]
+}

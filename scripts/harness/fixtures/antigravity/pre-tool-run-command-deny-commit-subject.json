@@ -1,0 +1,21 @@
+{
+  "artifactDirectoryPath": "/tmp/antigravity/brain/00000000-0000-0000-0000-000000000001",
+  "conversationId": "00000000-0000-0000-0000-000000000001",
+  "cwd": "/repo",
+  "hookEventName": "PreToolUse",
+  "lastUserInput": "Commit the README with a plain message.",
+  "modelName": "gemini-4-carbon-low",
+  "rootConversationId": "00000000-0000-0000-0000-000000000001",
+  "stepIdx": 2,
+  "toolCall": {
+    "args": {
+      "CommandLine": "git commit -m x -- README.md",
+      "WaitMsBeforeAsync": 5000,
+      "toolSummary": "Commit README"
+    },
+    "id": "call_0000000000000003",
+    "name": "run_command"
+  },
+  "transcriptPath": "/tmp/antigravity/transcript.jsonl",
+  "workspacePaths": ["/repo"]
+}

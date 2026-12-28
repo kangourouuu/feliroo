@@ -1,0 +1,2 @@
+#!/bin/sh
+exec python3 scripts/harness/quality-gate.py --quick

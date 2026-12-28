@@ -1,0 +1,159 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/harness/hook-command-dirs.py",
+      "line": 28,
+      "kind": "wrong logic",
+      "summary": "A change of folder before || is ignored, so a later write into a protected folder is allowed.",
+      "corrected_by": "c3243e6ec88dbe7e61e958b898ab4a0e0b8da165"
+    },
+    {
+      "file": "scripts/harness/hook-command-dirs.py",
+      "line": 35,
+      "kind": "wrong logic",
+      "summary": "A bare cd uses the real home folder even when HOME is set to a protected folder directly in front of that cd.",
+      "corrected_by": "8eb264dec9d7482ff13b763a4323421c4c366127"
+    },
+    {
+      "file": "scripts/harness/hook-command-dirs.py",
+      "line": 37,
+      "kind": "wrong logic",
+      "summary": "Only one previous folder is remembered, so cd - after a command that may not run is resolved to the wrong folder.",
+      "corrected_by": "2ff36973bee57886d93fe2bb78aadb64e79bdaa4"
+    },
+    {
+      "file": "scripts/harness/hook-command-dirs.py",
+      "line": 57,
+      "kind": "wrong logic",
+      "summary": "A cd before && counts as certain even when a failed command before it means that it never runs.",
+      "corrected_by": "c3243e6ec88dbe7e61e958b898ab4a0e0b8da165"
+    },
+    {
+      "file": "scripts/harness/hook-command-lexer.py",
+      "line": 27,
+      "kind": "wrong logic",
+      "summary": "The zsh redirect >! is not recognised, so a write to a protected file through it is allowed.",
+      "corrected_by": "f98fa71603da422afe3ccf119cc6e511d1980b20"
+    },
+    {
+      "file": "scripts/harness/hook-command-parser.py",
+      "line": 25,
+      "kind": "wrong logic",
+      "summary": "Shells such as tcsh and csh are not in the list, so the commands they are given are never checked.",
+      "corrected_by": "3e3f39645131ab095d2b51a2002fe8f67b6faa36"
+    },
+    {
+      "file": "scripts/harness/hook-command-parser.py",
+      "line": 89,
+      "kind": "wrong logic",
+      "summary": "A whole command line passed as one word to npx -c or watch is not read, so a forbidden push inside it is allowed.",
+      "corrected_by": "fc7d1fb2ac3b320fa28a77290f3002b247bf66c3"
+    },
+    {
+      "file": "scripts/harness/hook-command-parser.py",
+      "line": 107,
+      "kind": "wrong logic",
+      "summary": "A nested script is checked against one possible folder only, although the outer command can be in several.",
+      "corrected_by": "c3243e6ec88dbe7e61e958b898ab4a0e0b8da165"
+    },
+    {
+      "file": "scripts/harness/hook-command-parser.py",
+      "line": 133,
+      "kind": "wrong logic",
+      "summary": "Only an empty pair of brackets is refused, so a zsh glob qualifier that runs code is allowed.",
+      "corrected_by": "f98fa71603da422afe3ccf119cc6e511d1980b20"
+    },
+    {
+      "file": "scripts/harness/hook-command-state.py",
+      "line": 31,
+      "kind": "wrong logic",
+      "summary": "The -J option of xargs is treated as a plain option, so the replaced word hides which program runs.",
+      "corrected_by": "c3243e6ec88dbe7e61e958b898ab4a0e0b8da165"
+    },
+    {
+      "file": "scripts/harness/hook-command-state.py",
+      "line": 95,
+      "kind": "wrong logic",
+      "summary": "Only shells count as running a script, so a file that was just written can be run directly or with Python.",
+      "corrected_by": "c3243e6ec88dbe7e61e958b898ab4a0e0b8da165"
+    },
+    {
+      "file": "scripts/harness/hook-file-guards.py",
+      "line": 11,
+      "kind": "wrong logic",
+      "summary": "Programs that write files and are not in this list, such as touch, may change a protected file.",
+      "corrected_by": "3e3f39645131ab095d2b51a2002fe8f67b6faa36"
+    },
+    {
+      "file": "scripts/harness/hook-file-guards.py",
+      "line": 13,
+      "kind": "wrong logic",
+      "summary": "The code given to awk is not checked, so awk can write to a protected file.",
+      "corrected_by": "2ff36973bee57886d93fe2bb78aadb64e79bdaa4"
+    },
+    {
+      "file": "scripts/harness/hook-file-guards.py",
+      "line": 86,
+      "kind": "wrong logic",
+      "summary": "The w command of sed writes a file without the in-place option, so it can write to a protected file.",
+      "corrected_by": "f98fa71603da422afe3ccf119cc6e511d1980b20"
+    },
+    {
+      "file": "scripts/harness/hook-file-guards.py",
+      "line": 101,
+      "kind": "wrong logic",
+      "summary": "Only the target of cp -l is checked, so a hard link to a protected file can be made and then written to.",
+      "corrected_by": "019a9ccdf1c0078fdf76286306a7ca537ba737b4"
+    },
+    {
+      "file": "scripts/harness/hook-file-guards.py",
+      "line": 112,
+      "kind": "wrong logic",
+      "summary": "Interpreter code that comes from a variable or a pipe is not refused, although the guard cannot read it.",
+      "corrected_by": "c3243e6ec88dbe7e61e958b898ab4a0e0b8da165"
+    },
+    {
+      "file": "scripts/harness/hook-git-guards.py",
+      "line": 115,
+      "kind": "wrong logic",
+      "summary": "Only the option form of the config editor is refused, so git config edit can start any editor command.",
+      "corrected_by": "c3243e6ec88dbe7e61e958b898ab4a0e0b8da165"
+    },
+    {
+      "file": "scripts/harness/hook-git-guards.py",
+      "line": 117,
+      "kind": "wrong logic",
+      "summary": "A read option anywhere in the command marks it as a read, so git config set with --list can write a protected file.",
+      "corrected_by": "2ff36973bee57886d93fe2bb78aadb64e79bdaa4"
+    },
+    {
+      "file": "scripts/harness/hook-git-guards.py",
+      "line": 133,
+      "kind": "wrong logic",
+      "summary": "The rm command of git has no guard, so it can delete a protected file.",
+      "corrected_by": "06ca30a81728341cf188d3cfcdfc3c8786089837"
+    },
+    {
+      "file": "scripts/harness/hook-git-guards.py",
+      "line": 145,
+      "kind": "wrong logic",
+      "summary": "The folder given with git -C is not used for the config file target, so a protected file can be written.",
+      "corrected_by": "c3243e6ec88dbe7e61e958b898ab4a0e0b8da165"
+    },
+    {
+      "file": "scripts/harness/hook-git-guards.py",
+      "line": 178,
+      "kind": "wrong logic",
+      "summary": "Options that run a command, such as --upload-pack, are allowed for git commands without their own guard.",
+      "corrected_by": "2ff36973bee57886d93fe2bb78aadb64e79bdaa4"
+    },
+    {
+      "file": "scripts/harness/hook-git-guards.py",
+      "line": 179,
+      "kind": "wrong logic",
+      "summary": "The -x option of git difftool runs any command and is not refused.",
+      "corrected_by": "7ffa1acd5b255093120ed7083742322928ad42c9"
+    }
+  ]
+}

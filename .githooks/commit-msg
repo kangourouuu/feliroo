@@ -1,0 +1,2 @@
+#!/bin/sh
+exec python3 scripts/harness/git-hook-checks.py commit-msg "$1"

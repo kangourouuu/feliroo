@@ -1,0 +1,40 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/harness/retro.py",
+      "line": 12,
+      "kind": "wrong logic",
+      "summary": "The record of a user approval has no worker report, so the rule counts it as a failed worker and proposes a wrong change.",
+      "corrected_by": "80f0d8ceb9126c7a8751470abb0ee430270c7cc9"
+    },
+    {
+      "file": "scripts/harness/retro.py",
+      "line": 63,
+      "kind": "wrong logic",
+      "summary": "A run log that is not valid UTF-8 ends in a traceback and exit code 1, which means no evidence, and not in exit code 2.",
+      "corrected_by": "f7a0236f0fe117474ebe2fd66f6951b2808dc242"
+    },
+    {
+      "file": "scripts/harness/retro.py",
+      "line": 77,
+      "kind": "wrong logic",
+      "summary": "A comments file that cannot be read ends in a traceback and exit code 1, and not in exit code 2.",
+      "corrected_by": "f7a0236f0fe117474ebe2fd66f6951b2808dc242"
+    },
+    {
+      "file": "scripts/harness/retro.py",
+      "line": 89,
+      "kind": "wrong logic",
+      "summary": "Comments that are not valid JSON, or not an object, end in a traceback and exit code 1, and not in exit code 2.",
+      "corrected_by": "f7a0236f0fe117474ebe2fd66f6951b2808dc242"
+    },
+    {
+      "file": "scripts/harness/retro.py",
+      "line": 96,
+      "kind": "wrong logic",
+      "summary": "The verdict is taken from the first line that starts with one anywhere in the comment, so a quoted verdict can replace the real one.",
+      "corrected_by": "f7a0236f0fe117474ebe2fd66f6951b2808dc242"
+    }
+  ]
+}

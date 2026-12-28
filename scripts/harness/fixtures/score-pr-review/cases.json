@@ -1,0 +1,73 @@
+{
+  "diff": "diff --git a/src/app.py b/src/app.py\n--- a/src/app.py\n+++ b/src/app.py\n@@ -1 +1,2 @@\n-old\n+new\n+added\n",
+  "deletions": "diff --git a/src/app.py b/src/app.py\n--- a/src/app.py\n+++ b/src/app.py\n@@ -1,3 +1,0 @@\n--- keep-flag\n-middle\n----\ndiff --git a/src/new.py b/src/new.py\n--- /dev/null\n+++ b/src/new.py\n@@ -0,0 +1,2 @@\n++++ new\n+other\n",
+  "default_count": "diff --git a/src/app.py b/src/app.py\n--- a/src/app.py\n+++ b/src/app.py\n@@ -3 +3 @@\n-old\n+new\n",
+  "context": "diff --git a/src/app.py b/src/app.py\n--- a/src/app.py\n+++ b/src/app.py\n@@ -1,4 +1,4 @@\n context\n-old\n+new\n context\n-old\n+new\n",
+  "dotfiles": "diff --git a/.gitignore b/.gitignore\n--- a/.gitignore\n+++ b/.gitignore\n@@ -1 +1,2 @@\n-old\n+new\n+line\n",
+  "two_files": "diff --git a/src/app.py b/src/app.py\n--- a/src/app.py\n+++ b/src/app.py\n@@ -1,4 +1,4 @@\n start\n-old\n+new\n\n end\ndiff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -1 +1,2 @@\n-old\n+new\n+added\n",
+  "locations": [
+    "- **src/app.py:2**",
+    "- 2026-12-15T11:00:00Z",
+    "- http://127.0.0.1:8000",
+    "- ./src/app.py:3",
+    "- .gitignore:2"
+  ],
+  "cases": [
+    {
+      "verdict": "CHANGES NEEDED",
+      "findings": "## Findings\n### 1. `src/app.py:2` — Off-by-one\n",
+      "passed": true
+    },
+    {
+      "verdict": "PASS",
+      "findings": "## Findings\n### 1. Nit\n- `src/app.py:2`\n",
+      "passed": false
+    },
+    {
+      "verdict": "CHANGES NEEDED",
+      "findings": "## Commands\n    python run-evals.py\nFindings: `src/app.py:2`\n",
+      "passed": true
+    },
+    {
+      "verdict": "PASS",
+      "findings": "## Findings\n```text\nsrc/app.py:2\n```\n",
+      "passed": true
+    },
+    {
+      "verdict": "PASS",
+      "findings": "## Findings\n\n    src/app.py:2\n",
+      "passed": true
+    },
+    { "verdict": "PASS", "findings": "", "passed": true },
+    {
+      "verdict": "CHANGES NEEDED",
+      "findings": "## Code blocks\n`src/app.py:2`\n",
+      "passed": false
+    },
+    {
+      "verdict": "CHANGES NEEDED",
+      "findings": "## Commands\npython run-evals.py\n### Findings\n- `src/app.py:2`\n",
+      "passed": true
+    },
+    {
+      "verdict": "CHANGES NEEDED",
+      "findings": "## Commands\npython run-evals.py\n**Findings:** `src/app.py:2`\n",
+      "passed": true
+    },
+    {
+      "verdict": "CHANGES NEEDED",
+      "findings": "## Findings\n10.\n    - Location: `src/app.py:2`\n",
+      "passed": true
+    },
+    {
+      "verdict": "CHANGES NEEDED",
+      "findings": "## Findings\n1. Bug\n   - Evidence:\n     - Violates `fabricated/file.py:999`\n     - Location: `src/app.py:2`\n",
+      "passed": false
+    },
+    {
+      "verdict": "CHANGES NEEDED",
+      "findings": "## Findings\n- `AGENTS.md:1`\n  - Evidence: `src/app.py:2`\n",
+      "passed": false
+    }
+  ]
+}

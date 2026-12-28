@@ -1,0 +1,24 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index b9bd1a7..049a4bb 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -67,10 +67,16 @@ Always use high effort. Choose the model by difficulty and by how much harm a mi
+ | Routine: docs, data entry, small edits | Antigravity | Gemini 4 Hydrogen |
+ | Normal features, fixes and tests | Antigravity | Gemini 4 Neon |
+ | High trust: quote and number checks, city filter, security, CI permissions | Claude | Opus 5.5 |
+-| Review of Antigravity work | Claude | Opus 5.5 |
+-| Review of Claude work | Antigravity | Gemini 4 Neon |
+ 
+-The reviewer is never the author. Prefer a different model from the author's. If Antigravity has no allowance left, Claude Sonnet 5.5 takes its implementation work, and a fresh Claude Opus 5.5 agent with no author context reviews it. A blind reviewer may be the same model as the author.
++Blind review depends on the PR's size and risk. Size is the number of changed lines in the diff against its base, additions plus deletions. If a PR fits more than one tier, use the highest tier. A plan review uses the Normal tier reviewer for the same author.
++
++| Tier | What it covers | Reviewer if the author is Antigravity | Reviewer if the author is Claude |
++|---|---|---|---|
++| Small | Docs or data only, up to 400 changed lines, no code, no CI, no business rule | Claude Sonnet 5.5 | Gemini 4 Hydrogen |
++| Normal | Everything that is neither Small nor High trust, up to 400 changed lines | Claude Opus 5.5 | Gemini 4 Neon |
++| High trust | Quote and number checks, city or county filter, security, CI permissions, or over 400 changed lines | Claude Opus 5.5 | Gemini 4 Neon |
++
++The reviewer is never the author. If Antigravity has no allowance left, Claude Sonnet 5.5 takes its implementation work, and a fresh Claude Opus 5.5 agent with no author context reviews any work, at any size and tier. A blind reviewer may be the same model as the author.
+ 
+ ## 7. Branches and commits
+ 

@@ -1,0 +1,40 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/harness/hook-awk-guards.py",
+      "line": 54,
+      "kind": "untested rule",
+      "summary": "No test fails when --include with a separate value is no longer read as a program file.",
+      "corrected_by": "b224684325b195c959e4ee4522f58e71be47c2e4"
+    },
+    {
+      "file": "scripts/harness/hook-awk-guards.py",
+      "line": 60,
+      "kind": "wrong logic",
+      "summary": "The option -i always takes the next word, so with an awk that has no such option it hides the program file that -f names.",
+      "corrected_by": "f63d7c36e973a2133a74520f8a653e20b43bada9"
+    },
+    {
+      "file": "scripts/harness/hook-awk-guards.py",
+      "line": 61,
+      "kind": "wrong logic",
+      "summary": "The value after -i or --include is checked only as a file name and not as program text, so shell code in it is allowed.",
+      "corrected_by": "69a7f625e2648d5c1c9ea22cb816dbc8d2bb7a59"
+    },
+    {
+      "file": "scripts/harness/hook-awk-guards.py",
+      "line": 72,
+      "kind": "untested rule",
+      "summary": "No test fails when the value attached to -i is no longer checked.",
+      "corrected_by": "69a7f625e2648d5c1c9ea22cb816dbc8d2bb7a59"
+    },
+    {
+      "file": "scripts/harness/hook-interpreter-guards.py",
+      "line": 33,
+      "kind": "untested rule",
+      "summary": "No test fails when a script address with an upper-case scheme is no longer refused.",
+      "corrected_by": "32934398eba07710f48847cf7b9d584c9f5e359c"
+    }
+  ]
+}

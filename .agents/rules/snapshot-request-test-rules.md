@@ -1,0 +1,14 @@
+---
+trigger: glob
+globs: scripts/snapshots/test_snapshot_requests*.py, scripts/snapshots/test_snapshot_robots*.py, scripts/snapshots/test_fetch_official_pages*.py
+---
+
+# Snapshot request test rules
+
+- Cover the HTTPS check on both the first URL and every hop, `NoRedirectHandler`, a missing `Location` header, and updating the last-request time when a reply ends. Why: gaps here let redirects downgrade to HTTP, bypass redirect checks, crash on empty headers, or break rate limiting.
+- Cover a byte-order mark, a 400-digit `Crawl-delay`, a 5000-digit `Crawl-delay` and a host with an explicit port in `robots.txt` tests. Why: those edge cases trigger BOM parsing misses, Python integer-string limits, overflow errors, or split host keys.
+- Bound fake responses in timeout and deadline tests so removing a deadline or timeout check fails the test within its own time limit instead of hanging. Why: a fake response that never ends would hang the test run, not fail it, if a deadline or timeout check were removed.
+- Cover a session error reason, a `ValueError` from parsing robots.txt (a 5000-digit `Request-rate` must return a reason and cache the host as skipped, not raise), a redirected `fetched_url`, a missing eCFR title that makes no request and returns a reason, and an id outside `ECFR_ALLOWED_SOURCES`. Why: leaving these untested lets fetcher regressions hide errors, lose redirect provenance, let a parse error escape, or bypass eCFR robots rules.
+- Cover robots.txt agent-group matching in `snapshot-robots.py` so each rule that picks a group fails a test when removed: the exact `feliroo` group beats an earlier partial match, a partial name such as `fel` still applies, agent names match case-insensitively, a repeated agent in two groups counts both, a match on a later `User-agent` line counts, and two partial matches pick the first. Why: without these tests, a selection line could be broken unnoticed, so a host is fetched that should be skipped or the wrong group's delay applies.
+- Cover the Crawl-delay value choice in `snapshot-robots.py` so each line fails a test when removed: an unusable value skips the host whether it comes before or after a valid one, and when two valid values apply the last one sets the wait, tested in both orders. Why: a check that looks at only one value, or a first-value-wins choice, lets a host be fetched faster than robots.txt allows and no test notices.
+- Cover each `RULE_KEYS` entry and the group end in `snapshot-robots.py` so removing one fails a test: a group ends at a `Disallow`, `Allow` or `Request-rate` line, not only `Disallow`, a line outside `RULE_KEYS` such as `Sitemap` leaves the group open, and a blanked `Crawl-delay:` line still ends its group. Why: a group left open takes other agents' rules or delays, so a page is refused or a host is skipped for the wrong agent, and no test notices.

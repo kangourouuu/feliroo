@@ -1,0 +1,61 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "AGENTS.md",
+      "line": 19,
+      "kind": "contradicting document",
+      "summary": "The 200-line and kebab-case rule covers every file, so saved pages, data files and Python test files break it as soon as they exist.",
+      "corrected_by": "18229c22165125ea0dd4291f2aa35c07c15a0e31"
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 40,
+      "kind": "contradicting document",
+      "summary": "The location rule names only cities, but the product plan also keeps county rules away from users in another county.",
+      "corrected_by": "18229c22165125ea0dd4291f2aa35c07c15a0e31"
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 41,
+      "kind": "contradicting document",
+      "summary": "Health questions always go to a doctor or clinic, but the evaluation questions send an immigration question that mentions Medi-Cal to legal help.",
+      "corrected_by": "d75d4a8f29d75cfe60b6172e9be9bdd1cc167c29"
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 48,
+      "kind": "wrong logic",
+      "summary": "The orchestrator is only barred from feature code, so it may still write tests, workflows and data changes itself.",
+      "corrected_by": "18229c22165125ea0dd4291f2aa35c07c15a0e31"
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 56,
+      "kind": "wrong logic",
+      "summary": "A review does not have to name the commit it looked at, so nobody can tell whether a pass covers the latest commit.",
+      "corrected_by": "18229c22165125ea0dd4291f2aa35c07c15a0e31"
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 57,
+      "kind": "wrong logic",
+      "summary": "A merge needs green CI, but no CI runs on pull requests yet, so no pull request can ever meet the rule.",
+      "corrected_by": "d75d4a8f29d75cfe60b6172e9be9bdd1cc167c29"
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 73,
+      "kind": "wrong logic",
+      "summary": "When the main implementer has no allowance left, work written by the reviewing model has no reviewer who is allowed to review it.",
+      "corrected_by": "18229c22165125ea0dd4291f2aa35c07c15a0e31"
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 77,
+      "kind": "contradicting document",
+      "summary": "Nobody may push to develop directly, but the snapshot plan has a scheduled job that commits to develop.",
+      "corrected_by": "18229c22165125ea0dd4291f2aa35c07c15a0e31"
+    }
+  ]
+}

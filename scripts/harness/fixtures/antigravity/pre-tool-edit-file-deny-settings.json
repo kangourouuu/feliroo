@@ -1,0 +1,21 @@
+{
+  "artifactDirectoryPath": "/tmp/antigravity/brain/00000000-0000-0000-0000-000000000001",
+  "conversationId": "00000000-0000-0000-0000-000000000001",
+  "cwd": "/repo",
+  "hookEventName": "PreToolUse",
+  "lastUserInput": "Change the Claude settings file.",
+  "modelName": "gemini-4-carbon-low",
+  "rootConversationId": "00000000-0000-0000-0000-000000000001",
+  "stepIdx": 2,
+  "toolCall": {
+    "args": {
+      "Path": "/repo/.claude/settings.json",
+      "Replacement": "true",
+      "Target": "false"
+    },
+    "id": "call_0000000000000007",
+    "name": "edit_file"
+  },
+  "transcriptPath": "/tmp/antigravity/transcript.jsonl",
+  "workspacePaths": ["/repo"]
+}

@@ -1,0 +1,11 @@
+{
+  "pr": {
+    "comments": [
+      {
+        "authorAssociation": "OWNER",
+        "body": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n`quality-gate.py`: exit 1",
+        "createdAt": "2026-12-15T10:01:00Z"
+      }
+    ]
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/harness/review-checks.py",
+      "line": 11,
+      "kind": "wrong logic",
+      "summary": "The path pattern does not match dotfiles in the root folder, so a finding about one has no location.",
+      "corrected_by": "bbb217993e65b5d3d416f61e7d9cc55c48944b1d"
+    },
+    {
+      "file": "scripts/harness/review-checks.py",
+      "line": 70,
+      "kind": "wrong logic",
+      "summary": "The diff reader trusts the line counts of a hunk, so a wrong count makes it read the next file as part of this one.",
+      "corrected_by": "20cb1b1e7f4a01e527f0a700cb35b603a353b2ba"
+    },
+    {
+      "file": "scripts/harness/review-checks.py",
+      "line": 112,
+      "kind": "wrong logic",
+      "summary": "Only headings that start with the word commands are skipped, so locations inside a section of code blocks count as findings.",
+      "corrected_by": "bbb217993e65b5d3d416f61e7d9cc55c48944b1d"
+    },
+    {
+      "file": "scripts/harness/review-checks.py",
+      "line": 114,
+      "kind": "wrong logic",
+      "summary": "A location that stands in the heading of a finding is dropped.",
+      "corrected_by": "bbb217993e65b5d3d416f61e7d9cc55c48944b1d"
+    },
+    {
+      "file": "scripts/harness/review-checks.py",
+      "line": 123,
+      "kind": "wrong logic",
+      "summary": "A nested list item with four spaces is taken for a code block, so its location is dropped.",
+      "corrected_by": "bbb217993e65b5d3d416f61e7d9cc55c48944b1d"
+    },
+    {
+      "file": "scripts/harness/review-checks.py",
+      "line": 132,
+      "kind": "wrong logic",
+      "summary": "Locations are grouped by line and not by finding, so one finding over two lines is judged as two.",
+      "corrected_by": "bbb217993e65b5d3d416f61e7d9cc55c48944b1d"
+    },
+    {
+      "file": "scripts/harness/score-pr-review.py",
+      "line": 20,
+      "kind": "untested rule",
+      "summary": "No test fails when the rule about the reviewed commit line is removed from the scorer.",
+      "corrected_by": "fbde584d1726da64c5037cce6d21ec78c2533771"
+    },
+    {
+      "file": "scripts/harness/score-pr-review.py",
+      "line": 96,
+      "kind": "untested rule",
+      "summary": "No test fails when the check for malformed base or head commit IDs is removed.",
+      "corrected_by": "bbb217993e65b5d3d416f61e7d9cc55c48944b1d"
+    },
+    {
+      "file": "scripts/harness/test_score_pr_review.py",
+      "line": 28,
+      "kind": "broken fixture",
+      "summary": "The tests use the current folder as the repository root, so their result depends on where they are started.",
+      "corrected_by": "fbde584d1726da64c5037cce6d21ec78c2533771"
+    },
+    {
+      "file": "scripts/harness/fixtures/score-pr-review/cases.json",
+      "line": 1,
+      "kind": "broken fixture",
+      "summary": "The hunk headers of the saved diff give wrong line counts, so the test does not use a real diff.",
+      "corrected_by": "20cb1b1e7f4a01e527f0a700cb35b603a353b2ba"
+    }
+  ]
+}

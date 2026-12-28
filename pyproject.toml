@@ -1,0 +1,45 @@
+[tool.coverage.run]
+source = ["scripts"]
+omit = ["*/test_*.py", "*-test-support.py", "*/fixtures/*"]
+parallel = true
+patch = ["subprocess"]
+
+[tool.coverage.report]
+include_namespace_packages = true
+precision = 2
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+extend-select = [
+    "ANN001",
+    "ANN002",
+    "ANN003",
+    "ANN201",
+    "ANN202",
+    "ANN204",
+    "ANN205",
+    "ANN206",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"test_*.py" = ["ANN"]
+"**/fixtures/**" = ["ANN"]
+"*-test-support.py" = ["ANN"]
+"scripts/check-source-rules.py" = ["ANN"]
+"scripts/check-sources-and-questions.py" = ["ANN"]
+"scripts/harness/spec-check.py" = ["ANN"]
+"scripts/harness/spec-placeholder-rules.py" = ["ANN"]
+"scripts/harness/sync-agent-copies.py" = ["ANN"]
+
+[tool.mypy]
+python_version = "3.14"
+files = ["scripts"]
+warn_redundant_casts = true
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = ["yaml", "markdownify", "bs4", "pdfplumber"]
+ignore_missing_imports = true

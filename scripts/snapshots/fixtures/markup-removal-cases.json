@@ -1,0 +1,18 @@
+{
+  "pairs": [
+    {"input": "**10 days**", "output": "10 days"},
+    {"input": "[10 days](https://x.gov/a)", "output": "10 days"},
+    {"input": "see [Form I-751](https://x.gov/a) and [Form N-400](https://x.gov/b)", "output": "see Form I-751 and Form N-400"},
+    {"input": "[Form I-751](https://x.gov/a \"Form I-751 page\")", "output": "Form I-751"},
+    {"input": "[**Form I-751**](https://x.gov/a)", "output": "Form I-751"},
+    {"input": "snake\\_case", "output": "snakecase"},
+    {"input": "_italic_ and snake_case", "output": "italic and snakecase"},
+    {"input": "a \\ b", "output": "a  b"},
+    {"input": "The Alien\u2019s  Entry", "output": "The Alien\u2019s  Entry"}
+  ],
+  "must_fail": [
+    {"passage": "within **10 days** of such change", "quote": "within 11 days of such change"},
+    {"passage": "[10 days](https://x.gov/a)", "quote": "x.gov"},
+    {"passage": "[Form I-751](https://x.gov/a \"Form I-751 page\")", "quote": "Form I-751 page"}
+  ]
+}

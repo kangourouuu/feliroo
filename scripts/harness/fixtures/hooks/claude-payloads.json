@@ -1,0 +1,49 @@
+{
+  "Bash": {
+    "session_id": "00000000-0000-0000-0000-000000000000",
+    "transcript_path": "/tmp/transcript.jsonl",
+    "cwd": "/repo",
+    "permission_mode": "bypassPermissions",
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "echo claude_phase0_ok",
+      "description": "Print a marker"
+    },
+    "tool_use_id": "toolu_00000000000000000000000a"
+  },
+  "Edit": {
+    "session_id": "00000000-0000-0000-0000-000000000000",
+    "transcript_path": "/tmp/transcript.jsonl",
+    "cwd": "/repo",
+    "permission_mode": "bypassPermissions",
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "/repo/README.md",
+      "old_string": "a",
+      "new_string": "b",
+      "replace_all": false
+    },
+    "tool_use_id": "toolu_00000000000000000000000b"
+  },
+  "Write": {
+    "session_id": "00000000-0000-0000-0000-000000000000",
+    "transcript_path": "/tmp/transcript.jsonl",
+    "cwd": "/repo",
+    "permission_mode": "bypassPermissions",
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "tool_input": { "file_path": "/repo/README.md", "content": "x" },
+    "tool_use_id": "toolu_00000000000000000000000c"
+  },
+  "Stop": {
+    "session_id": "00000000-0000-0000-0000-000000000000",
+    "transcript_path": "/tmp/transcript.jsonl",
+    "cwd": "/repo",
+    "permission_mode": "bypassPermissions",
+    "hook_event_name": "Stop",
+    "stop_hook_active": false,
+    "last_assistant_message": "Done."
+  }
+}

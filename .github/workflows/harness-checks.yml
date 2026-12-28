@@ -1,0 +1,70 @@
+name: Harness checks
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  harness-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install uv and the pinned check tools
+        run: python3 -m pip install --quiet "uv==0.13.14" "ruff==0.17.7" "mypy==2.4.1" "bandit==1.9.4" "detect-secrets==1.5.0"
+      - name: Install the pinned packages with their hashes
+        run: python3 -m pip install --quiet --require-hashes -r requirements-snapshots.txt
+      - name: Make the test environment
+        run: uv venv --quiet --python 3.14 .venv
+      - name: Install the pinned packages in the test environment
+        run: uv pip install --quiet --require-hashes -r requirements-snapshots.txt
+      - name: Unit tests for the harness
+        run: uv run --quiet --no-project --python 3.14 --with coverage==7.18.0 -- coverage run -m unittest discover -s scripts/harness -p "test_*.py"
+      - name: Unit tests for the snapshot scripts
+        run: uv run --quiet --no-project --python 3.14 --with coverage==7.18.0 -- coverage run -m unittest discover -s scripts/snapshots -p "test_*.py"
+      - name: Combine the coverage data
+        run: uv run --quiet --no-project --python 3.14 --with coverage==7.18.0 -- coverage combine
+      - name: Coverage of the harness
+        run: uv run --quiet --no-project --python 3.14 --with coverage==7.18.0 -- coverage report --fail-under=80 --include="scripts/harness/*"
+      - name: Coverage of the top-level scripts
+        run: uv run --quiet --no-project --python 3.14 --with coverage==7.18.0 -- coverage report --fail-under=80 --include="scripts/*.py"
+      - name: Coverage of the snapshot scripts
+        run: uv run --quiet --no-project --python 3.14 --with coverage==7.18.0 -- coverage report --fail-under=80 --include="scripts/snapshots/*"
+      - name: Quality gate against develop
+        run: python3 scripts/harness/quality-gate.py --base origin/develop
+      - name: Eval sets
+        run: python3 scripts/harness/run-evals.py
+      - name: Sources and questions without network
+        run: python3 scripts/check-sources-and-questions.py
+      - name: Rule caps
+        run: python3 scripts/harness/rule-scope.py check --rules-dir .agents/rules
+  code-evidence:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Use the head commit and not the temporary merge commit
+        run: git checkout --quiet --detach HEAD^2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install the packages that the tests import
+        run: python3 -m pip install --quiet --require-hashes -r requirements-snapshots.txt
+      - name: Changed lines that no test notices
+        run: python3 scripts/harness/check-test-strength.py --base origin/develop

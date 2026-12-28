@@ -1,0 +1,33 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/harness/check-merge-gates.py",
+      "line": 19,
+      "kind": "wrong logic",
+      "summary": "Some later comments that ask for changes are not recognised as verdicts, so an older pass still opens the gate.",
+      "corrected_by": "c1b7ea679cdae83d8663d1cc25f1068487cf2b51"
+    },
+    {
+      "file": "scripts/harness/check-merge-gates.py",
+      "line": 22,
+      "kind": "wrong logic",
+      "summary": "A quoted or conditional sentence about the quality gate is accepted as the posted result of a real run.",
+      "corrected_by": "c1b7ea679cdae83d8663d1cc25f1068487cf2b51"
+    },
+    {
+      "file": "scripts/harness/check-merge-gates.py",
+      "line": 78,
+      "kind": "wrong logic",
+      "summary": "Text under a heading that is not in the template counts for the section before it, so an empty section passes as filled in.",
+      "corrected_by": "c1b7ea679cdae83d8663d1cc25f1068487cf2b51"
+    },
+    {
+      "file": "scripts/harness/check-merge-gates.py",
+      "line": 116,
+      "kind": "wrong logic",
+      "summary": "Only the new path of a renamed file is checked, so moving a protected file away is not reported.",
+      "corrected_by": "a1aa82f8606c698e9c12a9afe2c85c9eb0bf2373"
+    }
+  ]
+}

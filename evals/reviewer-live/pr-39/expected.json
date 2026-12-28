@@ -1,0 +1,19 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/check-sources-and-questions.py",
+      "line": 46,
+      "kind": "untested rule",
+      "summary": "No test fails when the check script no longer calls the rules for sources.",
+      "corrected_by": "2c112fffea3038462e08d578c0500a932a1d9b2e"
+    },
+    {
+      "file": "scripts/check-sources-and-questions.py",
+      "line": 47,
+      "kind": "untested rule",
+      "summary": "No test fails when the check script no longer calls the rules for references.",
+      "corrected_by": "2c112fffea3038462e08d578c0500a932a1d9b2e"
+    }
+  ]
+}

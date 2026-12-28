@@ -1,0 +1,26 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/harness/git-hook-checks.py",
+      "line": 21,
+      "kind": "wrong logic",
+      "summary": "The subject is stripped before the check, so a subject with leading spaces is accepted.",
+      "corrected_by": "378f61752ff68556aedc3768eca47856fddaf75f"
+    },
+    {
+      "file": "scripts/harness/git-hook-checks.py",
+      "line": 21,
+      "kind": "wrong logic",
+      "summary": "Python strips more characters than git does, so a subject that starts with a control character or a special space is accepted.",
+      "corrected_by": "464eea2b09b8d6cb1b0cee479498ebf2639905a1"
+    },
+    {
+      "file": "scripts/harness/git-hook-checks.py",
+      "line": 32,
+      "kind": "untested rule",
+      "summary": "No test fails when deleting develop or main by a push is allowed.",
+      "corrected_by": "6e12ea4cd67ebc3a1341e6f7c93e41798e78a48a"
+    }
+  ]
+}

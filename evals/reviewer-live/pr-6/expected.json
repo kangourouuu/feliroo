@@ -1,0 +1,40 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/harness/sync-agent-copies.py",
+      "line": 33,
+      "kind": "wrong logic",
+      "summary": "The drift check compares only the bytes, so a symbolic link in place of a copy passes as a copy.",
+      "corrected_by": "47583d34095c737e771a6114ce22502f39f8554b"
+    },
+    {
+      "file": "scripts/harness/sync-agent-copies.py",
+      "line": 45,
+      "kind": "wrong logic",
+      "summary": "A target folder that is a symbolic link is followed, so files outside the repository can be deleted.",
+      "corrected_by": "47583d34095c737e771a6114ce22502f39f8554b"
+    },
+    {
+      "file": "scripts/harness/sync-agent-copies.py",
+      "line": 67,
+      "kind": "wrong logic",
+      "summary": "Copying onto a symbolic link follows the link and overwrites a file outside the target folder.",
+      "corrected_by": "47583d34095c737e771a6114ce22502f39f8554b"
+    },
+    {
+      "file": "scripts/harness/test_sync_agent_copies.py",
+      "line": 64,
+      "kind": "untested rule",
+      "summary": "No test fails when the sync writes or deletes outside the target folder.",
+      "corrected_by": "97319c855861a9505100bc04cc0ae9bd722a1d47"
+    },
+    {
+      "file": ".agents/skills/write-dispatch-spec/spec-template.md",
+      "line": 1,
+      "kind": "contradicting document",
+      "summary": "The template has no status line, but the phase 1 plan requires a spec to carry one.",
+      "corrected_by": "47583d34095c737e771a6114ce22502f39f8554b"
+    }
+  ]
+}

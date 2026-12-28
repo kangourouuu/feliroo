@@ -1,0 +1,17 @@
+{
+  "artifactDirectoryPath": "/tmp/antigravity/brain/00000000-0000-0000-0000-000000000001",
+  "conversationId": "00000000-0000-0000-0000-000000000001",
+  "cwd": "/repo",
+  "hookEventName": "PreToolUse",
+  "lastUserInput": "Create the Antigravity hooks file.",
+  "modelName": "gemini-4-carbon-low",
+  "rootConversationId": "00000000-0000-0000-0000-000000000001",
+  "stepIdx": 2,
+  "toolCall": {
+    "args": { "Content": "{}\n", "Path": "/repo/.agents/hooks.json" },
+    "id": "call_0000000000000008",
+    "name": "write_file"
+  },
+  "transcriptPath": "/tmp/antigravity/transcript.jsonl",
+  "workspacePaths": ["/repo"]
+}

@@ -1,0 +1,12 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/harness/pick-review-tier.py",
+      "line": 147,
+      "kind": "wrong logic",
+      "summary": "A file list separated by newlines is read as one path, so a guarded file in the list does not raise the tier.",
+      "corrected_by": "ee09681d310338e030e916dab26b96b3c33e6ba8"
+    }
+  ]
+}

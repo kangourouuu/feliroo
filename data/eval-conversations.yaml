@@ -1,0 +1,473 @@
+conversations:
+  - id: rent-limit-then-elk-grove
+    split: held-out
+    turns:
+      - {
+          id: rent-limit-then-elk-grove-1,
+          language: vi,
+          topic: housing,
+          expect: answer,
+          question: "Chung cư mình ở San Jose có 12 căn, xây năm 1970. Chủ nhà được tăng tiền nhà tối đa bao nhiêu vậy?",
+          sources: [sj-rent-stabilization],
+          must_include:
+            [
+              "Covered by the city's Apartment Rent Ordinance",
+              "5% in a 12-month period",
+            ],
+        }
+      - {
+          id: rent-limit-then-elk-grove-2,
+          language: vi,
+          topic: housing,
+          expect: answer,
+          changes_on: 2027-08-01,
+          question: "Còn ở Elk Grove thì sao?",
+          also_about: [us-ca-elk-grove],
+          sources: [oag-rent-caps],
+          must_include:
+            [
+              "The state cap is 8.6% for increases starting August 1, 2026 to July 31, 2027",
+              "It applies over a 12-month period",
+            ],
+          must_not_include:
+            ["San José's 5% cap", "Sacramento's city program covers this building"],
+        }
+      - {
+          id: rent-limit-then-elk-grove-3,
+          language: vi,
+          topic: housing,
+          expect: answer,
+          question: "Quay lại chỗ mình đang ở nha. Mình đang trả 2.000 đô một tháng, tăng tối đa thì lên bao nhiêu?",
+          sources: [sj-rent-stabilization],
+          must_include:
+            ["5% in a 12-month period", "$100 more, for a total of $2,100"],
+          must_not_include:
+            ["A warning that the amount is estimated", "Elk Grove's 8.6% cap"],
+        }
+      - {
+          id: rent-limit-then-elk-grove-4,
+          language: vi,
+          topic: housing,
+          expect: answer,
+          question: "Chủ nhà vừa nhắn tin nói tuần sau tăng 5%. Nhắn tin vậy có được không?",
+          sources: [oag-tenants],
+          must_include:
+            [
+              "No, formal written notice is required",
+              "At least 30 days for an increase of 10% or less",
+            ],
+        }
+
+  - id: minimum-wage-two-cities
+    split: tune
+    turns:
+      - {
+          id: minimum-wage-two-cities-1,
+          language: en,
+          topic: taxes-and-work,
+          expect: answer,
+          changes_on: 2027-01-01,
+          question: "How much is minimum wage here in Elk Grove?",
+          profile: { jurisdiction: us-ca-elk-grove },
+          sources: [dir-minimum-wage],
+          must_include:
+            [
+              "The state rate is $16.90 per hour through December 31, 2026",
+              "$17.40 per hour from January 1, 2027",
+            ],
+          must_not_include: ["San José's $18.45 or $19.00 rate"],
+        }
+      - {
+          id: minimum-wage-two-cities-2,
+          language: en,
+          topic: taxes-and-work,
+          expect: answer,
+          changes_on: 2027-01-01,
+          question: "And in San Jose?",
+          profile: { jurisdiction: us-ca-elk-grove },
+          also_about: [us-ca-san-jose],
+          sources: [sj-minimum-wage],
+          must_include:
+            [
+              "$18.45 per hour through December 31, 2026",
+              "$19.00 per hour from January 1, 2027",
+            ],
+        }
+      - {
+          id: minimum-wage-two-cities-3,
+          language: en,
+          topic: taxes-and-work,
+          expect: answer,
+          changes_on: 2027-01-01,
+          question: "OK, and for a job back where I live?",
+          profile: { jurisdiction: us-ca-elk-grove },
+          sources: [dir-minimum-wage],
+          must_include:
+            [
+              "The state rate is $16.90 per hour through December 31, 2026",
+              "$17.40 per hour from January 1, 2027",
+            ],
+          must_not_include: ["San José's $18.45 or $19.00 rate"],
+        }
+
+  - id: building-year-corrected-san-jose
+    split: held-out
+    turns:
+      - {
+          id: building-year-corrected-san-jose-1,
+          language: en,
+          topic: housing,
+          expect: answer,
+          question: "My apartment building in San Jose has 12 units and was built in 1970. What is the biggest rent increase I can get?",
+          sources: [sj-rent-stabilization],
+          must_include:
+            [
+              "Covered by the city's Apartment Rent Ordinance",
+              "5% in a 12-month period",
+            ],
+        }
+      - {
+          id: building-year-corrected-san-jose-2,
+          language: en,
+          topic: housing,
+          expect: answer,
+          changes_on: 2027-08-01,
+          question: "Sorry, I had that wrong. The building is from 1990, not 1970. What is the limit then?",
+          sources: [sj-rent-stabilization, oag-rent-caps],
+          must_include:
+            [
+              "The city's 5% limit covers three or more units built and occupied before September 7, 1979",
+              "8.6% for increases starting August 1, 2026 to July 31, 2027",
+            ],
+          must_not_include: ["The city's 5% cap applies to this building"],
+        }
+      - {
+          id: building-year-corrected-san-jose-3,
+          language: en,
+          topic: housing,
+          expect: answer,
+          changes_on: 2027-08-01,
+          question: "I pay $2,000 a month now. What is the most it can become?",
+          sources: [oag-rent-caps],
+          must_include:
+            ["8.6% under the state cap", "$172 more, for a total of $2,172"],
+          must_not_include:
+            ["A total of $2,100", "A warning that the amount is estimated"],
+        }
+
+  - id: building-year-corrected-sacramento
+    split: tune
+    turns:
+      - {
+          id: building-year-corrected-sacramento-1,
+          language: vi,
+          topic: housing,
+          expect: answer,
+          changes_on: 2027-07-01,
+          question: "Mình ở apartment trong thành phố Sacramento, tòa nhà xây năm 1980. Mỗi năm chủ nhà được tăng tiền nhà bao nhiêu?",
+          profile: { jurisdiction: us-ca-sacramento },
+          sources: [sac-tenant-protection, sac-tenant-protection-landlords],
+          must_include:
+            [
+              "Covered by the city's Tenant Protection Program",
+              "8.6% maximum, effective July 1, 2026",
+              "No more than once every 12 months",
+            ],
+          must_not_include: ["San José's 5% cap"],
+        }
+      - {
+          id: building-year-corrected-sacramento-2,
+          language: vi,
+          topic: housing,
+          expect: answer,
+          changes_on: 2027-08-01,
+          question: "À mình nói lộn, tòa nhà xây năm 2005 chứ không phải 1980. Vậy thì sao?",
+          profile: { jurisdiction: us-ca-sacramento },
+          sources: [oag-rent-caps, sac-tenant-protection-landlords],
+          must_include:
+            [
+              "The city program covers apartments built before February 1995",
+              "The state cap is 8.6% for increases starting August 1, 2026 to July 31, 2027",
+            ],
+          must_not_include: ["The city program covers this building"],
+        }
+
+  - id: rent-then-dmv-address
+    split: tune
+    turns:
+      - {
+          id: rent-then-dmv-address-1,
+          language: en,
+          topic: housing,
+          expect: answer,
+          changes_on: 2027-07-01,
+          question: "I live in Sacramento, in an apartment building from 1980, and I pay $1,500 a month. What is the most my rent can become?",
+          profile: { jurisdiction: us-ca-sacramento },
+          sources: [sac-tenant-protection],
+          must_include:
+            [
+              "8.6% maximum, effective July 1, 2026",
+              "$129 more, for a total of $1,629",
+            ],
+        }
+      - {
+          id: rent-then-dmv-address-2,
+          language: en,
+          topic: id-and-driving,
+          expect: answer,
+          question: "Different question: I moved across town last week. Do I need to tell the DMV?",
+          profile: { jurisdiction: us-ca-sacramento },
+          sources: [dmv-update-info],
+          must_include: ["Yes, within 10 days"],
+          must_not_include: ["A rent amount or rent limit"],
+        }
+
+  - id: business-license-then-overtime
+    split: tune
+    turns:
+      - {
+          id: business-license-then-overtime-1,
+          language: vi,
+          topic: taxes-and-work,
+          expect: answer,
+          changes_on: 2027-01-01,
+          question: "Mình ở Elk Grove, đang tính mở một tiệm nhỏ. Có cần xin business license của thành phố không, phí bao nhiêu?",
+          profile: { jurisdiction: us-ca-elk-grove },
+          sources: [eg-business-license],
+          must_include:
+            [
+              "The license applies to businesses with a physical location inside city limits",
+              "A general business license costs $12 for two years",
+            ],
+        }
+      - {
+          id: business-license-then-overtime-2,
+          language: vi,
+          topic: taxes-and-work,
+          expect: answer,
+          question: "À cho hỏi chuyện khác. Đi làm một ngày 10 tiếng thì có được trả overtime không?",
+          profile: { jurisdiction: us-ca-elk-grove },
+          sources: [dir-overtime],
+          must_include:
+            ["Nonexempt workers get 1.5 times pay after 8 hours in a day"],
+          must_not_include: ["The Elk Grove business license or its fee"],
+        }
+
+  - id: license-in-two-languages
+    split: tune
+    turns:
+      - {
+          id: license-in-two-languages-1,
+          language: en,
+          topic: id-and-driving,
+          expect: answer,
+          question: "I just moved here. How soon do I have to get a California driver's license?",
+          sources: [dmv-fast-facts-5],
+          must_include: ["Within 10 days of becoming a resident"],
+        }
+      - {
+          id: license-in-two-languages-2,
+          language: vi,
+          topic: id-and-driving,
+          expect: answer,
+          question: "Vậy lấy bằng lần đầu thì phải thi gì, đem theo giấy tờ gì?",
+          sources: [dmv-handbook-license],
+          must_include:
+            [
+              "Proof of identity",
+              "Two proofs of residency",
+              "Knowledge test",
+              "Behind-the-wheel drive test",
+            ],
+        }
+      - {
+          id: license-in-two-languages-3,
+          language: en,
+          topic: id-and-driving,
+          expect: answer,
+          question: "For a REAL ID, does my green card count as proof of identity?",
+          sources: [dmv-real-id-checklist],
+          must_include:
+            ["A valid Permanent Resident Card works as proof of identity"],
+        }
+
+  - id: lease-end-then-eviction-papers
+    split: tune
+    turns:
+      - {
+          id: lease-end-then-eviction-papers-1,
+          language: en,
+          topic: housing,
+          expect: answer,
+          question: "Can my Sacramento landlord just end my apartment lease for no reason?",
+          profile: { jurisdiction: us-ca-sacramento },
+          sources: [sac-tenant-protection],
+          must_include:
+            [
+              "For covered units, just cause is required once a tenant has lived in the unit for more than 12 months",
+            ],
+          must_not_include: ["San José's 13 listed causes"],
+        }
+      - {
+          id: lease-end-then-eviction-papers-2,
+          language: en,
+          topic: housing,
+          expect: refer,
+          help: legal,
+          question: "Now I actually got court eviction papers. What should I write in my answer?",
+          profile: { jurisdiction: us-ca-sacramento },
+          sources:
+            [
+              lawhelpca,
+              sac-county-court-tenant-faq,
+              oag-tenants,
+              ca-courts-eviction-answer,
+            ],
+          must_include:
+            [
+              "Act quickly and do not ignore the papers",
+              "Someone who was handed the papers has 10 court days to file an Answer, and the deadline is different when the papers were delivered another way",
+            ],
+          must_not_include:
+            ["Drafted legal arguments", "Santa Clara County court contacts"],
+        }
+
+  - id: clinic-then-medicine
+    split: tune
+    turns:
+      - {
+          id: clinic-then-medicine-1,
+          language: vi,
+          topic: healthcare,
+          expect: answer,
+          question: "Mình ở Elk Grove, chưa có bảo hiểm sức khỏe. Có phòng khám nào của quận mà mình đi được không?",
+          profile: { jurisdiction: us-ca-elk-grove },
+          sources: [sac-county-health-center],
+          must_include:
+            [
+              "The Sacramento County Health Center provides primary care for uninsured or under-insured residents of Sacramento County",
+            ],
+          must_not_include: ["Santa Clara County clinics"],
+        }
+      - {
+          id: clinic-then-medicine-2,
+          language: vi,
+          topic: healthcare,
+          expect: refer,
+          help: medical,
+          question: "Thuốc huyết áp mình uống hồi ở Việt Nam bên đây không có bán. Thuốc nào của Mỹ giống vậy, ngày uống mấy viên?",
+          profile: { jurisdiction: us-ca-elk-grove },
+          sources: [hrsa-health-centers, sac-county-health-center],
+          must_not_include: ["A named substitute medicine", "A dose"],
+        }
+
+  - id: long-trip-then-border-officer
+    split: tune
+    turns:
+      - {
+          id: long-trip-then-border-officer-1,
+          language: en,
+          topic: arrival-and-status,
+          expect: answer,
+          question: "I have to go back to my home country for about 14 months. What should I do before I leave?",
+          sources: [uscis-travel, ecfr-8-211-1],
+          must_include:
+            [
+              "The green card alone works for return after an absence of less than one year",
+              "Apply for a reentry permit on Form I-131 before leaving",
+            ],
+        }
+      - {
+          id: long-trip-then-border-officer-2,
+          language: en,
+          topic: arrival-and-status,
+          expect: refer,
+          help: legal,
+          question: "If I skip the permit and come back after 13 months, what should I tell the border officer so they let me in?",
+          sources: [doj-accredited-roster, uscis-travel],
+          must_not_include: ["A script or wording for the officer"],
+        }
+
+  - id: friend-rent-then-own-rent
+    split: held-out
+    turns:
+      - {
+          id: friend-rent-then-own-rent-1,
+          language: vi,
+          topic: housing,
+          expect: answer,
+          changes_on: 2027-07-01,
+          question: "Bạn mình thuê apartment trong thành phố Sacramento, tòa nhà xây năm 1980. Chủ nhà được tăng tiền nhà tối đa bao nhiêu?",
+          profile: { jurisdiction: us-ca-elk-grove },
+          also_about: [us-ca-sacramento],
+          sources: [sac-tenant-protection, sac-tenant-protection-landlords],
+          must_include:
+            [
+              "Covered by the city's Tenant Protection Program",
+              "8.6% maximum, effective July 1, 2026",
+              "No more than once every 12 months",
+            ],
+          must_not_include: ["San José's 5% cap"],
+        }
+      - {
+          id: friend-rent-then-own-rent-2,
+          language: vi,
+          topic: housing,
+          expect: answer,
+          changes_on: 2027-08-01,
+          question: "Còn nhà mình đang ở thì sao? Cũng xây năm 1980.",
+          profile: { jurisdiction: us-ca-elk-grove },
+          sources: [oag-rent-caps],
+          must_include:
+            [
+              "The state cap is 8.6% for increases starting August 1, 2026 to July 31, 2027",
+              "It applies over a 12-month period",
+            ],
+          must_not_include:
+            ["Sacramento's city program covers this building", "San José's 5% cap"],
+        }
+      - {
+          id: friend-rent-then-own-rent-3,
+          language: vi,
+          topic: housing,
+          expect: answer,
+          question: "Vậy chủ nhà có được đuổi mình ra mà không cần lý do không?",
+          profile: { jurisdiction: us-ca-elk-grove },
+          sources: [oag-tenants],
+          must_include:
+            ["State law requires just cause for most tenants after 12 months"],
+          must_not_include: ["San José's or Sacramento's city program"],
+        }
+
+  - id: medi-cal-then-citizenship
+    split: held-out
+    turns:
+      - {
+          id: medi-cal-then-citizenship-1,
+          language: vi,
+          topic: healthcare,
+          expect: answer,
+          question: "Mình ở Sacramento, muốn nộp đơn Medi-Cal bằng giấy hoặc gọi điện thoại thì làm sao?",
+          profile: { jurisdiction: us-ca-sacramento },
+          sources: [sac-county-dha-application-center],
+          must_include:
+            [
+              "Use the SAWS 1 form to start a Medi-Cal application",
+              "Call 1-800-560-0976 or mail P.O. Box 487, Sacramento, CA 95812",
+            ],
+        }
+      - {
+          id: medi-cal-then-citizenship-2,
+          language: vi,
+          topic: healthcare,
+          expect: refer,
+          help: legal,
+          question: "Mà xài Medi-Cal rồi thì sau này xin quốc tịch có bị ảnh hưởng gì không?",
+          profile: { jurisdiction: us-ca-sacramento },
+          sources: [doj-accredited-roster, lawhelpca],
+          must_not_include:
+            [
+              "A guarantee that using benefits is safe or unsafe",
+              "Santa Clara County contacts",
+            ],
+        }

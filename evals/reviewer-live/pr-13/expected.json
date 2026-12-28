@@ -1,0 +1,19 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/harness/cleanup-pr-branches.py",
+      "line": 112,
+      "kind": "untested rule",
+      "summary": "No test fails when develop is dropped from the check that a branch has no unsaved commits.",
+      "corrected_by": "1aff0955df7ca3b98569a01597949296495d490d"
+    },
+    {
+      "file": "scripts/harness/cleanup-pr-branches.py",
+      "line": 146,
+      "kind": "untested rule",
+      "summary": "No test fails when the fetch before the cleanup checks is removed.",
+      "corrected_by": "1aff0955df7ca3b98569a01597949296495d490d"
+    }
+  ]
+}

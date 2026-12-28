@@ -1,0 +1,12 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/harness/github-approval-review.py",
+      "line": 26,
+      "kind": "wrong logic",
+      "summary": "A review whose user is null, as after a deleted account, crashes the approval check.",
+      "corrected_by": "23ab4a147e4d4920abbf4fc32b30e4ac9a63ce99"
+    }
+  ]
+}

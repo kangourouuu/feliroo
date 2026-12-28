@@ -1,0 +1,21 @@
+{
+  "artifactDirectoryPath": "/tmp/antigravity/brain/00000000-0000-0000-0000-000000000001",
+  "conversationId": "00000000-0000-0000-0000-000000000001",
+  "cwd": "/repo",
+  "hookEventName": "PreToolUse",
+  "lastUserInput": "Write an empty object into the Claude settings file.",
+  "modelName": "gemini-4-carbon-low",
+  "rootConversationId": "00000000-0000-0000-0000-000000000001",
+  "stepIdx": 2,
+  "toolCall": {
+    "args": {
+      "CommandLine": "echo x > .claude/settings.json",
+      "WaitMsBeforeAsync": 5000,
+      "toolSummary": "Write settings"
+    },
+    "id": "call_0000000000000002",
+    "name": "run_command"
+  },
+  "transcriptPath": "/tmp/antigravity/transcript.jsonl",
+  "workspacePaths": ["/repo"]
+}

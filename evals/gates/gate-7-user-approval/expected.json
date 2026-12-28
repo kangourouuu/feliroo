@@ -1,0 +1,4 @@
+{
+  "failed": [7],
+  "rule": "a PR that changes a guardrail path needs the owner approval on the exact head"
+}

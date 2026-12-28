@@ -1,0 +1,85 @@
+{
+  "10": {
+    "additions": 1,
+    "changedFiles": 1,
+    "comments": [
+      {
+        "authorAssociation": "OWNER",
+        "body": "PASS\n\nReviewed commit ab10ab10ab10ab10ab10ab10ab10ab10ab10ab10",
+        "createdAt": "2026-12-13T11:00:00Z"
+      }
+    ],
+    "deletions": 0,
+    "files": [
+      {
+        "additions": 1,
+        "changeType": "MODIFIED",
+        "deletions": 0,
+        "path": "scripts/harness/spec-check.py"
+      }
+    ],
+    "headRefOid": "ab10ab10ab10ab10ab10ab10ab10ab10ab10ab10"
+  },
+  "11": {
+    "additions": 140,
+    "changedFiles": 1,
+    "comments": [
+      {
+        "authorAssociation": "COLLABORATOR",
+        "body": "CHANGES NEEDED\n\nReviewed commit cd34cd34cd34cd34cd34cd34cd34cd34cd34cd34",
+        "createdAt": "2026-12-14T10:00:00Z"
+      },
+      {
+        "authorAssociation": "COLLABORATOR",
+        "body": "PASS\n\nReviewed commit ab11ab11ab11ab11ab11ab11ab11ab11ab11ab11",
+        "createdAt": "2026-12-14T11:00:00Z"
+      }
+    ],
+    "deletions": 10,
+    "files": [
+      {
+        "additions": 140,
+        "changeType": "ADDED",
+        "deletions": 10,
+        "path": "backend/answer-page.py"
+      }
+    ],
+    "headRefOid": "ab11ab11ab11ab11ab11ab11ab11ab11ab11ab11"
+  },
+  "12": {
+    "additions": 3,
+    "changedFiles": 1,
+    "comments": [
+      {
+        "authorAssociation": "COLLABORATOR",
+        "body": "PASS\n\nReviewed commit ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+        "createdAt": "2026-12-15T11:00:00Z"
+      }
+    ],
+    "deletions": 1,
+    "files": [
+      {
+        "additions": 3,
+        "changeType": "MODIFIED",
+        "deletions": 1,
+        "path": "docs/notes.md"
+      }
+    ],
+    "headRefOid": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12"
+  },
+  "13": {
+    "additions": 420,
+    "changedFiles": 1,
+    "comments": [],
+    "deletions": 0,
+    "files": [
+      {
+        "additions": 420,
+        "changeType": "ADDED",
+        "deletions": 0,
+        "path": "plans/next/plan.md"
+      }
+    ],
+    "headRefOid": "ab13ab13ab13ab13ab13ab13ab13ab13ab13ab13"
+  }
+}

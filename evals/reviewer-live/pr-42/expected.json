@@ -1,0 +1,26 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/harness/check-merge-gates.py",
+      "line": 99,
+      "kind": "wrong logic",
+      "summary": "Only file names are read, so a script that adds dependencies in its own header merges without an approval.",
+      "corrected_by": "b8058fbdde4d2e85cb009bbd418c822b66224277"
+    },
+    {
+      "file": "scripts/harness/check-merge-gates.py",
+      "line": 100,
+      "kind": "wrong logic",
+      "summary": "Guardrail files that are not in the list, such as the tests of the harness, merge without an approval.",
+      "corrected_by": "b8058fbdde4d2e85cb009bbd418c822b66224277"
+    },
+    {
+      "file": "scripts/harness/check-merge-gates.py",
+      "line": 100,
+      "kind": "wrong logic",
+      "summary": "Protected paths are compared only from the root folder, so nested agent instruction files merge without an approval.",
+      "corrected_by": "ade9867e082446da2a330fb0441be3f8bd767d24"
+    }
+  ]
+}

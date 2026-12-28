@@ -1,0 +1,3 @@
+#!/bin/sh
+python3 scripts/harness/git-hook-checks.py pre-push || exit 1
+exec python3 scripts/harness/quality-gate.py

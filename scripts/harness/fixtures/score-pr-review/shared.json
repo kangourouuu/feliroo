@@ -1,0 +1,19 @@
+{
+  "associations": ["OWNER", "MEMBER", "COLLABORATOR", "NONE"],
+  "newest": [
+    { "authorAssociation": "OWNER", "createdAt": "1", "body": "PASS" },
+    { "authorAssociation": "NONE", "createdAt": "9", "body": "CHANGES NEEDED" },
+    {
+      "authorAssociation": "MEMBER",
+      "createdAt": "2",
+      "body": "CHANGES NEEDED"
+    }
+  ],
+  "reviewed": [
+    " Reviewed commit {oid}",
+    "| Reviewed commit {oid}",
+    "<!-- Reviewed commit {oid} -->",
+    "```text\nReviewed commit {oid}\n```"
+  ],
+  "gate": "`quality-gate.py`: exit 0\n    `quality-gate.py`: exit 1\n\t`quality-gate.py`: exit 2\n<!-- `quality-gate.py`: exit 3 -->\n"
+}

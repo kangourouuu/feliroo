@@ -1,0 +1,11 @@
+.env*
+node_modules/
+.venv/
+.next/
+__pycache__/
+.DS_Store
+.coverage
+.coverage.*
+.agent-runs/
+.claude/settings.local.json
+CLAUDE.local.md

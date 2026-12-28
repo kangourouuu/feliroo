@@ -1,0 +1,33 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/harness/hook-command-parser.py",
+      "line": 126,
+      "kind": "wrong logic",
+      "summary": "A here-document keeps its last newline, so a double dash or the DEBUG signal written that way is not recognised.",
+      "corrected_by": "4de157c83f7c8fa1cc573ada83d06161ea5e761a"
+    },
+    {
+      "file": "scripts/harness/hook-command-parser.py",
+      "line": 128,
+      "kind": "wrong logic",
+      "summary": "A signal written as a file pattern is not refused, although the shell can expand it to DEBUG.",
+      "corrected_by": "4de157c83f7c8fa1cc573ada83d06161ea5e761a"
+    },
+    {
+      "file": "scripts/harness/hook-command-parser.py",
+      "line": 130,
+      "kind": "wrong logic",
+      "summary": "A handler that contains an expansion is not refused, so the shell can add commands that the guard never sees.",
+      "corrected_by": "54dad2d6a94ea2893627bc85141e752838a864e4"
+    },
+    {
+      "file": "scripts/harness/hook-command-parser.py",
+      "line": 130,
+      "kind": "wrong logic",
+      "summary": "A handler written as a tilde or a file pattern is not refused, although the shell expands it to another command.",
+      "corrected_by": "e182a3382944a72c2788b85c1ac0b96305196141"
+    }
+  ]
+}

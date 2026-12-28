@@ -1,0 +1,26 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "AGENTS.md",
+      "line": 58,
+      "kind": "wrong logic",
+      "summary": "The cleanup step removes every worktree and is not limited to the ones this pull request created.",
+      "corrected_by": "46bf39a30fe47c36eba27700c4bde4d030b080a5"
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 58,
+      "kind": "wrong logic",
+      "summary": "The cleanup compares the reviewed files with develop, so it fails after another pull request changes the same files.",
+      "corrected_by": "46bf39a30fe47c36eba27700c4bde4d030b080a5"
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 58,
+      "kind": "wrong logic",
+      "summary": "The cleanup leaves behind the local branch that a worktree was created on when another branch is checked out there.",
+      "corrected_by": "de7d341c97ccec444817205150dd9a90ff67a438"
+    }
+  ]
+}

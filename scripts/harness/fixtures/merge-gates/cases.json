@@ -1,0 +1,820 @@
+[
+  {
+    "name": "all gates pass",
+    "failed": []
+  },
+  {
+    "name": "newest verdict asks for changes",
+    "failed": [1, 6],
+    "comment": "CHANGES NEEDED\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n`quality-gate.py`: exit 0"
+  },
+  {
+    "name": "newest verdict under a heading asks for changes",
+    "failed": [1, 6],
+    "comment": "## Blind review\n\n**Verdict: CHANGES NEEDED**\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n`quality-gate.py`: exit 0"
+  },
+  {
+    "name": "pass names an older commit and mentions the head later",
+    "failed": [1, 6],
+    "comment": "PASS\n\nReviewed commit: cd34cd34cd34cd34cd34cd34cd34cd34cd34cd34\n\nThe head is now ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12.\n\n`quality-gate.py`: exit 0"
+  },
+  {
+    "name": "pass names a short commit hash",
+    "failed": [1, 6],
+    "comment": "PASS\n\nReviewed commit: ab12ab1\n\n`quality-gate.py`: exit 0"
+  },
+  {
+    "name": "pass names no commit",
+    "failed": [1, 6],
+    "comment": "PASS\n\n`quality-gate.py`: exit 0"
+  },
+  {
+    "name": "pass shares its first line with other text",
+    "failed": [1, 6],
+    "comment": "**PASS** on commit `ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12`\n\n`quality-gate.py`: exit 0"
+  },
+  {
+    "name": "later comment without a verdict",
+    "failed": [],
+    "comment": "Thanks, merging after approval."
+  },
+  {
+    "name": "outsider asks for changes",
+    "failed": [],
+    "comment": "CHANGES NEEDED\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+    "association": "NONE"
+  },
+  {
+    "name": "only an outsider posted a pass",
+    "failed": [1, 6],
+    "pr": {
+      "comments": []
+    },
+    "comment": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n`quality-gate.py`: exit 0",
+    "association": "NONE"
+  },
+  {
+    "name": "no comments",
+    "failed": [1, 6],
+    "pr": {
+      "comments": []
+    }
+  },
+  {
+    "name": "base is main",
+    "failed": [2],
+    "pr": {
+      "baseRefName": "main"
+    }
+  },
+  {
+    "name": "title type feature",
+    "failed": [],
+    "pr": {
+      "title": "[feature] Collect official pages"
+    }
+  },
+  {
+    "name": "title type bug",
+    "failed": [],
+    "pr": {
+      "title": "[bug] Collect official pages"
+    }
+  },
+  {
+    "name": "title type fix",
+    "failed": [],
+    "pr": {
+      "title": "[fix] Collect official pages"
+    }
+  },
+  {
+    "name": "title type chore",
+    "failed": [],
+    "pr": {
+      "title": "[chore] Collect official pages"
+    }
+  },
+  {
+    "name": "title Add pages",
+    "failed": [3],
+    "pr": {
+      "title": "Add pages"
+    },
+    "detail": [3, "Add pages"]
+  },
+  {
+    "name": "title [docs] Add pages",
+    "failed": [3],
+    "pr": {
+      "title": "[docs] Add pages"
+    },
+    "detail": [3, "[docs] Add pages"]
+  },
+  {
+    "name": "title [chore]",
+    "failed": [3],
+    "pr": {
+      "title": "[chore]"
+    },
+    "detail": [3, "[chore]"]
+  },
+  {
+    "name": "title [chore]Add pages",
+    "failed": [3],
+    "pr": {
+      "title": "[chore]Add pages"
+    },
+    "detail": [3, "[chore]Add pages"]
+  },
+  {
+    "name": "title [Chore] Add pages",
+    "failed": [3],
+    "pr": {
+      "title": "[Chore] Add pages"
+    },
+    "detail": [3, "[Chore] Add pages"]
+  },
+  {
+    "name": "commit subject Add pages",
+    "failed": [3],
+    "first_subject": "Add pages",
+    "detail": [3, "Add pages"]
+  },
+  {
+    "name": "commit subject Merge branch 'develop'",
+    "failed": [3],
+    "first_subject": "Merge branch 'develop'",
+    "detail": [3, "Merge branch 'develop'"]
+  },
+  {
+    "name": "commit list stops before the head",
+    "failed": [3],
+    "pr": {
+      "commits": [
+        {
+          "oid": "cd34cd34cd34cd34cd34cd34cd34cd34cd34cd34",
+          "messageHeadline": "[chore] Add failing tests"
+        }
+      ]
+    }
+  },
+  {
+    "name": "empty body",
+    "failed": [4],
+    "pr": {
+      "body": ""
+    },
+    "detail": [4, "What changes"]
+  },
+  {
+    "name": "check is fail",
+    "failed": [5],
+    "checks": [
+      {
+        "name": "harness-tests",
+        "bucket": "fail"
+      }
+    ],
+    "detail": [5, "harness-tests"]
+  },
+  {
+    "name": "check is pending",
+    "failed": [5],
+    "checks": [
+      {
+        "name": "harness-tests",
+        "bucket": "pending"
+      }
+    ],
+    "detail": [5, "harness-tests"]
+  },
+  {
+    "name": "check is cancel",
+    "failed": [5],
+    "checks": [
+      {
+        "name": "harness-tests",
+        "bucket": "cancel"
+      }
+    ],
+    "detail": [5, "harness-tests"]
+  },
+  {
+    "name": "no checks and the reviewer passed",
+    "failed": [],
+    "checks": [],
+    "detail": [5, "reviewer"]
+  },
+  {
+    "name": "no checks and the reviewer asks for changes",
+    "failed": [1, 5, 6],
+    "checks": [],
+    "comment": "CHANGES NEEDED\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n`quality-gate.py`: exit 0"
+  },
+  {
+    "name": "owner review is COMMENTED on the head",
+    "failed": [7],
+    "pr": {
+      "files": [
+        {
+          "path": "AGENTS.md"
+        }
+      ]
+    },
+    "reviews": [
+      {
+        "user": { "login": "kangourouuu" },
+        "state": "COMMENTED",
+        "commit_id": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12"
+      }
+    ]
+  },
+  {
+    "name": "owner review is CHANGES_REQUESTED on the head",
+    "failed": [7],
+    "pr": {
+      "files": [
+        {
+          "path": "AGENTS.md"
+        }
+      ]
+    },
+    "reviews": [
+      {
+        "user": { "login": "kangourouuu" },
+        "state": "CHANGES_REQUESTED",
+        "commit_id": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12"
+      }
+    ]
+  },
+  {
+    "name": "owner review state is approved in lower case",
+    "failed": [7],
+    "pr": {
+      "files": [
+        {
+          "path": "AGENTS.md"
+        }
+      ]
+    },
+    "reviews": [
+      {
+        "user": { "login": "kangourouuu" },
+        "state": "approved",
+        "commit_id": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12"
+      }
+    ]
+  },
+  {
+    "name": "owner APPROVED an older commit",
+    "failed": [7],
+    "pr": {
+      "files": [
+        {
+          "path": "AGENTS.md"
+        }
+      ]
+    },
+    "reviews": [
+      {
+        "user": { "login": "kangourouuu" },
+        "state": "APPROVED",
+        "commit_id": "cd34cd34cd34cd34cd34cd34cd34cd34cd34cd34"
+      }
+    ]
+  },
+  {
+    "name": "owner approved, then requested changes",
+    "failed": [7],
+    "pr": {
+      "files": [
+        {
+          "path": "AGENTS.md"
+        }
+      ]
+    },
+    "reviews": [
+      {
+        "user": { "login": "kangourouuu" },
+        "state": "APPROVED",
+        "commit_id": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12"
+      },
+      {
+        "user": { "login": "kangourouuu" },
+        "state": "CHANGES_REQUESTED",
+        "commit_id": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12"
+      }
+    ]
+  },
+  {
+    "name": "approval is by another login",
+    "failed": [7],
+    "pr": {
+      "files": [
+        {
+          "path": "AGENTS.md"
+        }
+      ]
+    },
+    "reviews": [
+      {
+        "user": { "login": "someone-else" },
+        "state": "APPROVED",
+        "commit_id": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12"
+      }
+    ]
+  },
+  {
+    "name": "approved protected path .claude/settings.json",
+    "failed": [],
+    "pr": {
+      "files": [
+        {
+          "path": ".claude/settings.json"
+        }
+      ]
+    },
+    "detail": [7, "protected path: .claude/settings.json"]
+  },
+  {
+    "name": "unapproved protected path .claude/settings.json",
+    "failed": [7],
+    "pr": {
+      "files": [
+        {
+          "path": ".claude/settings.json"
+        }
+      ]
+    },
+    "reviews": [
+      {
+        "user": { "login": "kangourouuu" },
+        "state": "COMMENTED",
+        "commit_id": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12"
+      }
+    ],
+    "detail": [7, "protected path: .claude/settings.json"]
+  },
+  {
+    "name": "approved protected path .agents/hooks.json",
+    "failed": [],
+    "pr": {
+      "files": [
+        {
+          "path": ".agents/hooks.json"
+        }
+      ]
+    },
+    "detail": [7, "protected path: .agents/hooks.json"]
+  },
+  {
+    "name": "unapproved protected path .agents/hooks.json",
+    "failed": [7],
+    "pr": {
+      "files": [
+        {
+          "path": ".agents/hooks.json"
+        }
+      ]
+    },
+    "reviews": [
+      {
+        "user": { "login": "kangourouuu" },
+        "state": "COMMENTED",
+        "commit_id": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12"
+      }
+    ],
+    "detail": [7, "protected path: .agents/hooks.json"]
+  },
+  {
+    "name": "approved protected path agent-config/agy-plugin/hooks.json",
+    "failed": [],
+    "pr": {
+      "files": [
+        {
+          "path": "agent-config/agy-plugin/hooks.json"
+        }
+      ]
+    },
+    "detail": [7, "protected path: agent-config/agy-plugin/hooks.json"]
+  },
+  {
+    "name": "unapproved protected path agent-config/agy-plugin/hooks.json",
+    "failed": [7],
+    "pr": {
+      "files": [
+        {
+          "path": "agent-config/agy-plugin/hooks.json"
+        }
+      ]
+    },
+    "reviews": [
+      {
+        "user": { "login": "kangourouuu" },
+        "state": "COMMENTED",
+        "commit_id": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12"
+      }
+    ],
+    "detail": [7, "protected path: agent-config/agy-plugin/hooks.json"]
+  },
+  {
+    "name": "file list is incomplete",
+    "failed": [],
+    "pr": {
+      "changedFiles": 130
+    },
+    "detail": [7, "1 of 130"]
+  },
+  {
+    "name": "approved rename of a protected file",
+    "failed": [],
+    "pr": {
+      "files": [
+        {
+          "path": "docs/old-hooks.json",
+          "changeType": "RENAMED"
+        }
+      ],
+      "previousPaths": [".agents/hooks.json"]
+    },
+    "detail": [7, "protected path: .agents/hooks.json"]
+  },
+  {
+    "name": "unapproved rename of a protected file",
+    "failed": [7],
+    "pr": {
+      "files": [
+        {
+          "path": "docs/old-hooks.json",
+          "changeType": "RENAMED"
+        }
+      ],
+      "previousPaths": [".agents/hooks.json"]
+    },
+    "reviews": [
+      {
+        "user": { "login": "kangourouuu" },
+        "state": "COMMENTED",
+        "commit_id": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12"
+      }
+    ],
+    "detail": [7, "protected path: .agents/hooks.json"]
+  },
+  {
+    "name": "approved rename to a protected path",
+    "failed": [],
+    "pr": {
+      "files": [
+        {
+          "path": ".agents/hooks.json",
+          "changeType": "RENAMED"
+        }
+      ],
+      "previousPaths": ["docs/old-hooks.json"]
+    },
+    "detail": [7, "protected path: .agents/hooks.json"]
+  },
+  {
+    "name": "reviewer report is missing",
+    "failed": [8],
+    "log_last": {
+      "report": "missing"
+    },
+    "detail": [8, "ctx_reviewer"]
+  },
+  {
+    "name": "reviewer report is ['missing status: **Status:**']",
+    "failed": [8],
+    "log_last": {
+      "report": ["missing status: **Status:**"]
+    },
+    "detail": [8, "ctx_reviewer"]
+  },
+  {
+    "name": "reviewer report is empty",
+    "failed": [8],
+    "log_last": {
+      "report": ""
+    },
+    "detail": [8, "ctx_reviewer"]
+  },
+  {
+    "name": "later finish has an ok report",
+    "failed": [],
+    "log_last": {
+      "report": "missing"
+    },
+    "log_add": {
+      "report": "ok"
+    }
+  },
+  {
+    "name": "unfinished dispatch on the head branch without a PR number",
+    "failed": [8],
+    "log_add": {
+      "event": "dispatch",
+      "pr": null,
+      "dispatch": "ctx_new",
+      "approved": null,
+      "report": ""
+    },
+    "detail": [8, "ctx_new"]
+  },
+  {
+    "name": "unfinished dispatch on another branch",
+    "failed": [],
+    "log_add": {
+      "event": "dispatch",
+      "pr": null,
+      "dispatch": "ctx_new",
+      "branch": "chore/other",
+      "approved": null,
+      "report": ""
+    }
+  },
+  {
+    "name": "no owner review and no dispatch for the PR",
+    "failed": [7, 8],
+    "pr": {
+      "files": [
+        {
+          "path": "AGENTS.md"
+        }
+      ]
+    },
+    "reviews": [],
+    "log": []
+  },
+  {
+    "name": "later verdict CHANGES NEEDED shares its first line",
+    "failed": [1, 6],
+    "comment": "CHANGES NEEDED - see below\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n`quality-gate.py`: exit 0"
+  },
+  {
+    "name": "later verdict CHANGES NEEDED shares its last line",
+    "failed": [1, 6],
+    "comment": "## Findings\n\n1. `a.py:4` merges a blocked PR.\n\nCHANGES NEEDED, reviewed commit ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12"
+  },
+  {
+    "name": "later verdict CHANGES NEEDED follows a label",
+    "failed": [1, 6],
+    "comment": "Summary\n\nVerdict: CHANGES NEEDED on commit ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12"
+  },
+  {
+    "name": "later verdict CHANGES NEEDED is in a heading",
+    "failed": [1, 6],
+    "comment": "## Blind review: CHANGES NEEDED\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12"
+  },
+  {
+    "name": "later pass has other text on later lines",
+    "failed": [],
+    "comment": "\n  PASS  \n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\nThe earlier CHANGES NEEDED findings are fixed.\n\n`quality-gate.py`: exit 0\n\nNo findings."
+  },
+  {
+    "name": "later comment says no changes needed",
+    "failed": [],
+    "comment": "No changes needed from my side."
+  },
+  {
+    "name": "quality gate result: exact line",
+    "failed": [],
+    "comment": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n`quality-gate.py`: exit 0"
+  },
+  {
+    "name": "quality gate result: exact line with spaces around it",
+    "failed": [],
+    "comment": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n  `quality-gate.py`: exit 0  "
+  },
+  {
+    "name": "quality gate result: missing",
+    "failed": [6],
+    "comment": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\nNo findings."
+  },
+  {
+    "name": "quality gate result: inside a sentence",
+    "failed": [6],
+    "comment": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\nGate 6 needs a line such as '`quality-gate.py`: exit 0' in this comment."
+  },
+  {
+    "name": "quality gate result: at the start of a sentence",
+    "failed": [6],
+    "comment": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n`quality-gate.py`: exit 0 is the line gate 6 needs."
+  },
+  {
+    "name": "quality gate result: conditional sentence",
+    "failed": [6],
+    "comment": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\nNot run. Merge only once `quality-gate.py` exits 0."
+  },
+  {
+    "name": "quality gate result: inside a quote block",
+    "failed": [6],
+    "comment": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n> `quality-gate.py`: exit 0"
+  },
+  {
+    "name": "quality gate result: inside a code fence",
+    "failed": [6],
+    "comment": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\nThe expected line is:\n\n```\n`quality-gate.py`: exit 0\n```"
+  },
+  {
+    "name": "quality gate result: inside a code fence that shows an indented fence",
+    "failed": [6],
+    "comment": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n```\n    ```\n`quality-gate.py`: exit 0\n```"
+  },
+  {
+    "name": "quality gate result: inside a block indented by four spaces",
+    "failed": [6],
+    "comment": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\nIt was not run. The skill must ask reviewers for this line:\n\n    `quality-gate.py`: exit 0\n\nNo findings."
+  },
+  {
+    "name": "quality gate result: inside a block indented by a tab",
+    "failed": [6],
+    "comment": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\nIt was not run. The skill must ask reviewers for this line:\n\n\t`quality-gate.py`: exit 0\n\nNo findings."
+  },
+  {
+    "name": "quality gate result: plain line next to an indented copy",
+    "failed": [],
+    "comment": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n`quality-gate.py`: exit 0\n\nThe skill asks for this line:\n\n    `quality-gate.py`: exit 0"
+  },
+  {
+    "name": "quality gate result: inside a hidden comment",
+    "failed": [6],
+    "comment": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n<!--\n`quality-gate.py`: exit 0\n-->"
+  },
+  {
+    "name": "quality gate result: table row",
+    "failed": [6],
+    "comment": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n| `python3 scripts/harness/quality-gate.py --base origin/develop` | 0 | all checks passed |"
+  },
+  {
+    "name": "quality gate result: list item",
+    "failed": [6],
+    "comment": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n- `quality-gate.py`: exit 0"
+  },
+  {
+    "name": "quality gate result: failed run",
+    "failed": [6],
+    "comment": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n`quality-gate.py`: exit 1"
+  },
+  {
+    "name": "quality gate result: failed run after a passing run",
+    "failed": [6],
+    "comment": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n`quality-gate.py`: exit 0\n`quality-gate.py`: exit 1"
+  },
+  {
+    "name": "template: heading is missing",
+    "failed": [4],
+    "replace_section": ["## Why", "## How it works", ""],
+    "detail": [4, "Why"]
+  },
+  {
+    "name": "template: section is empty",
+    "failed": [4],
+    "replace_section": ["## Why", "## How it works", "## Why\n\n"],
+    "detail": [4, "Why"]
+  },
+  {
+    "name": "template: section has only a hidden comment",
+    "failed": [4],
+    "replace_section": [
+      "## Why",
+      "## How it works",
+      "## Why\n\n<!-- the\nreason -->\n\n"
+    ],
+    "detail": [4, "Why"]
+  },
+  {
+    "name": "template: section has only the instruction",
+    "failed": [4],
+    "replace_section": [
+      "## Proof it works",
+      "## Test coverage",
+      "## Proof it works\n\nCommands you ran and their real output. Include the failing test run from before the change.\n\n"
+    ],
+    "detail": [4, "Proof it works"]
+  },
+  {
+    "name": "template: label is empty",
+    "failed": [4],
+    "replace_section": [
+      "- **Edge cases tested:**",
+      "- **Not tested, and why:**",
+      "- **Edge cases tested:**\n"
+    ],
+    "detail": [4, "Edge cases tested"]
+  },
+  {
+    "name": "template: label is missing",
+    "failed": [4],
+    "replace_section": [
+      "- **Edge cases tested:**",
+      "- **Not tested, and why:**",
+      ""
+    ],
+    "detail": [4, "Edge cases tested"]
+  },
+  {
+    "name": "template: label has a nested list",
+    "failed": [],
+    "replace_section": [
+      "- **Edge cases tested:**",
+      "- **Not tested, and why:**",
+      "- **Edge cases tested:**\n  - **Description:** missing\n"
+    ]
+  },
+  {
+    "name": "template: empty section before an unrelated heading with text",
+    "failed": [4],
+    "replace_section": [
+      "## Proof it works",
+      "## Test coverage",
+      "## Proof it works\n\n## Notes\n\nCloses #9\n\n"
+    ],
+    "detail": [4, "Proof it works"]
+  },
+  {
+    "name": "template: subheading with text stays inside its section",
+    "failed": [],
+    "replace_section": [
+      "## Proof it works",
+      "## Test coverage",
+      "## Proof it works\n\n### Final run\n\n61 tests, OK\n\n"
+    ]
+  },
+  {
+    "name": "template: filled section with a subheading and text",
+    "failed": [],
+    "replace_section": [
+      "## Proof it works",
+      "## Test coverage",
+      "## Proof it works\n\nBoth runs are below.\n\n### Final run\n\n61 tests, OK\n\n"
+    ]
+  },
+  {
+    "name": "template: subheading without text",
+    "failed": [4],
+    "replace_section": [
+      "## Proof it works",
+      "## Test coverage",
+      "## Proof it works\n\n### Final run\n\n"
+    ],
+    "detail": [4, "Proof it works"]
+  },
+  {
+    "name": "template: empty section before a higher heading with text",
+    "failed": [4],
+    "replace_section": [
+      "## Proof it works",
+      "## Test coverage",
+      "## Proof it works\n\n# Notes\n\nCloses #9\n\n"
+    ],
+    "detail": [4, "Proof it works"]
+  },
+  {
+    "name": "template: empty label before a subheading with text",
+    "failed": [4],
+    "replace_section": [
+      "- **Edge cases tested:**",
+      "- **Not tested, and why:**",
+      "- **Edge cases tested:**\n\n### Notes\n\nCloses #9\n\n"
+    ],
+    "detail": [4, "Edge cases tested"]
+  },
+  {
+    "name": "template: empty label before an unrelated heading with text",
+    "failed": [4],
+    "replace_section": [
+      "- **Edge cases tested:**",
+      "- **Not tested, and why:**",
+      "- **Edge cases tested:**\n\n## Notes\n\nCloses #9\n\n## Test coverage\n\n"
+    ],
+    "detail": [4, "Edge cases tested"]
+  },
+  {
+    "name": "template: label filled under an unrelated heading",
+    "failed": [4],
+    "replace_section": [
+      "- **Edge cases tested:**",
+      "- **Not tested, and why:**",
+      "## Notes\n\n- **Edge cases tested:** missing description\n\n## Test coverage\n\n"
+    ],
+    "detail": [4, "Edge cases tested"]
+  },
+  {
+    "name": "template: hash line inside a code fence is content",
+    "failed": [],
+    "replace_section": [
+      "## Proof it works",
+      "## Test coverage",
+      "## Proof it works\n\n```\n# run the tests\nOK\n```\n\n"
+    ]
+  },
+  {
+    "name": "template: nothing filled in",
+    "failed": [4],
+    "pr": {
+      "body": "## What changes\n\n## Why\n\n## How it works\n\n## Proof it works\n\nCommands you ran and their real output. Include the failing test run from before the change.\n\n## Test coverage\n\n- **Business rules tested:**\n- **Edge cases tested:**\n- **Not tested, and why:**\n- **Line coverage (minimum 80%):**\n"
+    },
+    "detail": [4, "What changes"]
+  }
+]

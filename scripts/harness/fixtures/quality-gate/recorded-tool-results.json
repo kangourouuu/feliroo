@@ -1,0 +1,24 @@
+{
+  "lint": {
+    "source": "import os\n",
+    "output": "F401 [*] `os` imported but unused\n --> scripts/harness/sample.py:1:8\n  |\n1 | import os\n  |        ^^\nhelp: Remove unused import: `os`\n  |\n  - import os\n  |\n\nFound 1 error.\n[*] 1 fixable with `--fix`.\n"
+  },
+  "format": {
+    "source": "count  =  1\n",
+    "output": "unformatted: File would be reformatted\n --> scripts/harness/sample.py:1:7\n  |\n  - count  =  1\n1 + count = 1\n  |\n\n1 file would be reformatted\n"
+  },
+  "types": {
+    "source": "count: int = \"one\"\n",
+    "output": "scripts/harness/sample.py:1: error: Incompatible types in assignment (expression has type \"str\", variable has type \"int\")  [assignment]\nFound 1 error in 1 file (checked 1 source file)\n"
+  },
+  "security": {
+    "source": "import hashlib\n\nprint(hashlib.md5(b\"page\").hexdigest())\n",
+    "output": ">> Issue: [B324:hashlib] Use of weak MD5 hash for security. Consider usedforsecurity=False\n   Severity: High   Confidence: High\n   Location: scripts/harness/sample.py:3:6\n"
+  },
+  "new-secret": {
+    "output": "ERROR: Potential secrets about to be committed to git repo!\n\nSecret Type: AWS Access Key\nLocation:    notes.txt:1\n"
+  },
+  "outdated-baseline": {
+    "output": "The baseline file was updated.\nProbably to keep line numbers of secrets up-to-date.\n"
+  }
+}

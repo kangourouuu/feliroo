@@ -1,0 +1,15 @@
+{
+  "artifactDirectoryPath": "/tmp/antigravity/brain/00000000-0000-0000-0000-000000000001",
+  "continuationActive": true,
+  "conversationId": "00000000-0000-0000-0000-000000000001",
+  "cwd": "/repo",
+  "error": "",
+  "executionNum": 1,
+  "fullyIdle": true,
+  "hookEventName": "Stop",
+  "lastUserInput": "Finish the assigned task.",
+  "modelName": "gemini-4-carbon-low",
+  "rootConversationId": "00000000-0000-0000-0000-000000000001",
+  "terminationReason": "NO_TOOL_CALL",
+  "transcriptPath": "/tmp/antigravity/transcript.jsonl"
+}

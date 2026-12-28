@@ -1,0 +1,142 @@
+import argparse
+import importlib
+import importlib.util
+import sys
+import time
+import zoneinfo
+from collections.abc import Callable, Mapping, Sequence
+from datetime import UTC, date, datetime
+from pathlib import Path
+from typing import Any
+
+DEFAULT_SOURCES_PATH = Path(__file__).resolve().parents[2] / "data" / "sources.yaml"
+REQUIRED_PACKAGES = ("yaml", "markdownify", "bs4", "pdfplumber")
+
+
+def _dir_path(value: str) -> Path:
+    if not value.strip():
+        raise argparse.ArgumentTypeError("directory path must not be empty")
+    return Path(value)
+
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    p = argparse.ArgumentParser(description="Fetch official snapshot pages.")
+    p.add_argument("--snapshots-dir", type=_dir_path, default=None)
+    p.add_argument("--output-dir", type=_dir_path, default=None)
+    p.add_argument("--check-only", action="store_true")
+    args = p.parse_args(argv)
+    if args.check_only:
+        if args.output_dir is not None:
+            p.error("--output-dir cannot be used with --check-only")
+    elif args.snapshots_dir is None or args.output_dir is None:
+        p.error("--snapshots-dir and --output-dir are required")
+    if args.snapshots_dir is not None and not args.snapshots_dir.is_dir():
+        p.error(f"snapshots directory does not exist: {args.snapshots_dir}")
+    return args
+
+
+def _load(name: str, filename: str) -> Any:
+    if name in sys.modules:
+        if sys.modules[name] is None:
+            raise ModuleNotFoundError(name)
+        return sys.modules[name]
+    spec: Any = importlib.util.spec_from_file_location(name, Path(__file__).with_name(filename))
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _run_date(now: Callable[[], datetime] | None) -> date:
+    dt = datetime.now(UTC) if now is None else now()
+    return dt.astimezone(zoneinfo.ZoneInfo("America/Los_Angeles")).date()
+
+
+def _old_state(store: Any, snaps: Path | None, sid: str) -> tuple[str | None, str | None]:
+    if snaps is None or not (path := snaps / f"{sid}.md").is_file():
+        return None, None
+    try:
+        meta, body = store.read_snapshot(path)
+    except store.SNAPSHOT_READ_ERRORS:
+        return None, None
+    return (str(o) if (o := meta.get("origin")) is not None else None), body
+
+
+def _skip(src: Mapping[str, Any], origin: str | None) -> str | None:
+    if src.get("refresh") == "manual":
+        return "refresh: manual"
+    return "origin: manual" if origin == "manual" else None
+
+
+def _collect(
+    official: Sequence[Mapping[str, Any]],
+    sess: Any,
+    mods: tuple[Any, ...],
+    snaps: Path | None,
+    day: date,
+) -> list[Any]:
+    req_m, run_m, store_m = mods
+    prep = [(s, *_old_state(store_m, snaps, str(s["id"]))) for s in official]
+    need_t = any(
+        _skip(s, o) is None
+        and str(s.get("fetch_url") or s["url"]).startswith(req_m.ECFR_API_PREFIX)
+        for s, o, _ in prep
+    )
+    titles, err = req_m.fetch_ecfr_titles(sess) if need_t else (None, None)
+    out: list[Any] = []
+    for s, o, old in prep:
+        if (why := _skip(s, o)) is not None:
+            out.append(
+                run_m.SourceOutcome(str(s["id"]), "skipped", why, None, None, day, None, None)
+            )
+        else:
+            out.append(run_m.fetch_source_outcome(sess, s, titles, err, old, day))
+    return out
+
+
+def _report_check_only(outcomes: Sequence[Any]) -> int:
+    for outcome in outcomes:
+        suffix = f" ({outcome.reason})" if outcome.reason else ""
+        print(f"{outcome.source_id}: {outcome.result}{suffix}")
+    return 1 if any(o.reason == "must_contain" for o in outcomes) else 0
+
+
+def main(
+    argv: Sequence[str] | None = None,
+    *,
+    sources_path: Path = DEFAULT_SOURCES_PATH,
+    opener: Any | None = None,
+    clock: Callable[[], float] = time.monotonic,
+    sleep: Callable[[float], None] = time.sleep,
+    now: Callable[[], datetime] | None = None,
+) -> int:
+    args = parse_args(argv)
+    try:
+        for pkg in REQUIRED_PACKAGES:
+            importlib.import_module(pkg)
+        src_m, req_m, run_m, out_m, store_m = (
+            _load(f"snapshot_{k}", f"snapshot-{k}.py")
+            for k in ("sources", "requests", "run", "output", "store")
+        )
+        prob = (
+            None if args.check_only else out_m.check_output_dir(args.output_dir, args.snapshots_dir)
+        )
+        if prob:
+            print(prob, file=sys.stderr)
+            return 2
+        sources, day = src_m.load_sources(sources_path), _run_date(now)
+        op = req_m.build_opener() if opener is None else opener
+        sess = req_m.RequestSession(opener=op, clock=clock, sleep=sleep)
+        off = src_m.official_sources(sources)
+        outcomes = _collect(off, sess, (req_m, run_m, store_m), args.snapshots_dir, day)
+        if args.check_only:
+            return _report_check_only(outcomes)
+        out_m.write_output(args.output_dir, args.snapshots_dir, sources, outcomes, day)
+        return 0
+    except Exception as exc:  # noqa: BLE001
+        print(f"error: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 3
+
+
+if __name__ == "__main__":
+    sys.exit(main())

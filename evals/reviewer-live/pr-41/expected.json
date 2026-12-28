@@ -1,0 +1,33 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/harness/spec-check.py",
+      "line": 124,
+      "kind": "wrong logic",
+      "summary": "Code in double backticks is not removed first, so a correct spec that shows a placeholder as code is refused.",
+      "corrected_by": "950888dc5a9ce82feb5aea53cbcc63de3480c3b9"
+    },
+    {
+      "file": "scripts/harness/spec-check.py",
+      "line": 124,
+      "kind": "wrong logic",
+      "summary": "A field whose whole value is a placeholder in backticks is treated as code, so an unfilled field passes.",
+      "corrected_by": "db3355102a7ad67f01be0ce06a4df4e728353c1c"
+    },
+    {
+      "file": "scripts/harness/spec-check.py",
+      "line": 126,
+      "kind": "wrong logic",
+      "summary": "Only the exact capital form with a colon is found, so tbd in small letters or with a space passes.",
+      "corrected_by": "950888dc5a9ce82feb5aea53cbcc63de3480c3b9"
+    },
+    {
+      "file": "scripts/harness/spec-check.py",
+      "line": 126,
+      "kind": "wrong logic",
+      "summary": "A line with a valid label is not read further, so a second open item on the same line passes.",
+      "corrected_by": "1b1ec4e8a7aad8bf2225f06de8ededd5e7248486"
+    }
+  ]
+}

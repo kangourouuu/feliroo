@@ -1,0 +1,4 @@
+{
+  "facts_dir": "scripts/harness/fixtures/merge-gates",
+  "template": ".github/pull_request_template.md"
+}

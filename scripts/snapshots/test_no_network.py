@@ -1,0 +1,53 @@
+import ast
+import contextlib
+import io
+import json
+import runpy
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+DIR = Path(__file__).resolve().parent
+
+
+class NoNetworkTests(unittest.TestCase):
+    def test_file_does_not_import_urlopen_or_socket(self):
+        for target in (Path(__file__), DIR / "fetch-official-pages.py"):
+            for n in ast.walk(ast.parse(target.read_bytes())):
+                if isinstance(n, ast.Import | ast.ImportFrom):
+                    mod = f"{n.module}." if getattr(n, "module", None) else ""
+                    for a in n.names:
+                        self.assertFalse(f"{mod}{a.name}".startswith(("urllib.request", "socket")))
+
+    def test_full_run_never_calls_urlopen_or_socket(self):
+        h = SimpleNamespace(
+            **runpy.run_path(str(DIR / "test_fetch_official_pages_fetch_url_and_references.py"))
+        )
+        req_m = h.load_mod("snapshot_requests", "snapshot-requests.py")
+        cli = h.load_mod("fetch_official_pages", "fetch-official-pages.py")
+        r = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        snaps, out, src = r / "s", r / "o", r / "s.yaml"
+        snaps.mkdir()
+        srcs = [
+            h.mk("p", "https://a.gov/p", "ok"),
+            h.mk("m", "https://a.gov/m", "x", refresh="manual"),
+            h.mk("r", "https://b.org/r", "x", official=False),
+        ]
+        src.write_text(json.dumps({"sources": srcs}), encoding="utf-8")
+        _, op = h.make_session(
+            req_m, {"https://a.gov/p": b"<title>P</title><main><p>ok</p></main>"}
+        )
+        argv = ["--snapshots-dir", str(snaps), "--output-dir", str(out)]
+        kw = {"sources_path": src, "opener": op, "clock": lambda: op.now, "sleep": op.sleep}
+        with (
+            patch("urllib.request.urlopen", side_effect=AssertionError("urlopen")) as um,
+            patch("socket.socket", side_effect=AssertionError("socket")) as sm,
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            c1 = cli.main(argv, **kw)
+            c2 = cli.main(["--check-only"], **kw)
+        self.assertEqual((0, 0, True), (c1, c2, (out / "status.json").is_file()))
+        self.assertFalse(um.called or sm.called)

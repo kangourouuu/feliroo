@@ -1,0 +1,19 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/harness/test_skill_discovery_negative.py",
+      "line": 103,
+      "kind": "untested rule",
+      "summary": "This one test runs only a parser defined in its own file on its own sample, so no test fails when a real skill has an empty block description.",
+      "corrected_by": "38fd8805f9da4699f9be782ca3e392841e3221f5"
+    },
+    {
+      "file": "scripts/harness/test_skill_discovery_negative.py",
+      "line": 135,
+      "kind": "untested rule",
+      "summary": "The test for invalid frontmatter never reads the skills of the repository, so a skill with a duplicate key still passes.",
+      "corrected_by": "38fd8805f9da4699f9be782ca3e392841e3221f5"
+    }
+  ]
+}

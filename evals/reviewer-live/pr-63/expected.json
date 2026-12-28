@@ -1,0 +1,12 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/check-sources-and-questions.py",
+      "line": 145,
+      "kind": "wrong logic",
+      "summary": "The temporary file is opened in the mode that deletes it on close, so on Windows curl cannot write the page and a good page is reported as blocked.",
+      "corrected_by": "1383d3b6d91288d7bb1c8037d0bcae38e7240634"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "pr": { "files": [{ "path": "AGENTS.md" }] },
+  "reviews": [
+    {
+      "user": { "login": "kangourouuu" },
+      "state": "COMMENTED",
+      "commit_id": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12"
+    }
+  ]
+}

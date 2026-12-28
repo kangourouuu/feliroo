@@ -1,0 +1,26 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "AGENTS.md",
+      "line": 71,
+      "kind": "wrong logic",
+      "summary": "The tiers are chosen by the size of a diff, so a plan review, which has no diff, has no reviewer.",
+      "corrected_by": "dbb2d36291a9e4e6cabdce2a1a94591ebd3b5268"
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 75,
+      "kind": "wrong logic",
+      "summary": "A small change of CI permissions fits both the small and the high trust tier, and no rule says which one wins.",
+      "corrected_by": "dbb2d36291a9e4e6cabdce2a1a94591ebd3b5268"
+    },
+    {
+      "file": "AGENTS.md",
+      "line": 76,
+      "kind": "wrong logic",
+      "summary": "A data change, or a document change of more than 100 lines, fits no tier and has no reviewer.",
+      "corrected_by": "dbb2d36291a9e4e6cabdce2a1a94591ebd3b5268"
+    }
+  ]
+}

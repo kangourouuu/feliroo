@@ -1,0 +1,12 @@
+[
+  {
+    "bucket": "pass",
+    "name": "harness-tests",
+    "state": "SUCCESS"
+  },
+  {
+    "bucket": "skipping",
+    "name": "nightly-refresh",
+    "state": "SKIPPED"
+  }
+]

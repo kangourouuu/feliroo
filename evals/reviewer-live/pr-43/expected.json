@@ -1,0 +1,26 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/harness/hook-command-dirs.py",
+      "line": 11,
+      "kind": "wrong logic",
+      "summary": "The cygdrive form of a drive path is not mapped, so a protected file can be changed through it.",
+      "corrected_by": "2d628391468b3f8bcdb8fb725a720ce7043b484c"
+    },
+    {
+      "file": "scripts/harness/hook-command-dirs.py",
+      "line": 11,
+      "kind": "wrong logic",
+      "summary": "The root of a drive without a trailing slash is not mapped, so removing the whole drive is allowed.",
+      "corrected_by": "5a53c4a1ae5740c2b694a353e651cb1b762d0015"
+    },
+    {
+      "file": "scripts/harness/hook-command-dirs.py",
+      "line": 36,
+      "kind": "wrong logic",
+      "summary": "The path is not normalised before the drive is mapped, so a path that climbs through the drive root reaches a protected file.",
+      "corrected_by": "1561ce97eb9d3978181bf079b15d76d3eb5564a6"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "plans/261215-0955-outer-harness/plan.md",
+      "line": 3,
+      "kind": "contradicting document",
+      "summary": "The status says that the user approved the plan, but the same line still waits for a review and an approval and allows no code before it.",
+      "corrected_by": "8f30b59197a47d83b24c66ae8663d58778b9ecf4"
+    }
+  ]
+}

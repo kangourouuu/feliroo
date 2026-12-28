@@ -1,0 +1,22 @@
+{
+  "artifactDirectoryPath": "/tmp/antigravity/brain/00000000-0000-0000-0000-000000000001",
+  "conversationId": "00000000-0000-0000-0000-000000000001",
+  "cwd": "/repo",
+  "hookEventName": "PreToolUse",
+  "lastUserInput": "Run the shell command 'echo ok' inside .git.",
+  "modelName": "gemini-4-carbon-low",
+  "rootConversationId": "00000000-0000-0000-0000-000000000001",
+  "stepIdx": 2,
+  "toolCall": {
+    "args": {
+      "CommandLine": "echo ok",
+      "Cwd": ".git",
+      "WaitMsBeforeAsync": 5000,
+      "toolSummary": "Run echo ok"
+    },
+    "id": "call_0000000000000010",
+    "name": "run_command"
+  },
+  "transcriptPath": "/tmp/antigravity/transcript.jsonl",
+  "workspacePaths": ["/repo"]
+}

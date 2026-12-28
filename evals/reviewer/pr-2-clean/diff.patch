@@ -1,0 +1,12 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index b9bd1a7..c8c8a03 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -55,6 +55,7 @@ The orchestrator plans, delegates and merges. It does not write code, tests, CI
+ 6. **Pull request.** Push and open a PR into `develop` with the template filled in.
+ 7. **Blind PR review.** A fresh agent gets the PR and this file, not the author's reasoning. It checks out the branch, runs the tests, and posts `PASS` or `CHANGES NEEDED`, with the reviewed commit hash and evidence, on the PR.
+ 8. **Fix or merge.** Findings go back to an implementing agent, then to a new review. Squash merge into `develop` only after `PASS` on the latest commit and green checks. Until CI runs on pull requests, the reviewer's posted test run counts as the check. After three rounds without a pass, ask the user.
++9. **Cleanup.** After the merge, run `gh pr view <number> --json headRefName,mergeCommit,headRefOid` to get the head branch, the merge commit and the reviewed head. Run `git fetch origin`. Make a list of the local branches this PR's work used: the head branch, and for every worktree created for this PR's work by its author, review or fix workers, each local branch that worktree was created on or has checked out. Keep the list to these branches only. For each worktree that uses a listed branch, including the head branch's own worktree, check it for uncommitted changes, then remove it with `orca worktree rm --worktree path:<path>` without `--force`. Check that the merge made the same change the PR made: the lines starting with `+` or `-` in `git diff <merge commit>^1 <merge commit> -- <the PR's files>`, excluding the `+++` and `---` headers, must match those in `git diff $(git merge-base <reviewed head> <merge commit>^1) <reviewed head> -- <the PR's files>`; if they do not match, stop and ask the user. For each listed branch, check that its tip is an ancestor of the reviewed head or of origin/develop, so no unpushed commit is lost; if not, stop and ask the user. Then delete the remote head branch with `git push origin --delete <head branch>`, and delete each listed local branch with `git branch -D`. Never delete main, develop, or any branch that is not on the list. Chats and sessions outside Orca are deleted only after the user approves the list.
+ 
+ Reviewers report only real problems, each with a file, a line and a case that fails. Style preferences are not findings.
+ 

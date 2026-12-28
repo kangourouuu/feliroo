@@ -1,0 +1,12 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": ".agents/hooks.json",
+      "line": 2,
+      "kind": "contradicting document",
+      "summary": "The events stand at the top level, but the phase 0 findings say that the top level holds named hook groups.",
+      "corrected_by": "5249fad9faa03efb2988893decfc1af0be727d73"
+    }
+  ]
+}

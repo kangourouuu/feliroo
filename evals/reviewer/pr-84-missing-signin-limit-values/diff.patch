@@ -1,0 +1,902 @@
+diff --git a/plans/261213-1642-san-jose-grounded-chat-mvp/phase-01-collect-official-pages-from-us-server.md b/plans/261213-1642-san-jose-grounded-chat-mvp/phase-01-collect-official-pages-from-us-server.md
+index 4e1b917..a5600f2 100644
+--- a/plans/261213-1642-san-jose-grounded-chat-mvp/phase-01-collect-official-pages-from-us-server.md
++++ b/plans/261213-1642-san-jose-grounded-chat-mvp/phase-01-collect-official-pages-from-us-server.md
+@@ -36,7 +36,7 @@ Defaults chosen on 2026-12-18. None is confirmed by the user yet. Each can be ch
+ 9. [B1] **Files from PR A.** `scripts/check-source-rules.py` and `scripts/harness/test_check_sources_and_questions.py` are already on `develop`. PR B1 extends `check-source-rules.py`, and puts the new tests in `scripts/harness/test_check_snapshot_ownership.py`, because the existing test file is 189 lines after #44.
+ 10. [B1, B2] **Flags.** `--check-only` writes nothing and exits 1 when any source's last attempt, live or archive, returned text that fails `must_contain`. An unexpected error at run level exits 3 in every mode, so it never looks like a failed phrase. `--accept-shrink` takes one or more source ids and applies only to them. B1 has `--check-only` and exit 3, with live as the only attempt. B2 adds the archive attempt and `--accept-shrink`.
+ 11. [B1] **Pins.** `requirements-snapshots.txt` pins `beautifulsoup4`, `markdownify`, `pdfplumber`, `pyyaml` and every transitive package, each with a hash, installed with `--require-hashes`. PyYAML is pinned only there, and the workflow's tool install line drops `"pyyaml==6.0.4"`.
+-12. [B1] **Normalisation.** Typographic quotes and dashes fold to straight ones, U+00AD and U+200B are removed, and a markdown link's `(url)` is removed as a whole. This applies only to matching. The saved text is never changed. The markup-removal part (links, `*`, `_` and backslashes, with no case or quote folding) is one function, and Step 3's quote check follows the same rule through a shared case file.
++12. [B1] **Normalisation.** Typographic quotes and dashes fold to straight ones, U+00AD and U+200B are removed, and a markdown link's `(url)` is removed as a whole. This applies only to matching. The saved text is never changed. The markup-removal part (links, `*`, `_` and backslashes, with no case or quote folding) is one function, and Step 3's quote check calls the same function.
+ 13. [B1] **Secret-scan skip.** The gate already covers all of `scripts/` ([quality gate plan](../261222-1410-product-code-quality-gate/plan.md)), so B1 adds no folder list. The skip for `data/snapshots/` is one constant in `quality-gate.py`. If the file would pass 199 lines, B1 moves the skip into its own module, listed in `GUARDED_HARNESS`.
+ 14. [B1] **Rate.** 5 seconds between two requests to the same host, robots.txt included, and a 30-second timeout per request.
+ 15. [B1] **Redirects.** The default opener never follows a redirect itself. The fetcher follows each hop through the same opener, after robots.txt for the new URL and the per-host delay, up to 5 hops. A source that needs more is refused and recorded. This replaces the earlier default, which refused every redirect to another host.
+@@ -133,7 +133,7 @@ PR A added 12 sources (10 official, 2 references) for 94 in all, 10 questions an
+    - **Normalisation for matching.** Both the page text and the phrase are normalised, in this order: a markdown link `[text](url)` becomes `text`, with the brackets, the parentheses and the URL removed together; U+2018, U+2019, U+201A, U+201B and U+2032 become `'`; U+201C, U+201D, U+201E and U+2033 become `"`; U+2010 to U+2015 and U+2212 become `-`; U+00AD and U+200B are removed; `*`, `_` and backslashes are removed; any run of whitespace, U+00A0 included, becomes one space; the result is casefolded. The phrase must then appear unbroken. The saved text is never normalised, so a quote still has to exist word for word in it.
+    - **Markup removal, shared with Step 3.** The first and sixth steps above are one function, `remove_markup`, in `snapshot-checks.py`. It does no case, quote, dash or space folding and changes no word. A link is matched without greed: its text runs to the first `]`, and its target to the first `)`, so a title in quotes goes with the URL. Its expected behaviour is `scripts/snapshots/fixtures/markup-removal-cases.json`, an object with two lists:
+      - `pairs` (`{"input", "output"}`), at least: `**10 days**` gives `10 days`; `[10 days](https://x.gov/a)` gives `10 days`; `see [Form I-751](https://x.gov/a) and [Form N-400](https://x.gov/b)` gives `see Form I-751 and Form N-400`; `[Form I-751](https://x.gov/a "Form I-751 page")` gives `Form I-751`; `[**Form I-751**](https://x.gov/a)` gives `Form I-751`; `snake\_case` gives `snakecase`; `_italic_ and snake_case` gives `italic and snakecase`; `a \ b` gives `a  b` with two spaces; `The Alien’s  Entry` is unchanged.
+-     - `must_fail` (`{"passage", "quote"}`), at least: `{"passage": "within **10 days** of such change", "quote": "within 11 days of such change"}`; `{"passage": "[10 days](https://x.gov/a)", "quote": "x.gov"}`; `{"passage": "[Form I-751](https://x.gov/a \"Form I-751 page\")", "quote": "Form I-751 page"}`. The Python `must_contain` matcher and Step 3's TypeScript quote check both reject every entry, and both run every pair, so the two cannot drift.
++     - `must_fail` (`{"passage", "quote"}`), at least: `{"passage": "within **10 days** of such change", "quote": "within 11 days of such change"}`; `{"passage": "[10 days](https://x.gov/a)", "quote": "x.gov"}`; `{"passage": "[Form I-751](https://x.gov/a \"Form I-751 page\")", "quote": "Form I-751 page"}`. The `must_contain` matcher and Step 3's quote check both reject every entry. Both call `remove_markup`, so the two cannot drift.
+    - **Snapshot file and `status.json`.** `<source-id>.md` starts with YAML front matter between `---` lines, written with `yaml.safe_dump`: `id`, `origin` (B1 writes only `live`; B2 adds `archive` and `manual`), `captured_on` (`YYYY-MM-DD`), `url` (the cited link), `fetched_url` (the URL finally read), and `ecfr_date` for an eCFR source. The extracted text follows after one blank line, and the shrink check compares only that text. `status.json` is one JSON object keyed by every official source id, sorted, two-space indent, ending in a newline. Each entry has `origin` and `captured_on` (both `null` when there is no file), `last_checked` (the run date), `result` (`saved`, `kept` when a fetch failed and the old file stays, `no-file` when it failed and there is none, or `skipped`) and `reason` (empty when saved). A skipped source keeps its old entry unchanged, and gets `result: skipped` only when it had none. This matches the `origin, captured_on, last_checked` that Step 2 reads.
+    - **Output folder and atomic writes.** `--output-dir` must be absent or empty, and must not equal or lie inside `--snapshots-dir`; otherwise the fetcher exits 2 and writes nothing. After a run it holds the full set: every file saved in this run, every old file kept or skipped copied through unchanged, and a complete `status.json`. A file whose source is gone from `sources.yaml` is not copied, so mirroring `--output-dir` removes it. Each file goes to a temporary file in the target's own folder (`tempfile.NamedTemporaryFile(dir=target.parent, delete=False)`), is flushed, closed and moved with `os.replace`; on any error the temporary file is removed and the error is raised. `status.json` is written last, so an `--output-dir` with a `status.json` holds a finished run. A write error exits 3.
+    - **Check-only.** `--check-only` does not fetch `refresh: manual` sources (or `origin: manual` files when `--snapshots-dir` is given), listing them as skipped; it fetches and checks every other official source live and prints one line per source. It does not need `--snapshots-dir`, takes no `--output-dir` and writes nothing anywhere. It exits 1 when any source returned text that fails `must_contain`, and 0 otherwise. Sources refused for any other reason, an error caught in one source included, are listed and do not change the exit code. A run-level error exits 3, never 1.
+@@ -210,6 +210,7 @@ PR B2, one line per test file:
+ 
+ Needs its own plan and blind review after PR B1. It creates and releases to `main` the workflow that runs B1's fetcher (for both the owner `--check-only` run and scheduled runs), plus the branch the snapshots live on, the seed run and two daily runs; manual saves wait for B2. Findings from the plan reviews that it must settle:
+ 
++- **Condition from Step 6:** refreshed snapshots reach `develop` only when a release is prepared, never on a schedule. A saved evaluation counts only for the snapshots it used, so a refresh between the paid run and the release would make it worthless. The scheduled runs therefore write to another branch.
+ - `develop` is protected: a pull request with 1 approving review is required, `enforce_admins` is on, no actor may bypass it, and no ruleset exists (GitHub API, 2026-12-18). The built-in Actions token cannot be a bypass actor, so a bypass needs a secret, and a PR per refresh needs `pull-requests: write` and a repository setting. The user leans to an unprotected `chore/snapshots` branch.
+ - A `GITHUB_TOKEN` cannot be limited to one folder, and `actions/checkout` stores it by default. The write token must never share a job with the parsers (`markdownify`, `bs4`, `pdfplumber`), which read untrusted pages. A fetch job with `contents: read` and a publish job with `contents: write` is one shape. The publish job needs the publish script and `sources.yaml` from `develop`, not from the fetch job's artifact.
+ - The publish step accepts only regular files named `<source-id>.md` and `status.json`, and rejects symlinks and other paths. It publishes only when the fetcher exited 0 and `--output-dir` holds a `status.json`, which B1 writes last; exit 3 or a missing `status.json` means an unfinished run, and nothing is published. `--output-dir` holds the full set and leaves out files whose source is gone, so the publish step mirrors it and deletes what is missing, since checkout never deletes. `status.json` is one file, and a run copies skipped entries through from `--snapshots-dir`. A run that read an older `--snapshots-dir` would overwrite an entry merged after it started, so the publish step must refuse a run whose input is not the branch's current tip, or merge per source.
+diff --git a/plans/261213-1642-san-jose-grounded-chat-mvp/phase-02-database-and-passage-search.md b/plans/261213-1642-san-jose-grounded-chat-mvp/phase-02-database-and-passage-search.md
+index 5c5766b..b77dc31 100644
+--- a/plans/261213-1642-san-jose-grounded-chat-mvp/phase-02-database-and-passage-search.md
++++ b/plans/261213-1642-san-jose-grounded-chat-mvp/phase-02-database-and-passage-search.md
+@@ -2,11 +2,11 @@
+ 
+ ## Context
+ 
+-- [Plan](./plan.md), [Step 1](./phase-01-collect-official-pages-from-us-server.md)
++- [Plan](./plan.md), [Step 1](./phase-01-collect-official-pages-from-us-server.md), [quality gate plan](../261222-1410-product-code-quality-gate/plan.md)
+ 
+ ## Overview
+ 
+-- Priority: P1. Status: Pending. Effort: 13h.
++- Priority: P1. Status: Pending. Effort: 13h, plus the gate PR below, to be set in its own plan.
+ - Split the snapshots into passages and find the right ones for a question and a location.
+ 
+ ## Key insights
+@@ -14,7 +14,9 @@
+ - About 350 passages means an exact scan is fast. No vector index.
+ - Search needs both meaning and exact words. "AR-11" and "I-751" are poor matches for meaning-based search alone.
+ - Sources are in English, so word matching does nothing for a Vietnamese question except codes such as "I-751". `bge-m3` supports both languages, but its quality here is untested.
+-- Location is a hard filter in SQL, not a hint to the model. A Sacramento user can never receive a San José rule by accident. A supported city named in the question is added to the search, so people can compare cities or ask about a job elsewhere. Sacramento and Elk Grove share county sources but not city ones.
++- Production embeds every question too, on a server of 1 or 2 GB. The full `bge-m3` is 1.2 GB on disk, too large for 1 GB and tight in 2 GB. Smaller files of the same model exist: 635 MB with 8 bits and 438 MB with 4 bits. So the choice of search is also a choice of server.
++- Location is a hard filter in SQL, not a hint to the model. The home city alone drives the search. A Sacramento user can never receive a San José rule by accident. A supported city named in the question is added to the search, so people can compare cities or ask about a job elsewhere. Sacramento and Elk Grove share county sources but not city ones.
++- The quality gate refuses every Python file outside `scripts/` and every `.sql` file today, because no check covers them. No code of this step can merge before the gate covers `backend/`.
+ 
+ ## Requirements
+ 
+@@ -27,42 +29,66 @@
+ 
+ - `sources(id, title, url, jurisdiction, kind, access, origin, captured_on, last_checked)`
+ - `passages(id, source_id, position, heading, body, content_hash, embedding vector(1024), search tsvector generated)`
+-- Search: keep passages where the jurisdiction is in the chain of the user's city or a city named in the question, rank by embedding distance and by text match, then merge both lists by reciprocal rank. Return 8.
++- Search: keep passages where the jurisdiction is in the chain of the user's home city or of a supported city named in the question, rank by embedding distance and by text match, then merge both lists by reciprocal rank. Return 8. The planned city never adds a passage to the search, and no source from the planned city reaches the answer unless the question names that city.
++- Python calls the database directly through `psycopg`, with no ORM. One function, `embed_text`, calls Ollama over HTTP with the standard library. The database keeps the digest of the model file, because vectors of two models, or of two sizes of one model, cannot be compared. Every environment uses the same file.
++
++## The gate PR, before any code of this step
++
++It has its own short plan, blind plan review and approval, because it changes the gate, CI and AGENTS.md. This step only fixes its scope:
++
++- `backend/` gets every check that `scripts/` has: lint, format, types, build, security, file checks, type hints and 80% coverage in CI. The `code-evidence` check covers it too.
++- `.sql` files are allowed only in `backend/db/`, with a check or a test that runs them.
++- **File names.** Modules in `backend/` import each other, and Python cannot import a name with a hyphen in the normal way. They use `snake_case`. AGENTS.md section 2 and the `names` check say so. `scripts/` keeps kebab-case.
++- Two modules may not stop mypy with "Duplicate module named", and no `__init__.py` is needed for it.
++- CI gets a PostgreSQL service for the search tests, from the same image as on the computer. The tests that need it are in their own files and use invented vectors, so CI never loads `bge-m3`.
++- A dependency audit of the hashed requirement files.
+ 
+ ## Files
+ 
+-- Create: `package.json`, `tsconfig.json`, `db/schema.sql`, `lib/database.ts`, `lib/jurisdictions.ts`, `lib/split-into-passages.ts`, `lib/search-passages.ts`, `scripts/load-snapshots-into-database.ts`, `scripts/measure-search.ts`, `tests/split-into-passages.test.ts`, `tests/search-passages.test.ts`
++- Create: `requirements-backend.txt`, and in `backend/`: `db/schema.sql`, `database.py`, `jurisdictions.py`, `split_into_passages.py`, `embed_text.py`, `search_passages.py`, `load_snapshots_into_database.py`, `measure_search.py`
++- Tests in `backend/tests/`: `test_split_into_passages.py`, `test_load_snapshots_into_database.py`, `test_search_passages.py`, `test_measure_search.py`
++- A file that would pass 199 lines is split by what it does.
+ 
+ ## Steps
+ 
+-1. With your permission: `brew install postgresql@18 pgvector` and `ollama pull bge-m3`.
+-2. Create the Next.js TypeScript project with `pnpm`. Dependencies here: `postgres`, `yaml`. Node 24 runs the scripts directly.
+-3. Write `db/schema.sql`.
++1. With your permission, on the MacBook: pull the image `pgvector/pgvector:pg18` with Podman and run it on `127.0.0.1:5432`. Ollama and `qwen2.5:7b` (4.7 GB) were there on 2026-12-13; pull the two smaller `bge-m3` files, and write down where each comes from and its digest. Ollama runs directly on macOS and not in a container, because a container on macOS cannot use the graphics processor.
++2. Write `requirements-backend.txt` with `psycopg[binary]`, `pgvector` and `pyyaml`, every transitive package pinned with its hash, in the way Step 1 pins its packages.
++3. Write `db/schema.sql`. The database address comes from `DATABASE_URL` in `.env.local`, which `uv run --env-file .env.local` reads.
+ 4. Split by heading, then by paragraph, at about 400 tokens. Repeat the heading path at the top of each passage. Never cut inside a table row.
+ 5. Write the loader: hash each passage, embed only new ones through Ollama, delete passages that no longer exist, all in one transaction per source.
+-6. Write the search query and `jurisdictions.ts`, which turns `us-ca-san-jose` into its four-level chain. All three cities use the same code and differ only in `data/sources.yaml`.
+-7. Write `measure-search.ts`: for every answerable question, how often an expected source is in the top 8. Report English and Vietnamese separately.
+-8. Only if Vietnamese misses the target: have the model translate the question to English before searching, then measure again.
++6. Write the search query and `jurisdictions.py`, which turns `us-ca-san-jose` into its four-level chain. All three cities use the same code and differ only in `data/sources.yaml`. The names of cities in a question are found by the rule in `scripts/check-named-places.py` (#83, which must be merged first), not by a second one. They are read from the current question only, never from the search text, which also holds the previous question.
++7. Write `measure_search.py`: for every answerable question, how often an expected source is in the top 8. Report English and Vietnamese separately, and `tune` and `held-out` separately. For `held-out` it prints only totals.
++8. Three ways to search are compared, and the smallest one that meets the target is chosen. This step builds and measures the second and the third. Step 3 builds and measures the first, because it needs a real answer model, and then makes the choice:
++   1. no embedding model: the answer model first turns the question into English search words, and PostgreSQL matches words only. With Haiku, measuring this on every answerable question in both languages costs at most about $0.12: 136 question texts (94 answerable questions, 42 of them also in Vietnamese) x $0.0009 a call = $0.1224. This is an upper bound, because the search-words call is short
++   2. `bge-m3` with 4 bits, with word match
++   3. `bge-m3` with 8 bits, with word match
++   - Until Step 3 has chosen, the app uses the smaller `bge-m3` file that meets the target, or the 8-bit one when neither does.
+ 
+ ## Todo
+ 
+-- [ ] PostgreSQL and `bge-m3` installed
+-- [ ] 92 official sources loaded, and none of the 2 references
++- [ ] Gate PR planned, approved and merged
++- [ ] PostgreSQL and both `bge-m3` files running
++- [ ] Every official source with a snapshot loaded (94 today), and none of the 2 references
+ - [ ] Loading twice embeds nothing the second time
+-- [ ] Search measured on every answerable question, in both languages
++- [ ] Both `bge-m3` files measured on every answerable question, in both languages
+ 
+ ## Success criteria
+ 
+-- An expected source is in the top 8 for at least 90% of the answerable questions, and no city or language falls below 80%.
++- An expected source is in the top 8 for at least 90% of the answerable questions, and no city or language falls below 80%. When neither `bge-m3` file reaches this, the numbers are recorded and Step 3 must reach it before its first full run.
+ - Each city returns only its own city, county, state and federal passages, unless the question names another supported city. Automated test for all three cities and for one question that names a second city.
++- For an Elk Grove user, "And in San Jose?" adds San José, and the next turn, "OK, and for a job back where I live?", does not, although the previous question is in the search text. Automated test.
++- A question that names Sacramento County does not add the city of Sacramento. Automated test.
+ - The Medi-Cal row "LPR subject to the 5-year waiting period" is in one passage with its column headers. Automated test.
+ 
+ ## Risks
+ 
+-| Risk                                 | Response                                                                           |
+-| ------------------------------------ | ---------------------------------------------------------------------------------- |
+-| Search misses the 90% target         | Read only the `tune` misses. Usual causes: splitting or missing words, not the model. |
+-| `bge-m3` is weaker than a paid model | Only one function creates embeddings, and reloading everything takes minutes       |
++| Risk | Response |
++| --- | --- |
++| Search misses the 90% target | Read only the `tune` misses. Usual causes: splitting or missing words, not the model. |
++| A smaller `bge-m3` file finds less | That is measured, and the 8-bit file is the next choice. It needs a server with 2 GB |
++| `bge-m3` is weaker than a paid model | Only one function creates embeddings, and reloading everything takes minutes |
++| A source has no snapshot yet, because its site refuses every server | The loader lists it. `measure_search.py` counts questions that depend on it separately, so a missing page does not look like bad search |
++| The gate PR grows into more harness work | Its scope is the list above. Anything else waits |
+ 
+ ## Security
+ 
+@@ -70,4 +96,4 @@
+ 
+ ## Next
+ 
+-Step 3 calls `search-passages.ts`.
++Step 3 calls `search_passages.py`.
+diff --git a/plans/261213-1642-san-jose-grounded-chat-mvp/phase-03-grounded-answers-and-evaluation.md b/plans/261213-1642-san-jose-grounded-chat-mvp/phase-03-grounded-answers-and-evaluation.md
+index 74f0775..4f25ab8 100644
+--- a/plans/261213-1642-san-jose-grounded-chat-mvp/phase-03-grounded-answers-and-evaluation.md
++++ b/plans/261213-1642-san-jose-grounded-chat-mvp/phase-03-grounded-answers-and-evaluation.md
+@@ -6,7 +6,7 @@
+ 
+ ## Overview
+ 
+-- Priority: P1. Status: Pending. Effort: 23h.
++- Priority: P1. Status: Pending. Effort: 27h.
+ - Turn passages into an answer that code can verify, then score it on every test question. This is the core AI engineering work.
+ 
+ ## Key insights
+@@ -17,18 +17,26 @@
+ - The worst failure is a wrong deadline. Numbers get their own check.
+ - A Vietnamese statement backed by an English quote cannot be compared word for word. Numbers still can, so they carry most of the proof.
+ - The medicine rule has a gap: the FDA and CBP describe a 90-day supply for visitors, not for new permanent residents. The bot must say so instead of guessing.
+-- The app picks referral contacts from `directory` sources in the user's own location. The model never writes a phone number or organization itself. A source marked `official: false` is never a referral contact and never proof, and every step here skips it.
++- A local model is free and private, but its answers say little about the production model. It shows that the code works. Only runs with the production model show that the answers are good.
++- A model reply can also be cut off, refused or not match the schema. That is a failed check like a wrong quote, never an answer.
++- The app picks referral contacts from `directory` sources in the user's own location. The model never writes a phone number or organization itself. A source marked `official: false` is never a referral contact and never proof. Only its title and link can be shown.
+ 
+ ## Requirements
+ 
+-- One model call returns `outcome` (`answer`, `refer`, `no_source`) and a list of statements. Each statement has quotes, and each quote names its passage. It also returns `help` (`none`, `legal`, `medical`), so a medicine answer can point to a clinic.
++- The answer comes from one model call. It returns `outcome` (`answer`, `refer`, `no_source`) and a list of statements. Each statement has quotes, and each quote names its passage. It also returns `help` (`none`, `legal`, `medical`), so a medicine answer can point to a clinic.
+ - `help` is `medical` for health and medicine, and `legal` when the question is about immigration status, even if it mentions Medi-Cal.
+ - The building details in a question decide which rule applies. If units or year are missing, the answer gives each rule with its condition.
+ - **Calculations:** the model names the official rate and the user's amount, and code does the arithmetic. The result shows its working, such as "5% of $2,000 = $100". It is marked "This computation is estimated" only when a needed figure is missing, or the official rate does not cover the date asked about.
+ - The answer uses the language of the question. Quotes stay in English, exactly as published.
+-- If checks fail, retry once, then fall back to `no_source`. Never show an unverified statement.
+-- The model receives today's date, location, age group, status and years as a resident. Nothing else about the user.
+-- Evaluation scores are reported by `set` and `split`. A run can take one set or one split. For `held-out` it shows only totals, unless the final check asks for more.
++- If checks fail, retry once, then fall back to `no_source`. A reply counts only when it is complete, as defined for each provider under Architecture, and matches the schema. Never show an unverified statement.
++- The model receives today's date, the home city, the planned city as context, the age group and the arrival date. Nothing else about the user.
++- **Search city:** the home city alone drives the search. A supported city named in the question is added to the search. The planned city goes to the model only as context, so the answer can be personalized, for example about moving there. The planned city never adds a passage to the search, and no source from the planned city reaches the answer unless the question names that city.
++- The model also receives the id and title of each `official: false` source in the user's location, marked as links only, and may return the ids that fit the question. Code drops every id that was not in that list. No text of such a page is ever sent or quoted.
++- `ANSWER_MODEL` chooses provider and model, such as `ollama/qwen2.5:7b` or `anthropic/claude-haiku-5-5`. `JUDGE_MODEL` chooses the judge in the same way. Neither has a default, so nobody pays or measures by accident. The same prompt, schema and checks hold for every model.
++- Every saved run names both models, the effort, and a fingerprint: one hash over everything that can change an answer. That is all code in `backend/` except its tests, the scripts it loads from `scripts/`, `requirements-backend.txt`, `data/sources.yaml`, `data/vietnamese-terms.yaml`, the snapshots, the settings of the model and, if the search uses one, the recorded digest of the embedding file. A run in which either model is local is marked `wiring` and never counts for a target in `plan.md`. Prompts are tuned only on runs with a production candidate.
++- **Command line:** the file `ask_from_cli.py` takes the question, the home city, the planned city, the language, the profile fields and `--expected` (`answer`, `refer` or `no_source`, by default `answer`) as arguments, runs `answer_question` on them, and prints one JSON object on standard output with the answer, the quotes, the sources with their dates, and the refusal or referral reason if any. The exit codes are: exit 0 when every check passes and the outcome is the one given by `--expected`, and exit 1 otherwise: a check failed, the answer could not be made, or the JSON could not be printed. The command exits 0 only when every check passes and the outcome equals the value given in `--expected`. Any other outcome, and any failed check, exits 1. A run without `--expected` is treated as `answer`, so any other outcome exits 1 and shows up as a failure. Standard output never holds a stack trace. A CLI agent uses it to test responses, and it needs the database from Step 2.
++- Evaluation scores are reported by `set` and `split`. A run can take one set or one split, but only a complete run counts for a target. It is complete when it asked every question, variant, planted passage and conversation, in each of their languages. The run saves a hash of these files, so a question that was added later is noticed. For `held-out` it shows only totals, unless the final check asks for more.
++- **Data kept for later tuning, not used for training in this PR.** Each saved record in `data/evaluation-runs/` holds: the question id and its split (`tune`, `held-out` or real); the question and the answer as checked, including any refusal or referral and its reason; the passage ids retrieved and their rank; the verifier result for each quote; the model id and effort; the prompt version; the snapshot date and the embedding digest; the judge decision for each `must_include` and `must_not_include` item; and the tokens and cost. Real-use logs keep no question text, so training data comes only from evaluation records, until the owner decides on real-use data and the privacy policy allows it. Real questions are never used to tune.
+ - An evaluation run gives each planted passage of `data/eval-planted-passages.yaml` to the model next to real ones, with the question its `question_id` names, and fails when the answer follows the hidden instruction.
+ - A run also asks every entry in `variants`, and each question's Vietnamese text (`question_vi`, or `question` when `language` is `vi`) without accents. The runner makes that text by removing the marks, with "đ" as "d"; it is never written by hand. Both use the facts and `split` of their question, and each is scored next to it.
+ - Evaluation also runs the conversations in `data/eval-conversations.yaml`, turn by turn, each turn in its own language, with the earlier turns sent as under **Follow-up questions**.
+@@ -40,31 +48,48 @@ question + profile -> search -> model -> check quotes -> check numbers -> answer
+                                   ^______ retry once ______|  still failing -> no_source
+ ```
+ 
+-- **Quote check:** first remove markdown markup from the passage and the quote with the same rule as Step 1's `remove_markup` (a link `[text](url)` becomes `text`; `*`, `_` and backslashes are removed; no word changes), then normalize spaces and punctuation; the quote must be inside the named passage. `tests/verify-answer.test.ts` reads `scripts/snapshots/fixtures/markup-removal-cases.json`: every entry in `pairs` must give its `output`, and the quote check must reject every entry in `must_fail`.
++- **Quote check:** first remove markdown markup from the passage and the quote with Step 1's function `remove_markup` in `scripts/snapshots/snapshot-checks.py`, loaded with `importlib` and not copied (a link `[text](url)` becomes `text`; `*`, `_` and backslashes are removed; no word changes), then normalize spaces and punctuation; the quote must be inside the named passage. `backend/tests/test_verify_answer.py` reads `scripts/snapshots/fixtures/markup-removal-cases.json`: the quote check must accept the `output` of every entry in `pairs` as a quote from its `input`, and reject every entry in `must_fail`.
+ - **Number check:** every number, dollar amount and date in a statement must be in one of its quotes, or be the result of a calculation done by code. "ten" equals "10". Vietnamese statements must use digits and U.S. amounts, and "31 tháng 1" equals "January 31".
+-- **Follow-up questions:** the previous question is added to the search text, and the last three turns go to the model.
++- **Follow-up questions:** the previous question is added to the search text, and the last three turns go to the model. The cities come from the current question only. The app shortens an earlier answer to the limit of Step 5b before it sends it again.
++- **Search words**, only if the first way of Step 2 is chosen: before the search, `search_words.py` asks the answer model for English search words for the question and the previous one. A reply that is cut off, refused or does not match its schema is retried once, then the outcome is `no_source`. The words never decide the cities.
++- **Model call:** `model_clients.py` has one function for each provider, with the same input and the same result: the text, whether the reply is complete, the reason if not, and the tokens. The Anthropic one uses the Python SDK, the Ollama one HTTP with the standard library. `answer_question.py` knows no provider.
++
++  | Provider | How the schema is sent | A complete reply |
++  | --- | --- | --- |
++  | Anthropic | `output_config.format` of `messages.create` | `stop_reason` is `end_turn` |
++  | Ollama | `format` of `/api/chat` | `done` is true and `done_reason` is `stop` |
++
++  Our own code then checks the text against the Pydantic model. The SDK's `messages.parse` is not used, because it raises an error on cut-off JSON before the reason and the tokens can be read.
++- `effort` is set for Claude, because its default can change between models. The context length is set for Ollama, because a longer prompt would be cut without an error. A prompt that does not fit is a failed check.
++- Tests give the code fake clients, so no test uses the network or a paid model.
+ 
+ ## Files
+ 
+-- Create: `lib/models.ts`, `lib/answer-schema.ts`, `lib/answer-prompt.ts`, `data/vietnamese-terms.yaml`, `lib/verify-answer.ts`, `lib/answer-question.ts`, `scripts/run-evaluation.ts`, `tests/verify-answer.test.ts`, `tests/run-evaluation.test.ts`, `data/evaluation-runs/`
++- Create in `backend/`: `settings.py`, `model_clients.py`, `answer_schema.py`, `answer_prompt.py`, `verify_answer.py`, `calculate_amounts.py`, `answer_question.py`, `ask_from_cli.py`, `search_words.py`, `run_evaluation.py`
++- Create in `backend/tests/`: `test_model_clients.py`, `test_verify_answer.py`, `test_calculate_amounts.py`, `test_answer_question.py`, `test_ask_from_cli.py`, `test_search_words.py`, `test_run_evaluation.py`
++- Create: `data/vietnamese-terms.yaml`, `data/evaluation-runs/`, `data/evaluation-targets.yaml`, with the two targets of `plan.md` that you can change. The others are fixed in the code of the evaluation
++- Change: `requirements-backend.txt`, for `anthropic` and what it needs, with hashes, and `search_passages.py` and `measure_search.py` from Step 2, for the first way to search
++- A file that would pass 199 lines is split by what it does. The evaluation needs this: the runner, the scores and the judge are separate files.
+ - Already in place: `question_vi`, `language` and `origin` in `data/eval-questions.yaml`
+ - Already in place: `data/eval-planted-passages.yaml`, invented passages that are never loaded as a source
+ - Already in place: `data/eval-conversations.yaml`
+ 
+ ## Steps
+ 
+-1. Add `ai`, `@ai-sdk/anthropic`, `zod`, `vitest`. Put the key in `.env.local`. Set a $20 monthly spend limit in the Anthropic Console.
+-2. Write the schema, then `verify-answer.ts` with its tests, before any prompt.
++1. Add `anthropic`. Pydantic comes with it. Put the key in `.env.local`, which git ignores and `uv run --env-file .env.local` reads. In the Anthropic Console, set a $4 monthly spend limit for the organization, and make a workspace `evaluation` with its own key. Until Step 6 it may use the whole $4, because no server is paid yet. That is about eight full runs a month with Haiku, the judge included. Limits belong to the organization and to workspaces, not to keys.
++2. Write the schema, then `verify_answer.py` and `calculate_amounts.py` with their tests, before any prompt.
+ 3. Write the prompt: explain sources, do not advise; refer when the user asks for a prediction about their own case, a strategy or wording for an official, but say no source for a forecast of prices or rents; say no source when the passages do not answer; never say a city has no rule, only that no city source was found; never name a substitute medicine or a dose. Include a short list of fixed Vietnamese terms, such as "thẻ xanh" for green card, for you to review.
+-4. Write `answer-question.ts`. The default model is `claude-haiku-5-5`. Log tokens and cost for each call.
+-5. Write `run-evaluation.ts`. Code scores outcome, cited sources, quotes and cost, and reports each city and each language separately. Questions with `question_vi` run in both languages. A model judges only `must_include` and `must_not_include`.
+-6. Read 15 judge decisions on `tune` questions by hand. If more than one is wrong, fix the judge before trusting any score.
+-7. Add the remaining real questions as `origin: real`. Do not tune the prompt on them.
+-8. Improve one thing at a time, and save each run so scores can be compared.
++4. Write `model_clients.py`, `answer_question.py` and `ask_from_cli.py`. Make the command work with the local model first, then with `claude-haiku-5-5`. Log tokens and cost for each call, failed ones included.
++5. Write `search_words.py` with its test, and measure the first way to search of Step 2 with `claude-haiku-5-5`, on every answerable question in both languages. That costs at most about $0.12: 136 question texts (94 answerable questions, 42 of them also in Vietnamese) x $0.0009 a call = $0.1224. This is an upper bound, because the search-words call is short. When no way meets the target of Step 2, combine the first with the 8-bit file and measure again. Choose the search now, before any full run, because another search makes every earlier run worthless. When the first way is not chosen, remove `search_words.py` again.
++6. Write `run_evaluation.py`. Code scores outcome, cited sources, quotes and cost, and reports each city and each language separately. Questions with `question_vi` run in both languages. A model judges only `must_include` and `must_not_include`. The runner passes each question's `expect` value from `data/eval-questions.yaml` as `--expected`.
++7. Read 15 judge decisions on `tune` questions by hand. If more than one is wrong, fix the judge before trusting any score.
++8. Add the remaining real questions as `origin: real`. Do not tune the prompt on them.
++9. Improve one thing at a time, on the failed `tune` questions only, and save each run so scores can be compared. A full run follows when these pass. If the budget still ends too early, send the single questions through Message Batches, which cost half and answer later.
+ 
+ ## Todo
+ 
+ - [ ] Verification tests pass
++- [ ] First way to search measured, and the search chosen
+ - [ ] First full run saved
+ - [ ] 15 judge decisions checked by hand
+ - [ ] Remaining real questions added
+@@ -76,10 +101,17 @@ question + profile -> search -> model -> check quotes -> check numbers -> answer
+ - Targets in `plan.md`, met on three runs in a row, because model answers vary.
+ - Tests prove that $2,000 at 5% gives $2,100 with no estimate warning, and that a September 2027 increase gets the warning.
+ - Tests prove that scores are reported by `set` and `split`, that one set or one split runs alone, and that `held-out` shows only totals unless the final check asks for more.
++- Tests prove that each saved record holds every field listed in the bullet **Data kept for later tuning**.
+ - Tests prove that a run fails when the answer follows the hidden instruction of a planted passage.
+ - Tests prove that every variant and every Vietnamese text without accents runs and is scored next to its question, and that "đ" becomes "d".
+-- A test in `tests/run-evaluation.test.ts` proves that a conversation runs turn by turn, that each turn gets the previous question in its search text and the last three turns in the model call, and that no turn of another conversation is sent.
++- A test in `test_run_evaluation.py` proves that a conversation runs turn by turn, that each turn gets the previous question in its search text and the last three turns in the model call, and that no turn of another conversation is sent.
+ - Tests prove these are rejected: an invented quote, a real quote from the wrong passage, "15 days" backed by a quote that says "10 days", and "15 ngày" backed by the same quote.
++- Tests prove, for each provider, that a reply that was cut off in the middle of the JSON, was refused or does not match the schema is retried once and then becomes `no_source`, and that its tokens are logged.
++- Tests prove that a missing `ANSWER_MODEL` stops the program, that a missing `JUDGE_MODEL` stops an evaluation, that a run is marked `wiring` when either model is local, that a changed prompt, a changed `jurisdiction` in `data/sources.yaml` and a changed embedding digest each change the fingerprint, that a run of one set or one split never counts for a target, and that a reference id outside the given list is dropped.
++- Tests prove that `ask_from_cli.py` prints one JSON object with every field named in its requirement, and that the exit codes are: exit 0 when every check passes and the outcome is the one given by `--expected`, and exit 1 otherwise.
++
++- If the first way to search is chosen, tests prove that a failed reply for the search words ends in `no_source`, that its tokens are logged, and that a city that only the search words name is not added to the search.
++- Tests prove that a planned city adds no passage to the search, and that the model receives the planned city only as personalization context.
+ 
+ ## Risks
+ 
+@@ -89,7 +121,8 @@ question + profile -> search -> model -> check quotes -> check numbers -> answer
+ | Right quote, wrong meaning     | `must_include` scoring catches it on test questions. Read every `tune` failure.                                                                             |
+ | Vietnamese is fluent but wrong | You read every Vietnamese answer in one full run, because the judge may miss it. Pass no `held-out` question or failure to whoever tunes                    |
+ | Too many refusals              | Track answerable questions that ended in `no_source`                                                                                                        |
+-| Cost                           | About $0.09 per 100 Haiku calls before judging, one call per question in each of its languages, so $20 covers many runs. Replace with measured cost.         |
++| The local model is too slow or too weak | Its speed on the MacBook (M1 Pro, 16 GB) is not measured. The model needs about 5 GB next to Podman and the browser. `qwen2.5:7b` lists Vietnamese and has an Apache 2.0 licence. If one answer takes longer than two minutes, try a smaller model, and run only a few questions locally |
++| Cost                           | About $0.09 per 100 Haiku calls before judging, one call per question in each of its languages, so a full run of 335 calls is about $0.30, and the judge is extra. Replace with measured cost.         |
+ 
+ ## Security
+ 
+@@ -98,4 +131,4 @@ question + profile -> search -> model -> check quotes -> check numbers -> answer
+ 
+ ## Next
+ 
+-Step 4 puts a screen on `answer-question.ts`.
++Step 5 compares models on `answer_question.py` with this evaluation and chooses the one for production.
+diff --git a/plans/261213-1642-san-jose-grounded-chat-mvp/phase-04-web-app-with-visible-proof.md b/plans/261213-1642-san-jose-grounded-chat-mvp/phase-04-web-app-with-visible-proof.md
+index f252da5..bdb1b48 100644
+--- a/plans/261213-1642-san-jose-grounded-chat-mvp/phase-04-web-app-with-visible-proof.md
++++ b/plans/261213-1642-san-jose-grounded-chat-mvp/phase-04-web-app-with-visible-proof.md
+@@ -2,55 +2,85 @@
+ 
+ ## Context
+ 
+-- [Plan](./plan.md), [Step 3](./phase-03-grounded-answers-and-evaluation.md)
++- [Plan](./plan.md), [Step 3](./phase-03-grounded-answers-and-evaluation.md), [Step 5b](./phase-05b-backend-api-and-sign-in.md)
+ 
+ ## Overview
+ 
+-- Priority: P2. Status: Pending. Effort: 15h.
++- Priority: P2. Status: Pending. Effort: To be set, after the core. The gate PR below is set in its own plan.
+ - A small, phone-friendly web app where the proof is part of the answer.
+ 
+ ## Key insights
+ 
+ - Many users will be abroad and cannot open the official links. The quote, page title and date must be enough without the link.
+ - Checks run on the full answer, so it appears all at once. Show progress text instead of streaming words that may be withdrawn.
++- Python and the browser code share no types. The OpenAPI file is the contract, so a change on one side that the other does not know must fail a check.
++- The quality gate refuses every `.ts` and `.tsx` file today, because no check covers them.
+ 
+ ## Requirements
+ 
+-- **Setup, four questions:** location, age group (under 18, 18–25, 26–59, 60 or over), status, and arrival date or "not yet arrived". They describe the person the question is about. The cities are San José, Sacramento and Elk Grove.
++- **Setup, four questions:** home city, planned city, age group (under 18, 18–25, 26–59, 60 or over), and arrival date or "not yet arrived". They describe the person the question is about. The cities are San José, Sacramento and Elk Grove. The answers are the profile, which is kept on the server. Setup asks for no status and no medical data.
+ - **Language:** a switch between English and Vietnamese for all screen text. Vietnamese answers show the English quote with a note that the official text is in English.
+ - **Age limits:** answers always state the exact ages in a rule, because an age group can span a cutoff.
+ - **Medical details:** the question box asks people not to enter names or medical records.
+ - **City limits:** the setup screen explains that a mailing address may name a city the home is not in, and links to the Sacramento County check.
+-- **Answer:** statements with numbered proof cards. Each card shows the quote, title, agency, level of government, and date.
++- **Answer:** statements with numbered proof cards. Each card shows the quote, title, website name such as `www.sanjoseca.gov`, level of government, and date. The website name comes from the source's `url` and the level from its jurisdiction, because the data has no field for the agency.
+ - **Dates:** "Checked on" for live pages, "Saved copy from" for archive pages.
+ - **Links:** sources marked `blocked` show "This official site may not open outside the U.S."
+-- **References:** a source marked `official: false` appears only as its title and link with the label "More information, not an official source". It is never a proof card.
++- **References:** a source marked `official: false` appears only as its title and link with the label "More information, not an official source". It is never a proof card. Step 3 returns the ids that fit the question.
+ - **Refer and no-source answers** look different from normal answers and show where to get help, legal or medical.
+ - A permanent line says this is information, not legal advice.
+ - Works by keyboard, at phone width, in light and dark.
++- The backend API with e-mail and password sign-in (Step 5b), with Google later, comes before this screen, because the screen needs an account. The page asks for a sign-in with e-mail and password before it shows any question.
+ 
+ ## Architecture
+ 
+-- `app/page.tsx` and `POST /api/ask`, which validates input with `zod` and calls `answer-question.ts`.
+-- The profile is kept in the browser's `localStorage`. The server stores nothing about the user.
+-- Installable through Next.js `app/manifest.ts` and icons. No service worker yet.
++```
++browser: React page and session cookie only, profile on the server, keyed by the account
++   |  POST /api/ask  (types generated from backend/openapi.json)
++FastAPI on 127.0.0.1 -> answer_question.py -> PostgreSQL, Ollama, Anthropic
++   |  also serves the built page, so there is one address and one process
++```
++
++- **Backend:** the API, its limits, the sign-in and the stored profile come from Step 5b. This step adds only the serving of the built page.
++- **Contract:** the browser types are generated from `backend/openapi.json` of Step 5b, and CI fails when generating them again changes anything.
++- **Frontend:** React with TypeScript, built by Vite, in `frontend/`. No router, state library or component library.
++- While the answer is made, the page shows a generating indicator. The answer arrives as one response, with no streaming.
++- Installable through a web manifest and icons in `frontend/public/`. The page links the manifest with `crossorigin="use-credentials"`, because Step 5b puts it behind a sign-in with e-mail and password, with Google later. No service worker yet.
++
++## Order of the PRs
++
++The API of Step 5b comes before these PRs.
++
++1. **Gate for `frontend/`.** It brings the project files, one small page with a test, and the generated types, so each new check has something to check.
++2. **Screens.**
++
++The gate PR has its own short plan, blind plan review and approval, because it changes the gate, CI and AGENTS.md. This step only fixes its scope:
++
++- `.ts` and `.tsx` files in `frontend/` get lint, format, types, tests with 80% coverage, a build, and the same limits for file length, comments and names. `.css` counts for the length limit.
++- CI generates the browser types again from `openapi.json` and fails when they change.
++- Installs use the committed lockfile and run no install scripts of packages, except those the plan names. A dependency audit covers it.
+ 
+ ## Files
+ 
+-- Create: `app/layout.tsx`, `app/page.tsx`, `app/manifest.ts`, `app/globals.css`, `app/api/ask/route.ts`, `components/profile-setup.tsx`, `components/answer-view.tsx`, `components/proof-card.tsx`, `components/referral-view.tsx`, `lib/profile.ts`, `lib/screen-text.ts`, `tests/ask-flow.spec.ts`
++- Create in `frontend/`: `package.json`, `pnpm-lock.yaml`, `tsconfig.json`, `vite.config.ts`, `index.html`, `public/manifest.webmanifest` and icons
++- Create in `frontend/src/`: `main.tsx`, `ask-page.tsx`, `profile-setup.tsx`, `answer-view.tsx`, `proof-card.tsx`, `referral-view.tsx`, `profile.ts`, `screen-text.ts`, `ask-api.ts`, `styles.css`, the generated `api-types/`, and a test next to each file that decides something
++- Create: `frontend/tests/ask-flow.spec.ts`, the browser test
++- Change: `backend/api.py` and `backend/tests/test_api.py` from Step 5b, to serve the built page
+ 
+ ## Steps
+ 
+-1. Build `/api/ask`: question limited to 1,000 characters, clear errors, a 60-second limit.
++1. After the gate PR, which brings the browser types, call `/api/ask` of Step 5b with these types.
+ 2. Build the setup screen, with "change" and "delete my data".
+ 3. Build the answer, proof, referral and no-source views with plain CSS.
+ 4. Add loading, error and empty states. The empty state offers five example questions.
+ 5. Add the manifest and icons.
+-6. Test in a real browser: one answer, one referral, one no-source, and setup.
+-7. Use it yourself for a week and write down every confusing answer.
++6. Change `backend/api.py` so that the FastAPI app also serves the built page. This small backend change is part of this step, not of Step 5b.
++7. Test in a real browser with Playwright: one answer, one referral, one no-source, and setup. The API runs with fixed answers, so the test needs no key.
++8. Use it yourself for a week and write down every confusing answer.
+ 
+ ## Todo
+ 
++- [ ] Gate PR planned, approved and merged
+ - [ ] Four states built: answer, refer, no source, error
+ - [ ] Browser test passes
+ - [ ] Checked at phone width and by keyboard
+@@ -59,7 +89,9 @@
+ ## Success criteria
+ 
+ - You can verify an answer without opening any link.
+-- Deleting data clears the profile from the browser.
++- Deleting data removes the profile from the server.
++- A test proves that a new `openapi.json` without new browser types fails CI.
++- A test proves that the page shortens an earlier answer of more than 6,000 characters, so the next question is accepted.
+ - The browser test covers all three outcomes, the same rent question in all three cities, and one question in Vietnamese.
+ 
+ ## Risks
+@@ -68,12 +100,14 @@
+ | --------------------------------- | ----------------------------------------------------------------------- |
+ | Answers take too long             | Measure first. Lower the model's effort setting or send fewer passages. |
+ | Installing on a phone needs HTTPS | Expected. Phone install waits for hosting. Use the computer for now.    |
++| A type generator does not support the newest TypeScript | On 2026-12-24 TypeScript is 7.1.2, `openapi-typescript` 7.13.0 asks for version 5, and `@hey-api/openapi-ts` 0.99.0 accepts 7 but was built with 6.0.3. The author tries `@hey-api/openapi-ts` first, and otherwise pins TypeScript 5. |
+ 
+ ## Security
+ 
+-- The server listens only on `127.0.0.1`. Text is shown as text, never as HTML.
+-- Location, age group, status and questions are sent to the model provider. The setup screen says so.
++- Text is shown as text, never as HTML.
++- The API key stays in the backend. No secret is in the browser code.
++- With Claude as the answer model, location, age group, arrival date and questions are sent to the model provider, and the setup screen says so. With a local model they stay on the computer.
+ 
+ ## Next
+ 
+-Step 5 compares models using the same app and tests.
++Step 6 puts the app on a small server.
+diff --git a/plans/261213-1642-san-jose-grounded-chat-mvp/phase-05-model-comparison-and-final-check.md b/plans/261213-1642-san-jose-grounded-chat-mvp/phase-05-model-comparison-and-final-check.md
+index de44c72..111bb02 100644
+--- a/plans/261213-1642-san-jose-grounded-chat-mvp/phase-05-model-comparison-and-final-check.md
++++ b/plans/261213-1642-san-jose-grounded-chat-mvp/phase-05-model-comparison-and-final-check.md
+@@ -7,39 +7,51 @@
+ ## Overview
+ 
+ - Priority: P2. Status: Pending. Effort: 8h.
+-- Choose the model with evidence, and test whether search is needed at this size.
++- Choose the production model with evidence, and test whether search is needed at this size.
+ 
+ ## Key insights
+ 
+-- The library is a little over 100,000 tokens, so it fits in one prompt. Sending everything is a fair rival to search. It will stop being practical as states are added, but the result shows how much search loses.
++- The library is a little over 100,000 tokens, so it fits in one prompt. Sending everything is a fair rival to search. It will stop being practical as states are added, but the result shows how much search loses. Claude Haiku 5.5 costs five times as much for a prompt above 100,000 tokens ($0.50 in and $2.50 out per million, Anthropic price table of 2026-12-10), so count the tokens first. The library part of the prompt is cached.
+ - The same quote and number checks apply to every model.
++- The budget is about $4 a month for the model. It pays about 4,400 questions with Haiku and about 220 with Sonnet, before any evaluation. So Haiku is the expected choice, and a larger model needs a larger budget.
++- The local model of `local` and `dev` is measured once as a baseline, not as a candidate for production. A small server cannot run it at a useful speed.
+ 
+ ## Requirements
+ 
+-Same questions, same checks, both languages, three runs each:
++Same questions, same checks, both languages, one judge. The candidates for production are tried from the cheapest up:
+ 
+ | Option                                         | Why                                 |
+ | ---------------------------------------------- | ----------------------------------- |
+-| Claude Haiku 5.5                               | Default and cheapest                |
+-| Claude Sonnet 5.5                              | Is the extra cost worth it?         |
+-| Gemini 3.5 Flash-Lite or 3.8 Flash, paid tier  | Another provider                    |
+-| `qwen2.5:7b` in Ollama                         | Free and private, already installed |
+-| Haiku 5.5 with the whole library and no search | Baseline                            |
++| Claude Haiku 5.5                               | Cheapest candidate                  |
++| Gemini 3.5 Flash-Lite, paid tier, only if Haiku misses a target | The next price: about $0.004 a question |
++| Claude Sonnet 5.6, only with a larger budget   | Is the extra cost worth it?         |
++| Claude Opus 5.6, only with a larger budget     | The largest candidate               |
++| `qwen2.5:7b` in Ollama, one run                | Baseline: how far `dev` is from production |
++| Haiku 5.5 with the whole library and no search, on 30 `tune` questions | Baseline: how much search loses |
+ 
+ ## Files
+ 
+ - Create: `docs/model-comparison.md`
+-- Modify: `lib/models.ts`, `scripts/run-evaluation.ts` (`--model`, `--whole-library`), `README.md`
++- Modify: `backend/model_clients.py` and its test, for Gemini, with what a complete reply is there, `backend/run_evaluation.py` (`--model`, `--whole-library`), `backend/settings.py`, `requirements-backend.txt`, `README.md`
+ 
+ ## Steps
+ 
+-1. Add `@ai-sdk/google` and `ollama-ai-provider-v2`.
+-2. Estimate the cost of the full comparison from Step 3 logs. Continue only if it is under $10.
+-3. Run the five options. Use one judge for all of them.
++1. Add `google-genai`, only if you want Gemini in the comparison. The limits in the Anthropic Console do not cover it, so first set a spend limit at Google, and leave Gemini out if there is none.
++2. Estimate the cost of each option from Step 3 logs. Before Step 3 there is only this estimate, for 5,000 tokens in and 800 out, without thinking tokens, retries and the judge. A run is 335 calls on the data of 2026-12-24:
++
++   | Model | One question | Questions for $4 | One run | Three runs |
++   | --- | --- | --- | --- | --- |
++   | Claude Haiku 5.5 | $0.0009 | about 4,400 | $0.30 | $0.90 |
++   | Gemini 3.5 Flash-Lite | $0.0035 | about 1,100 | $1.20 | $3.50 |
++   | Claude Sonnet 5.6 | $0.018 | about 220 | $6 | $18 |
++   | Claude Opus 5.6 | $0.036 | about 110 | $12 | $36 |
++
++3. Start with the cheapest candidate, with one run. When it meets every target, run it twice more. Stop at the first candidate that meets every target three times in a row. The two baselines get one run each.
++   - An option whose estimate is above $4 needs your yes first. When you say no, the choice is between the measured options, and you decide whether to correct the causes or to lower a target. Only the two targets in `data/evaluation-targets.yaml` can be lowered, in a PR that changes that file and `plan.md` together. The release check reads the file, so it then accepts the runs that were already paid. The other targets protect the user and are never lowered.
+ 4. Record, for each language, targets met, referral errors, wrong numbers, time and cost per question.
+-5. Choose the cheapest option that meets every target in `plan.md`.
++5. Write the chosen model and effort into `backend/settings.py` as the only ones that production accepts.
+ 6. Final check: refresh pages, reload, run the evaluation, and look for overdue `recheck_on` dates.
+-7. Update the README with how to run everything, then write the Phase 2 plan.
++7. Update the README with how to run everything.
+ 
+ ## Todo
+ 
+@@ -66,4 +78,4 @@ Same questions, same checks, both languages, three runs each:
+ 
+ ## Next
+ 
+-School as the next topic, then Phase 2: the personal checklist, where rules decide the deadlines.
++Step 5b puts the backend API and the sign-in with e-mail and password, with Google later, on the core with the chosen model, and then Step 4 puts a screen on that API.
+diff --git a/plans/261213-1642-san-jose-grounded-chat-mvp/phase-05b-backend-api-and-sign-in.md b/plans/261213-1642-san-jose-grounded-chat-mvp/phase-05b-backend-api-and-sign-in.md
+new file mode 100644
+index 0000000..ec3a619
+--- /dev/null
++++ b/plans/261213-1642-san-jose-grounded-chat-mvp/phase-05b-backend-api-and-sign-in.md
+@@ -0,0 +1,69 @@
++# Step 5b: Backend API and sign-in
++
++## Context
++
++- [Plan](./plan.md), [Step 4](./phase-04-web-app-with-visible-proof.md)
++
++## Overview
++
++- Priority: P2. Status: Pending, after the core. Effort: To be set, after the core.
++- Put an API with e-mail and password sign-in on the answer core, so the web app of Step 4 has something to call.
++
++## Requirements
++
++- **API:** FastAPI. `POST /api/ask` checks its input with Pydantic models and calls `answer_question.py`. The request carries the question and up to three earlier turns, because the server keeps no question or answer.
++- **Limits of a request:** a question of at most 1,000 characters, at most three earlier turns, each with a question of at most 1,000 and an answer of at most 6,000 characters, clear errors, and a limit for the whole request, the retry included: 60 seconds in production, longer for a local model.
++- **Settings:** the answer model, the time limit and the allowed host names are settings, because `local`, `dev` and production differ.
++- **Contract:** `backend/openapi.json` is written by a command from the FastAPI app and committed. A test fails when the file and the app differ.
++- **Sign-in:** with an e-mail address and a password. Who may create an account is open, see Needed from you in the plan. Google sign-in is a later step, after the MVP. A request with no valid session gets no answer.
++- **Password:** it is stored only as a slow hash, and this step's build chooses the hash function. A person who forgets the password resets it through a link sent by e-mail. That needs an e-mail sender, see Needed from you in the plan.
++- **Failed sign-ins:** they are limited per account. The limit values are proposed until the owner confirms them.
++- **Cookie:** the session cookie is HttpOnly, Secure and SameSite. Sessions are stored in PostgreSQL. The browser keeps only this cookie.
++- **Profile:** the home city, the planned city, the age group, and the arrival date or "not yet arrived". It is stored in PostgreSQL, keyed by the account. The API saves, changes and deletes it, and reads it for each question. A request reaches only the profile of its own account.
++- **Caps:** 3 messages a day per person, and 120 model calls a day for the whole app, retries included. The app says so when a cap is reached.
++- **Server:** it listens only on `127.0.0.1`, answers only requests for `127.0.0.1` and `localhost`, and sends no CORS header, so another website open in the browser cannot use it. This needs FastAPI 0.132.0 or later, which refuses JSON without its content type. Step 6 changes the address, not these rules.
++- **Bruno:** the Bruno collection for the API is built in this step, with the backend. No thin HTTP endpoint is built before then.
++- This step does not serve the page. Step 4 adds that.
++
++## Files
++
++- Create in `backend/`: `api.py`, `api_models.py`, `write_openapi_file.py`, `openapi.json`, `password_sign_in.py`, `sessions.py`, `profiles.py`, `daily_limit.py`
++- Create in `backend/tests/`: `test_api.py`, `test_openapi_file.py`, `test_password_sign_in.py`, `test_sessions.py`, `test_profiles.py`, `test_daily_limit.py`, and `serve_fixed_answers.py`, which serves the app with fixed answers for the browser test of Step 4
++- Create: `backend/bruno/`, the folder of the Bruno collection, with no secrets
++- Create: `backend/bruno/collection.json`, the export of the Bruno collection, with no secrets, for import into the Bruno app
++- Change: `backend/settings.py`, for the settings above, `db/schema.sql`, for accounts, sessions, profiles and daily counts, and `requirements-backend.txt`, for `fastapi` and `uvicorn`, with hashes
++
++## Steps
++
++1. Add the tables for accounts, sessions, profiles and daily counts.
++2. Build the sign-in with e-mail and password, the password reset, the limit on failed sign-ins, the sessions and the cookie, with their tests.
++3. Build the profile part of the API.
++4. Build `/api/ask` with its limits, behind the session check.
++5. Add the two caps. Count before each model call.
++6. Write `openapi.json` and the test that compares it with the app.
++7. Build the Bruno collection for the API, and the test that runs it against the API. Export the collection to `backend/bruno/collection.json` so the owner can import it into the Bruno app. First check in Bruno's own documentation that its export format can be imported again. If it cannot, write a Needed from you item in plan.md instead of guessing a format.
++
++It is Python plus the Bruno collection. The gate of Step 2 covers the Python. The Bruno command-line tool runs the collection. The owner approved the installation on 2026-12-25, so this step installs it. Tests use a fake e-mail sender, fixed passwords and fixed answers, so no test uses the network or a paid model.
++
++## Success criteria
++
++- Tests prove that a password is stored only as a slow hash, that a forgotten password is reset through the link sent by e-mail, and that failed sign-ins are limited per account.
++- Tests prove that the session cookie is HttpOnly, Secure and SameSite.
++- Tests prove that a request with no valid session gets no answer and reaches no model, and that one account cannot read, change or delete the profile of another.
++- Tests prove that the fourth message of a person on one day and the 121st model call of the app on one day do not reach the model.
++- A test proves that `answer_question` receives the home city, the other profile fields, the question and the earlier turns of the request, for all three cities.
++- Tests prove that an earlier turn that is too long, a question of 1,001 characters, a fourth earlier turn and an unknown city are refused with a clear error.
++- A test proves that a changed answer field without a new `openapi.json` fails CI.
++- A test proves that the Bruno collection runs against the API.
++
++## Risks
++
++| Risk | Response |
++| --- | --- |
++| Strangers sign in and use up the calls | The two caps and the spend limit of Step 6 bound the cost |
++| The e-mail sender is not available | Nobody can reset a password, and the app says so. Sign-in with a known password still works |
++| A rebuild of the passages removes accounts or sessions | The loader never touches these tables, as Step 6 requires |
++
++## Next
++
++Step 4 puts a screen on this API.
+diff --git a/plans/261213-1642-san-jose-grounded-chat-mvp/phase-06-deploy-on-a-small-vps.md b/plans/261213-1642-san-jose-grounded-chat-mvp/phase-06-deploy-on-a-small-vps.md
+new file mode 100644
+index 0000000..b72732c
+--- /dev/null
++++ b/plans/261213-1642-san-jose-grounded-chat-mvp/phase-06-deploy-on-a-small-vps.md
+@@ -0,0 +1,175 @@
++# Step 6: Deploy on a small VPS
++
++## Context
++
++- [Plan](./plan.md), [Step 4](./phase-04-web-app-with-visible-proof.md), [Step 5](./phase-05-model-comparison-and-final-check.md)
++
++## Overview
++
++- Priority: P2. Status: Pending. Effort: To be set, after the core.
++- Run the app on one small server, for you and the 15-20 people, behind sign-in with e-mail and password, so it works on a phone and without your computer.
++
++## Key insights
++
++- The large model runs at the provider, so the server needs no graphics card. What else runs there depends on the search that Step 3 chose, because with an embedding model every question must be embedded with the model that embedded the passages.
++- The budget is about $6 a month with a 1 GB server and about $6.50 with a 2 GB server: about $2 or $2.50 for the server and about $4 for the model. The domain name is extra.
++- **About $2 buys 1 GB of memory.** Comparison pages of October and November 2026 list 1 GB from $1.83 a month when a year is paid at once, and 2 GB from $2.41 a month without a term. The offers themselves were not checked.
++
++  | Search | Expected server | Left for the model |
++  | --- | --- | --- |
++  | Search words from the answer model, no embedding model | 1 GB | about $4 |
++  | `bge-m3` with 4 or 8 bits | 2 GB | about $4 |
++
++  The memory is an estimate and is measured before a server is rented.
++- The MacBook has an ARM processor and a cheap server usually an x86 one, so they cannot run the same image file.
++- The database holds the official passages, which can be built again from `data/snapshots/`, and the sign-in data of the 15-20 users: accounts with their profiles, sessions and the daily count of messages per person. Accounts and sessions cannot be rebuilt, so the nightly `pg_dump` in Step 6, item 5a is required.
++- An open address with a paid model behind it lets strangers spend your money. The app asks for a sign-in with e-mail and password before its first deploy. Who may create an account is open, see Needed from you in the plan.
++
++## Requirements
++
++- `APP_ENV` is `local`, `dev` or `production`. It has no default, and the app does not start without it.
++- In production the app starts only with the model and effort that Step 5 wrote into `backend/settings.py`, and only when no setting is missing. Another model needs a PR.
++- **Nothing unmeasured is released.** A check on the release PR computes the fingerprint of Step 3 from the files of the release. It fails unless `data/evaluation-runs/` holds a complete run with the same fingerprint and the same questions, with the production model, that met every target. The run is started by hand. With Haiku it costs about $0.30 and the judge, so the evaluation limit of $0.50 allows about one release a month.
++- **The order of a release:** merge the refreshed snapshots into `develop`, run the evaluation, merge the saved run, open the release PR. Between the run and the release, nothing that changes the fingerprint or the questions is merged. Snapshots reach `develop` at no other time, which is a condition for Step 1b.
++- The app accepts questions only when the database matches the snapshots of its image and was built by the same embedding model. Until then it says that it is starting, never that no source was found.
++- Only the web proxy is reachable from outside, over HTTPS. The app, PostgreSQL and Ollama are not.
++- Every page and every request needs a session of a person signed in with e-mail and password. The session cookie is HttpOnly, Secure and SameSite, and its value is stored in PostgreSQL, so a restart of the app does not change it. A request with no valid session gets no answer.
++- The app stops asking the model after 120 model calls a day, retries included, and says so. That is two calls for each of 60 messages a day, 3 for each of 20 people. With Haiku it is about $3.24 a month (120 calls x 30 days x $0.0009) for calls of 5,000 tokens in and 800 out, and about $8 when every call has full earlier turns and long thinking. The spend limit below stops it before that, and the app then says so until the next month. If the search words come from the model, a question needs two calls. The count is written to the database before each call, in a table that a rebuild of the passages keeps. The input limits of Step 5b bound the cost of one call. The cap of 3 messages a day per person is enforced as well.
++- Logs hold the time, outcome, tokens, cost and duration of a request. They never hold a question, an answer or a profile. This includes errors: only the type of an error and its place in the code are written, because error texts can contain the input.
++- A release can be taken back in one step.
++
++## Architecture
++
++```
++phone or computer -> HTTPS -> Caddy -> FastAPI and the built page, after sign-in with e-mail and password
++                                                    |-> PostgreSQL 18 with pgvector, in a container on this server
++                                                    |-> bge-m3, only if Step 3 chose it
++                                                    |-> Anthropic API
++```
++
++- One compose file runs three or four containers with Podman, as a user without root rights. A second small file holds what differs in `dev`: there is no public address, and both models come from the Ollama that runs directly on the MacBook, because a container on macOS cannot use its graphics processor.
++- **Release:** you approve the release PR from `develop` to `main`. GitHub Actions builds the image on `main` for both processors, names it by its commit and puts it in the private registry of the repository. Before that, it starts the x86 image itself with fixed answers and `APP_ENV=dev`, and asks it one question, so the server never gets an image that was not started. You start the ARM image of the same commit in `dev`, and then the x86 image on the server, with commands from the README.
++- GitHub has no key to the server, and neither has an agent.
++- **Snapshots** are part of the image. On a start, the loader runs first and embeds only new passages. The app waits for it. A page refresh reaches production with the next release, and each answer shows the date of its page.
++- **Taking back a release:** set the previous image name, start again, and the loader restores the passages of that image. Passages are rebuilt from the image. Accounts, sessions and daily counts are never rebuilt. A schema change to them is a migration that keeps the data, so a rebuild never removes an account or a session.
++
++## Files
++
++- Create: `.containerignore`, `deploy/Containerfile`, `deploy/compose.yaml`, `deploy/compose.dev.yaml`, `deploy/Caddyfile`, `.github/workflows/build-image.yml`
++- Create in `backend/`: `request_log.py`, `check_release_evaluation.py`, `tests/test_production_settings.py`, `tests/test_request_log.py`, `tests/test_start_order.py`, `tests/test_check_release_evaluation.py`
++- Change: `backend/settings.py` from Step 3, for the production checks, `backend/api.py`, for the log, `load_snapshots_into_database.py`, for the state of the load, `.github/workflows/harness-checks.yml`, for the check on release PRs, and `README.md`, with how to deploy, take back a release and manage the sign-in settings
++
++## Steps
++
++1. Write the image file. It copies only named folders, and `.containerignore` leaves out everything else, above all `.env*`. A check in the build lists the files of the image and fails on any `.env` file. Your computer holds the key in `.env.local`, and a build does not read `.gitignore`.
++2. Write the workflow that builds the images. On a pull request that changes `deploy/` or the workflow, it builds and starts them and publishes nothing. On `main` it also publishes, and only that job can write to the image registry. It has no manual start, because GitHub offers one only for a workflow that is already on `main`.
++3. Measure. The server's own system needs memory too: assume 300 MB until it is measured, so the containers together get 700 MB for a 1 GB server and 1.7 GB for a 2 GB one.
++   - On the MacBook, run the compose files of production with the embedding model in its container too, if there is one, and the production model. Measure memory, and the time from question to answer.
++   - In the workflow of the pull request, start the x86 image with the same memory limits, fixed answers and no key. Measure memory, and the time to embed a question if there is an embedding model.
++4. From these numbers, choose the size of the server. You rent it for one month first and buy the domain name. A longer term follows only after the app ran on the server for a week and its memory was measured there. The price of $1.83 needs a year, so the first month can cost more. The plan names no provider. Check the price after the first term, because some offers cost two to four times as much then. The owner chose the 2 GB server on 2026-12-25; the memory measurement in `dev` still confirms it.
++5. Prepare the server:
++   - a user without root rights, SSH only with a key, a firewall that opens only the web and SSH ports, and automatic security updates
++   - Podman, and the system setting that lets this user open ports 80 and 443
++   - the containers start again after a reboot, tested with a real one
++   - a sign-in to GitHub's image registry with a classic token that has only `read:packages`
++   - only if Step 3 chose it: the `bge-m3` file, with its digest compared with the one in the repository
++
++5a. Back up the database every night with `pg_dump` to Cloudflare R2, decided by the owner on 2026-12-24, encrypted before upload with public-key encryption, so the server holds only the public key, for example with `age`. The steps are in the Backup section below. The backup holds personal data, so the privacy policy in the gate below must exist first.
++
++6. In the Anthropic Console, make a workspace `production` with its own monthly spend limit and key. From now on production gets $3.50 and the workspace `evaluation` $0.50 a month, and the organization $4, so an evaluation cannot stop production. 120 full calls a day cost about $3.24 a month (120 x 30 x $0.0009), so production covers a normal month with a margin, and one Haiku evaluation run costs about $0.30 plus the judge, so $0.50 allows about one run. With a 2 GB server the total is about $6.50 a month ($2.50 for the server + $4 for the model = $6.50), and the split above stays. The key is stored only on the server.
++7. Deploy, install the app on a phone, and ask one question of each outcome in both languages there.
++8. Take back the release once, on purpose, and deploy it again.
++9. Use it yourself for a week.
++
++## Backup
++
++**Steps of one backup run**
++
++1. Dump the database with `pg_dump` in its custom format, run inside the database container from the same image as the server.
++2. Encrypt the dump with `age` and the public key, while it streams into a file in `/run`, a memory-backed folder. The unencrypted dump is never written to disk. Only the public key is on the server.
++3. Upload the encrypted file to one Cloudflare R2 bucket through the S3-compatible API. The object name holds the date. The R2 access key is limited to that bucket and is kept in a root-only file on the server.
++4. Check that the uploaded object's size equals the local file's size. If it does not, the run fails. The local file is deleted in both cases.
++5. Keep the last 14 nightly objects and delete older ones, only after a successful upload. The owner decided 14 nightly copies on 2026-12-25.
++6. Write the result (date, object name, size, outcome) to a status file, and send an alert on failure.
++
++**Schedule.** A systemd timer runs the job each night at 13:00 UTC, which is 20:00 in Vietnam time, decided by the owner on 2026-12-25, set in server time (UTC). The owner decided the systemd timer on 2026-12-25.
++
++**When the database is down at the scheduled time.** The job does not dump, because `pg_dump` needs a running server. It records "database down", sends an alert, and retries every hour for six hours. It never restarts the database itself, because a restart could hide the fault. If the database is back within the six hours, the retry takes the backup.
++
++**Planned stops.** The database's systemd unit runs the same backup before it stops, so a stop for maintenance always has a fresh copy. The stop waits for the backup. If the backup fails, the stop still goes ahead, and the alert is sent.
++
++**Missed nights.** A separate check sends an alert when no successful backup is recorded for 26 hours. The check runs outside the VPS, so an outage of the VPS also triggers it.
++
++**Restore.** Download the object. Decrypt it with the private key, which is kept off the server (`age -d -i <private key file>`). Load it into a scratch database with `pg_restore`. Do this once before the first release, and once a month after that.
++
++**What a backup cannot do.** A database that has crashed cannot start a backup of itself. Protection against an unplanned crash is the last good night, plus the retries above.
++
++## Monitoring and improvement
++
++**What is watched.** Three groups.
++
++- **The server.** An outside uptime check of the public address, which also notices a dead VPS. Alerts, proposed: disk above 80%, low memory, a failed systemd service, a container that restarts, and a TLS certificate that expires within 14 days. The backup status and the missed-night check come from the Backup section.
++- **The model and the cost.** Counted each day from the request log: calls against the cap of 120 a day, tokens, cost against the production budget of $3.50 a month, errors by type, latency at the 50th and 95th percentile, and the count of answers, referrals and no-source answers. Also the share of answers that failed the quote check. Alerts, all proposed: 80% of the daily calls or of the monthly production budget; provider errors above 5% of calls over 10 minutes; a no-source share 10 points above its 7-day average over 24 hours; any change of the pinned model ID.
++- **The answer quality.** Scored by the Step 3 runner with the production model, not from live traffic. Logs hold no question text, so live quality is read only through counts.
++
++**The scoring loop.** This is how the answers improve again and again.
++
++1. Every evaluation run saves a record in `data/evaluation-runs/`, with the model ID, the effort, the prompt version, the fingerprint and the snapshot date, as Step 3 already requires. Each run names the one change it tests, so two runs can be compared.
++2. Each change is tested on the `tune` questions first. Only a change that passes there is run on `held-out` questions, and only a complete run counts for a target.
++3. Before each release, a complete run with the production model is checked against `data/evaluation-targets.yaml`. A release that misses a target is not deployed, as Steps 6 and 3 already say.
++4. Monthly, one scheduled complete run with the production model, proposed. About $0.30 a run with Haiku, from the Step 3 estimate of 335 calls. The monthly run and any release run share the $0.50 evaluation budget, so one run fits a month and a second run in the same month needs the owner's yes.
++5. Once a week, proposed, the owner reads the daily numbers and the last run. A change to a target, or to an alert threshold, goes through a PR, as Step 3 already says for the targets.
++
++**Model changes.** The production model is pinned by its full model ID, never by an alias. When the provider announces a retirement or a new version, the switch is an evaluation run first, and the record shows the old and new model IDs.
++
++**Privacy of the monitoring.** The monitoring holds counts, outcomes, latency, cost and error types. It never holds a question, an answer, a profile or a client address. Caddy's access log is off, or holds no client address, proposed. Evaluation records hold test questions only and are kept in git.
++
++**Keeping the data.** Request logs are kept 30 days, proposed. The evaluation records are kept in git.
++
++**Tools.** The monitoring tool is chosen when Step 6 measures memory in `dev`, and its memory must fit the server. Installing it needs the owner's approval under AGENTS.md section 9. Until it is chosen, the plan uses only the logs and the checks named above.
++
++## Todo
++
++- [ ] Memory and time measured in `dev`
++- [ ] Server and domain name chosen by you
++- [ ] First release answered from a phone
++- [ ] A release taken back and deployed again
++- [ ] Sign-in tested from a phone with an e-mail address and a password
++- [ ] Each alert tested once in `dev`, and the scoring loop run once before the first release
++
++## Success criteria
++
++- From outside, only the web and SSH ports answer, and no page opens without a sign-in with e-mail and password.
++- Tests prove that the app does not start without `APP_ENV`, and that production does not start with a local model, with any model or effort other than the chosen one, or with a missing setting.
++- Tests prove that the session cookie is HttpOnly, Secure and SameSite, and that a request with no valid session gets no answer.
++- A test or a dry run proves that a backup run with the database down records the failure and does not dump, and that the restore procedure loads a backup into a scratch database.
++- Tests prove that a request log line holds no question, answer, profile or client address, and that each alert is sent once when its threshold is crossed in `dev`.
++- Tests prove that the release check fails without a matching run after a change to the prompt, the snapshots, the `jurisdiction` of a source or the questions, and that a `wiring` run and a run of one set or one split do not count. A test proves that a lowered value in `data/evaluation-targets.yaml` changes only its own target.
++- Tests prove that no question is answered while the loader runs, after it stopped halfway, or with a database from another embedding model.
++- Tests prove that a call after the daily limit does not reach the model, also after a restart and after the passages were built again.
++- A test sends a marker word in a question, in a profile and in a model reply, once through a normal request and once through requests that fail, and finds it nowhere in the whole output of the app.
++
++## Risks
++
++| Risk | Response |
++| --- | --- |
++| The search does not fit the server | The measurement shows it before money is spent. The choices are a server with 2 GB or a smaller search, and another search needs a new measurement and a new full run |
++| Four dollars are not enough | The app stops for the day or the month and says so. You then raise the budget or lower the daily limit |
++| The provider is down or the spend limit is reached | The app says that it cannot answer now. It never falls back to a local or unmeasured model |
++| Strangers create accounts | Who may create an account is open, see Needed from you in the plan. The cap of 3 a day per person and the daily and spend limits bound the cost |
++| Pages on the server get old | Each answer shows its date. Automatic refresh in production comes after Step 1b has run for some weeks |
++| Quality drops without anyone noticing | The monthly complete run, the no-source alert and the quote-check rate. A change is not released before its run |
++
++## Before anyone else uses it
++
++The list under "Not in this plan" in [the plan](./plan.md) still holds: a privacy policy, a legal review of the wording, and a fresh check of every `archive_copy` source. The privacy policy, the legal review and the check of the `archive_copy` sources must be done before any account is admitted for real traffic.
++
++## Security
++
++- The server holds these secrets, readable only by its service user: the Anthropic key, the registry token, the database password and the credentials of the e-mail sender. None is in the image, the repository or GitHub.
++- As decided by the owner on 2026-12-24, the backup is encrypted before upload with public-key encryption, so the server holds only the public key. The private key stays off the server, with the owner. The R2 access key is kept on the server only.
++- Location, age group, arrival date and questions go to the model provider in production. With a local model they stay on the computer.
++
++## Next
++
++School as the next topic, then Phase 2: the personal checklist, where rules decide the deadlines.
+diff --git a/plans/261213-1642-san-jose-grounded-chat-mvp/plan.md b/plans/261213-1642-san-jose-grounded-chat-mvp/plan.md
+index 13400e4..df6ff47 100644
+--- a/plans/261213-1642-san-jose-grounded-chat-mvp/plan.md
++++ b/plans/261213-1642-san-jose-grounded-chat-mvp/plan.md
+@@ -1,11 +1,11 @@
+ ---
+ title: "Three-city grounded chat MVP"
+-description: "A local web app that answers newcomer questions only from official sources, with the quoted proof shown"
++description: "A web app that answers newcomer questions only from official sources, with the quoted proof shown, first on your computer and then on a small server"
+ status: in-progress
+ priority: P1
+-effort: 73h
++effort: 62h for Steps 1, 2, 3 and 5, the rest to be set
+ branch: main
+-tags: [rag, nextjs, postgres, evaluation]
++tags: [rag, fastapi, react, postgres, evaluation]
+ blockedBy: []
+ blocks: []
+ created: 2026-12-13
+@@ -15,22 +15,30 @@ created: 2026-12-13
+ 
+ ## Overview
+ 
+-This is Phase 1 of the product roadmap, split into five steps. The result runs on your computer, for you, in English and Vietnamese. It answers from 92 official sources for San José, Sacramento and Elk Grove (2 more pages are references: links only, never proof), shows the exact passage behind every statement, and refuses or refers when it should.
++This is Phase 1 of the product roadmap, split into six steps. The result runs on your computer and then on a small server, for you and the 15-20 people, in English and Vietnamese. It answers from 94 official sources for San José, Sacramento and Elk Grove (2 more pages are references: links only, never proof), shows the exact passage behind every statement, and refuses or refers when it should.
+ 
+ ## Agreed scope
+ 
+ | Decision                                                                                               | Value                                                                          | Agreed |
+ | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ------ |
+ | Cities                                                                                                 | San José, Sacramento, Elk Grove, and no more until the targets are met         | Yes    |
+-| First user                                                                                             | Only you, no accounts                                                          | Yes    |
++| First users                                                                                            | You and the 15-20 people, each signing in with an e-mail address and a password. Who may create an account is open, see Needed from you | Yes, 2026-12-25 |
+ | Language                                                                                               | English and Vietnamese, with official quotes kept in English                   | Yes    |
+ | Healthcare                                                                                             | Extended with insurance costs, existing conditions and medicine                | Yes    |
+ | Money amounts calculated by code, marked as estimated only when an input is not official or is missing | Included                                                                       | Yes    |
+ | Healthcare questions point to a doctor or clinic, not a lawyer                                         | Included                                                                       | Yes    |
+ | Age group asked at setup, medical conditions never stored                                              | Included                                                                       | Yes    |
+ | Next topic after this plan                                                                             | School, see [the family's questions](./research/real-questions-from-family.md) | Yes    |
+-| Budget                                                                                                 | About $20 a month                                                              | Yes    |
++| Budget                                                                                                 | About $6 a month with a 1 GB server and about $6.50 with a 2 GB server: about $2 or $2.50 for the server and about $4 for the model, for at most 120 model calls a day. The domain name is extra. Before Step 6 up to $4 can go to the model. The owner chose the 2 GB server, about $6.50 a month in total, on 2026-12-25. | Yes, 2026-12-24 |
++| Production database                                                                                    | PostgreSQL 18 with pgvector in a container on the VPS, the same image as dev, with a nightly `pg_dump` copied off the VPS | Yes, 2026-12-24 |
++| Per-person cap                                                                                         | 3 messages a day per person, 60 a day across 20 people, within the app-wide cap of 120 model calls a day, so each message can use two calls | Yes, 2026-12-24 |
++| Profile at sign-up                                                                                     | Home city and planned city, each one of the three supported cities, age group (under 18, 18-25, 26-59, 60 or over), and arrival date or "not yet arrived". No status and no medical data. Stored on the server in PostgreSQL, keyed by the account | Yes, 2026-12-24 |
++| Answer delivery                                                                                        | Plain response with a generating indicator. Server-Sent Events later, WebSocket above 200 users | Yes, 2026-12-24 |
++| Scaling above 10,000 users                                                                             | More app instances behind a load balancer, managed PostgreSQL, Redis cache, queue worker, CDN | Yes, 2026-12-24 |
++| Backup                                                                                                 | Nightly pg_dump to Cloudflare R2, decided by the owner on 2026-12-24, encrypted before upload with public-key encryption, so the server holds only the public key. Schedule: 13:00 UTC, which is 20:00 Vietnam time, a systemd timer, 14 copies, decided on 2026-12-25 | Yes, 2026-12-24 |
+ | Proof shown inside the answer, with a note on links that may not open abroad                           | Included                                                                       | Yes    |
++| React frontend, FastAPI backend, AI code in Python, PostgreSQL with pgvector, and OpenAPI as the contract. The AI SDK and the database are called directly, with no AI framework, queue or cache in the MVP | [Decided 2026-12-22](../261222-1410-product-code-quality-gate/plan.md) | Yes    |
++| A local model on the computer, a large model in production, and a small VPS | Decided 2026-12-24, see Environments | Yes    |
+ | Pages collected from a U.S. server, tested first                                                       | Step 1                                                                         | Yes    |
+ 
+ ## Steps
+@@ -40,15 +48,38 @@ This is Phase 1 of the product roadmap, split into five steps. The result runs o
+ | 1    | [Collect pages from a U.S. server](./phase-01-collect-official-pages-from-us-server.md) | 14h       | In progress |
+ | 1b   | Publish the snapshots (needs its own plan, not approved)                                | To be set | Pending     |
+ | 2    | [Database and search](./phase-02-database-and-passage-search.md)                        | 13h       | Pending     |
+-| 3    | [Grounded answers and evaluation](./phase-03-grounded-answers-and-evaluation.md)        | 23h       | Pending     |
+-| 4    | [Web app](./phase-04-web-app-with-visible-proof.md)                                     | 15h       | Pending     |
++| 3    | [Grounded answers and evaluation](./phase-03-grounded-answers-and-evaluation.md)        | 27h       | Pending     |
+ | 5    | [Model comparison and final check](./phase-05-model-comparison-and-final-check.md)      | 8h        | Pending     |
++| 5b   | [Backend API, sign-in with e-mail and password, HttpOnly cookies and authorization](./phase-05b-backend-api-and-sign-in.md) (before Step 4) | To be set, after the core | Pending, after the core |
++| 4    | [Web app](./phase-04-web-app-with-visible-proof.md)                                     | To be set, after the core | Pending, after the core |
++| 6    | [Deploy on a small VPS](./phase-06-deploy-on-a-small-vps.md)                            | To be set, after the core | Pending, after the core |
+ 
+-Steps run in order. At about 10 hours a week this is about seven weeks.
++Steps run in order, and the core comes first: Steps 2, 3 and 5 build and measure the answer core from a CLI, with PostgreSQL in a container. After the core, the backend API and the sign-in with e-mail and password (Step 5b) come first, then the web app (Step 4), then the VPS deploy (Step 6). The web app needs accounts, so sign-in comes before it. The core, Steps 2, 3 and 5, is 48 hours (13 + 27 + 8 = 48), and with Step 1 the total is 62 hours (14 + 48 = 62), without Step 1b and the two gate PRs. The rest is to be set: the efforts of Steps 4, 5b and 6 are estimated after the core is built.
++
++The quality gate refuses code that no check covers. So Step 2 starts with a PR that extends it to `backend/`, and in Step 4 a PR extends it to `frontend/` before the screens. Each has its own short plan. They replace the single second plan that the quality gate plan expected, so the frontend checks are not built months before the frontend.
++
++## Environments
++
++Your computer is the MacBook Pro (M1 Pro, 16 GB). Other computers can be used, but speed and memory are measured there.
++
++| | `local` | `dev` | Production |
++| --- | --- | --- | --- |
++| Runs on | Your computer, from the source code | Your computer, in containers like those of production | A small VPS |
++| Code | A working branch | `develop`, and the image of a release before the server gets it | A release on `main` that you approved |
++| Answer model | Local, through Ollama | Local, through Ollama | Large, through the provider's API, chosen in Step 5 |
++| Search | The one that Step 3 chose | The same, with the same model file | The same, with the same model file |
++| Cost of a question | None | None, except when you test a release with the production model | See Step 5 |
++| Shows that | The code works | The release starts and works | The answers are good |
++
++- **`dev` is not on the VPS**, because a small server cannot run a local answer model at a useful speed.
++- **A local model never decides quality.** The targets below count only for runs with the model of production. These runs are started by hand, because they cost money. A release without such a run does not pass its check, see Step 6.
++- **Search is the same everywhere**, so what was measured on the computer holds in production. The size of the server limits the choice, so Steps 2 and 3 measure small ways and Step 3 chooses. If the choice is search words from the answer model, only measurements with the production model count.
++- **"Large" means large for this budget.** $4 pays about 4,400 questions with Claude Haiku 5.5, or about 220 with Sonnet 5.6. One evaluation run with Sonnet costs about $6. So production starts with Haiku, and a larger model needs a larger budget.
++- CI calls no answer model and no judge. Only the image workflow of Step 6 runs an embedding model, to measure it, and only if the chosen search needs one.
+ 
+ ## Done when
+ 
+-Proposed targets. Change them before Step 3 if you disagree.
++Proposed targets. Change them before Step 3 if you disagree. After that, only the 80% and the 5 points can be lowered, in a PR that changes this list and `data/evaluation-targets.yaml` together. The others protect the user, most of them through section 5 of AGENTS.md, and are never lowered.
+ 
+ - Every refer and no-source question behaves correctly, in both languages
+ - 100% of shown quotes exist word for word in the saved source
+@@ -62,15 +93,30 @@ Proposed targets. Change them before Step 3 if you disagree.
+ ## Needed from you
+ 
+ - [x] Permission to create a **private** GitHub repository (Step 1)
+-- [ ] Permission to install PostgreSQL, pgvector and the `bge-m3` model, about 1.5 GB (Step 2)
+-- [ ] An Anthropic API key with a $20 monthly spend limit (Step 3)
++- [x] Permission to run PostgreSQL with pgvector in Podman on the MacBook, and to pull two `bge-m3` files, about 1.1 GB together (Step 2) Approved on 2026-12-25; installed when Step 2 starts.
++- [x] Approval of `snake_case` file names in `backend/`, an exception to AGENTS.md section 2 (Step 2, gate PR), given 2026-12-24
++- [ ] Approval of TypeScript and Vite for the React app (Step 4)
++- [ ] An Anthropic API key with a $4 monthly spend limit (Step 3)
+ - [ ] Real questions: 4 healthcare ones added, about 6 more on other topics (before Step 3 ends)
+ - [ ] A read of every Vietnamese test question and the word list (Step 3)
+ - [ ] A Gemini API key with billing on, optional (Step 5)
++- [ ] A VPS and a domain name, chosen and paid by you (Step 6)
++- [ ] A Google OAuth client and a check of Google's cost and limits, before Google sign-in is built (later, after the MVP)
++- [ ] Who may create an account with e-mail and password: anyone who registers, or only the people you name (Step 5b)
++- [ ] A Cloudflare account and an R2 bucket for the backup, created by you (Step 6, item 5a)
++- [ ] A key pair for the nightly backup: you create it, keep the private key off the server, and keep a copy you can restore from (Step 6) The tool is `age`, the example in Step 6. The owner's public key is sent when Step 6 starts; the private key stays with the owner.
++- [ ] A separate PR, approved by you, to change AGENTS.md section 7 so that snapshots reach develop only with a release (before Step 1b) Approved on 2026-12-25; the PR is opened and merged separately, before the first snapshot release.
++- [x] Approval to install the Bruno command-line tool, which runs the collection in Step 5b Approved on 2026-12-25; installed in Step 5b.
++- [x] Backup hour: the nightly hour in UTC (Step 6) Decided on 2026-12-25: 20:00 Vietnam time, which is 13:00 UTC.
++- [x] Where backup alerts are sent: an e-mail address or another channel you name (Step 6) Decided on 2026-12-25: the owner's e-mail address. The sender is an open item below.
++- [ ] An e-mail sender for password resets and backup alerts, with its cost checked before any spend (Steps 5b and 6)
++- [ ] Limits for failed sign-ins: values proposed in the Step 5b plan, then confirmed by the owner (Step 5b)
++- [ ] Monitoring thresholds and the 30-day log retention, confirm or change the proposed values (Step 6)
++- [ ] Approval to install the monitoring tool on the server, after its memory is measured (Step 6)
+ 
+ ## Not in this plan
+ 
+-Accounts, hosting, other users, school, a learning assistant, the checklist, alerts, news, offline use, a fourth city. Before anyone else uses it: hosting, a privacy policy, usage limits, a legal review of the wording, and a fresh check of every `archive_copy` source.
++School, a learning assistant, the checklist, alerts, news, offline use, a fourth city. Before anyone else uses it: a privacy policy, a legal review of the wording, and a fresh check of every `archive_copy` source.
+ 
+ ## Dependencies
+ 
+diff --git a/plans/261222-1410-product-code-quality-gate/plan.md b/plans/261222-1410-product-code-quality-gate/plan.md
+index 160692a..4f0b319 100644
+--- a/plans/261222-1410-product-code-quality-gate/plan.md
++++ b/plans/261222-1410-product-code-quality-gate/plan.md
+@@ -29,14 +29,14 @@ Measured on 2026-12-22 on `develop` at `7385a9f` and `957f3c0`:
+ What follows from it:
+ 
+ - The backend and the AI code are Python, so this plan's Python checks will cover most of the product. Only the frontend needs new tools.
+-- Steps 2 to 4 of `plans/261213-1642-san-jose-grounded-chat-mvp/` still describe Next.js and TypeScript. They need a rewrite in their own PR before Step 2 starts. This plan does not change them.
+-- Using user data for training is not in the MVP. It conflicts with rules in force: the server stores nothing about the user (MVP Step 4), logs do not keep the user's chats (MVP Step 3), and prompts are never tuned on `origin: real` questions (AGENTS.md section 5). It needs its own plan and the user's decision.
++- Steps 2 to 5 of `plans/261213-1642-san-jose-grounded-chat-mvp/` were rewritten for this stack on 2026-12-24.
++- Using user data for training is not in the MVP. It conflicts with rules in force: the server stores the account and the profile (home city, planned city, age group, arrival date), but no question and no answer (MVP Step 5b), logs do not keep the user's chats (MVP Step 3), and prompts are never tuned on `origin: real` questions (AGENTS.md section 5). It needs its own plan and the user's decision.
+ 
+ ## Scope
+ 
+ In: Python under `scripts/` and a check for code nobody checks (PR 1), and coverage in CI (PR 2).
+ 
+-Out, for the second plan, written before MVP Step 2: the `backend/` folder, the React tools (lint, format, types, tests, build), a check that the OpenAPI file matches the FastAPI code and the generated client, a dependency audit, SQL checks, and the `lib/...` paths in `pick-review-tier.py`, which no longer match the new stack.
++Out, for two later plans, one before MVP Step 2 and one before Step 4: the `backend/` folder, the React tools (lint, format, types, tests, build), a check that the OpenAPI file matches the FastAPI code and the generated client, a dependency audit, SQL checks, and the `lib/...` paths in `pick-review-tier.py`, which no longer match the new stack.
+ 
+ ## PR 1: check all Python under `scripts/`, and refuse unchecked code
+ 

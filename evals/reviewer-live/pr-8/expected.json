@@ -1,0 +1,40 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/harness/record-run.py",
+      "line": 33,
+      "kind": "wrong logic",
+      "summary": "A dispatch must name a pull request, but the first dispatch of a task happens before its pull request exists.",
+      "corrected_by": "01f550bad8534cc1e9d459258ea68adb4032cf15"
+    },
+    {
+      "file": "scripts/harness/record-run.py",
+      "line": 92,
+      "kind": "wrong logic",
+      "summary": "The report is accepted when the file exists, so a report left from an earlier dispatch is recorded as ok.",
+      "corrected_by": "01f550bad8534cc1e9d459258ea68adb4032cf15"
+    },
+    {
+      "file": "scripts/harness/record-run.py",
+      "line": 116,
+      "kind": "wrong logic",
+      "summary": "A mistyped worktree path is created as a new folder and is not refused.",
+      "corrected_by": "01f550bad8534cc1e9d459258ea68adb4032cf15"
+    },
+    {
+      "file": "scripts/harness/record-run.py",
+      "line": 120,
+      "kind": "wrong logic",
+      "summary": "A worktree with a detached head is recorded as created on the branch that was passed in.",
+      "corrected_by": "01f550bad8534cc1e9d459258ea68adb4032cf15"
+    },
+    {
+      "file": "scripts/harness/record-run.py",
+      "line": 154,
+      "kind": "wrong logic",
+      "summary": "At the finish, a detached worktree is recorded as if it had its first branch checked out.",
+      "corrected_by": "01f550bad8534cc1e9d459258ea68adb4032cf15"
+    }
+  ]
+}

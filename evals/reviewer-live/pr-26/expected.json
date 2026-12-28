@@ -1,0 +1,19 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/harness/test_harness_checks_workflow.py",
+      "line": 51,
+      "kind": "CI permission",
+      "summary": "The test only looks for the read permission, so it still passes when a write permission is added below it.",
+      "corrected_by": "3514482a400a4bacbf3d36c3794d5160d27d4d63"
+    },
+    {
+      "file": ".github/workflows/harness-checks.yml",
+      "line": 21,
+      "kind": "untested rule",
+      "summary": "No test fails when the checkout step keeps the credentials again.",
+      "corrected_by": "3514482a400a4bacbf3d36c3794d5160d27d4d63"
+    }
+  ]
+}

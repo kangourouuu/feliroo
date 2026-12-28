@@ -1,0 +1,12 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/harness/fixtures/windows-test-support.py",
+      "line": 9,
+      "kind": "wrong logic",
+      "summary": "Every operating system error becomes a skipped test, so a real failure while making a link is hidden.",
+      "corrected_by": "a3b711f533cc0af119404ba4817d9196e6c51d3e"
+    }
+  ]
+}

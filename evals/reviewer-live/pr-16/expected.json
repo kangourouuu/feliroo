@@ -1,0 +1,12 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/harness/test_quality_gate.py",
+      "line": 75,
+      "kind": "broken fixture",
+      "summary": "The unit tests run the real check tools, which are downloaded on first use, but the rules say that unit tests never use the network.",
+      "corrected_by": "e4590410ef95b02b26f6fda1c643d9f5233e17da"
+    }
+  ]
+}

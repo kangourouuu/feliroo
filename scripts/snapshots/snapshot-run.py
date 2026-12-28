@@ -1,0 +1,88 @@
+import importlib.util
+import sys
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+
+def _load(name: str, filename: str) -> Any:
+    spec: Any = importlib.util.spec_from_file_location(name, Path(__file__).with_name(filename))
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_requests = _load("snapshot_requests", "snapshot-requests.py")
+_extractors = _load("snapshot_extractors", "snapshot-extractors.py")
+_checks = _load("snapshot_checks", "snapshot-checks.py")
+
+
+class _FetchFailure(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class SourceOutcome:
+    source_id: str
+    result: str
+    reason: str
+    origin: str | None
+    captured_on: date | None
+    last_checked: date
+    text: str | None
+    fetched_url: str | None
+    ecfr_date: str | None = None
+
+
+def _ok(res: Any) -> tuple[bytes, str]:
+    if res.error:
+        raise _FetchFailure(str(res.error))
+    if res.status != 200:
+        raise _FetchFailure(f"HTTP {res.status}")
+    return bytes(res.body), str(res.url)
+
+
+def _resolve(url: str, titles: Mapping[int, str] | None, err: str | None) -> tuple[str, str | None]:
+    if not url.startswith(_requests.ECFR_API_PREFIX):
+        return url, None
+    if titles is None:
+        raise _FetchFailure(err or "eCFR titles unavailable")
+    try:
+        return _requests.resolve_ecfr_url(url, titles)
+    except KeyError as missing:
+        raise _FetchFailure(f"missing eCFR title {missing.args[0]}") from None
+
+
+def fetch_source_outcome(
+    session: Any,
+    source: Mapping[str, Any],
+    titles: Mapping[int, str] | None,
+    titles_error: str | None,
+    old_text: str | None,
+    run_date: date,
+) -> SourceOutcome:
+    sid, res = str(source["id"]), "kept" if old_text is not None else "no-file"
+    if source.get("official", True) is False:
+        return SourceOutcome(sid, "skipped", "not official", None, None, run_date, None, None)
+    if source.get("refresh") == "manual":
+        return SourceOutcome(sid, "skipped", "refresh: manual", None, None, run_date, None, None)
+    url_in = str(source.get("fetch_url") or source["url"])
+    try:
+        url, ecfr_date = _resolve(url_in, titles, titles_error)
+        raw, req_url = _ok(session.fetch(url, source_id=sid))
+        text, body_url = _extractors.extract_content(
+            raw, url, lambda u: _ok(session.fetch(u, source_id=sid))
+        )
+        final = body_url if body_url != url else req_url
+        problem = _checks.check_text(text, old_text, str(source.get("must_contain", "")))
+        if problem is not None:
+            return SourceOutcome(sid, res, problem, None, None, run_date, None, None)
+        return SourceOutcome(sid, "saved", "", "live", run_date, run_date, text, final, ecfr_date)
+    except (_FetchFailure, _extractors.TitleRejected) as fail:
+        reason = str(fail)
+    except Exception as exc:  # noqa: BLE001
+        reason = f"error: {type(exc).__name__}: {exc}"
+    return SourceOutcome(sid, res, reason, None, None, run_date, None, None)

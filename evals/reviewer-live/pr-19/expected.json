@@ -1,0 +1,26 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/harness/run-evals.py",
+      "line": 54,
+      "kind": "wrong logic",
+      "summary": "A case file with a wrong type raises an error that is not caught, so one bad case stops the whole run.",
+      "corrected_by": "ec40fc6dd6a3af3ea83cffea4d2b9a15f3af9760"
+    },
+    {
+      "file": "scripts/harness/run-evals.py",
+      "line": 55,
+      "kind": "untested rule",
+      "summary": "No test fails when a case with malformed JSON or a missing key is no longer reported as a failed case.",
+      "corrected_by": "fc5239ea819456a5ac90e1b7a7f145ac2533df21"
+    },
+    {
+      "file": "evals/reviewer/README.md",
+      "line": 5,
+      "kind": "contradicting document",
+      "summary": "The text says that only the command log was left out of the saved reviews, but another part was left out too.",
+      "corrected_by": "84eda5ae06768272416cc20b7cd6792b1a9922fe"
+    }
+  ]
+}

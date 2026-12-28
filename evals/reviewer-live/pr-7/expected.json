@@ -1,0 +1,40 @@
+{
+  "verdict": "CHANGES NEEDED",
+  "findings": [
+    {
+      "file": "scripts/harness/spec-check.py",
+      "line": 46,
+      "kind": "wrong logic",
+      "summary": "Text inside a code fence is dropped, so a section whose evidence is only a fenced block is reported as empty.",
+      "corrected_by": "3c070dfb12f9455d72d16d48c0ac9c64f341ff25"
+    },
+    {
+      "file": "scripts/harness/spec-check.py",
+      "line": 47,
+      "kind": "wrong logic",
+      "summary": "A line that starts with inline code in three backticks opens a fence that never closes, so the rest of the file is ignored.",
+      "corrected_by": "3c070dfb12f9455d72d16d48c0ac9c64f341ff25"
+    },
+    {
+      "file": "scripts/harness/spec-check.py",
+      "line": 47,
+      "kind": "wrong logic",
+      "summary": "A code fence that starts inside a list item is not recognised as a fence.",
+      "corrected_by": "2291800e8ddcf72b203da4b8814ac3295c5199bc"
+    },
+    {
+      "file": "scripts/harness/spec-check.py",
+      "line": 74,
+      "kind": "wrong logic",
+      "summary": "A business rule answer in bold that is followed by a reason is rejected, although the answer is clear.",
+      "corrected_by": "2291800e8ddcf72b203da4b8814ac3295c5199bc"
+    },
+    {
+      "file": "scripts/harness/spec-check.py",
+      "line": 80,
+      "kind": "contradicting document",
+      "summary": "The check of a spec never looks at its status line, but the phase 1 plan requires one.",
+      "corrected_by": "3c070dfb12f9455d72d16d48c0ac9c64f341ff25"
+    }
+  ]
+}

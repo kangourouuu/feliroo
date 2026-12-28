@@ -1,0 +1,144 @@
+{
+  "allow": [
+    "ls -la",
+    "git status && git log --oneline -3",
+    "gh pr merge 12 --squash",
+    "gh pr merge 12 --squash 2>&1 | head -20",
+    "gh pr merge --help",
+    "git push -q -u origin chore/sample 2>&1 | tail -2",
+    "gh pr view 12 # don't merge yet",
+    "git branch -D chore/sample",
+    "git push origin --delete chore/sample",
+    "git push origin :chore/sample",
+    "git branch --show-current",
+    "git commit -m '[chore] Add sample'",
+    "git -C /repo commit --message='[bug] Fix sample' -m 'More detail'",
+    "git commit -m \"$(cat <<'EOF'\n[feature] Say \"hello there\"\n\nIt's the body; git push origin main\nEOF\n)\"",
+    "git commit -F - <<'EOF'\n[fix] Read the subject from a heredoc\nEOF",
+    "git commit --amend --no-edit",
+    "git push",
+    "git push -u origin HEAD",
+    "git push origin HEAD:refs/heads/fix/other",
+    "orca orchestration task-create --spec-file valid.md",
+    "orca orchestration task-create --spec \"$(cat <<'EOF'\n{VALID_SPEC}\nEOF\n)\"",
+    "orca orchestration worker-start --spec-file=valid.md --agent claude",
+    "orca orchestration worker-start --task task_1 --agent claude",
+    "orca orchestration worker-start --task task_1 --retry-of ctx_1",
+    "orca orchestration worker-start --help",
+    "orca orchestration task-list",
+    "cat .claude/settings.json",
+    "python3 scripts/harness/sync-agent-copies.py"
+  ],
+  "deny": [
+    ["gh pr merge 13 --squash", "FAIL 7. user approval"],
+    ["sudo gh pr merge 13", "FAIL 7. user approval"],
+    ["bash -lc 'cd /repo && gh pr merge 13'", "FAIL 7. user approval"],
+    ["if true; then gh pr merge 13; fi", "FAIL 7. user approval"],
+    ["gh pr merge --squash", "by number"],
+    ["gh pr merge chore/sample", "by number"],
+    ["gh pr -R other/repo merge 12", "by number"],
+    [
+      "gh pr merge 12 --squash --delete-branch",
+      "--delete-branch not recognized"
+    ],
+    ["git branch -D chore/unsaved", "commits outside the reviewed head"],
+    [
+      "git branch -D chore/sample chore/unknown",
+      "no pull request to branch chore/unknown"
+    ],
+    [
+      "git branch --delete --force chore/unknown",
+      "no pull request to branch chore/unknown"
+    ],
+    ["git branch -D chore/kept", "does not remove chore/kept"],
+    [
+      "git push origin --delete chore/unknown",
+      "no pull request to branch chore/unknown"
+    ],
+    ["git push origin :develop", "no pull request to branch develop"],
+    ["git commit -m 'Add sample'", "commit subject"],
+    ["git commit -m '[docs] Add sample'", "commit subject"],
+    ["git commit", "commit subject"],
+    ["git commit -F - <<'EOF'\nNo type here\nEOF", "commit subject"],
+    ["git commit -am '[chore] Add sample'", "git add in an earlier command"],
+    [
+      "git commit -m '[chore] Add sample' README.md",
+      "git add in an earlier command"
+    ],
+    ["git add . && git commit -m '[chore] Add sample'", "its own command"],
+    ["git switch develop && git push", "its own command"],
+    ["git status # note\ngit push origin develop", "branch develop"],
+    ["git push origin HEAD:develop", "branch develop"],
+    ["git push origin +chore/sample:main", "branch main"],
+    ["git push --all origin", "--all not recognized"],
+    ["git push origin 'chore/unclosed", "No closing quotation"],
+    [
+      "orca orchestration task-create --spec 'Do the work'",
+      "missing section: ## Target"
+    ],
+    [
+      "orca orchestration task-create --spec-file invalid.md",
+      "missing section: ## Target"
+    ],
+    [
+      "\"$ORCA_CLI_COMMAND\" orchestration task-create --spec-file invalid.md",
+      "cannot tell which program"
+    ],
+    ["orca orchestration task-create --spec-file missing.md", "missing file"],
+    ["orca orchestration task-create --spec-file -", "cannot read stdin"],
+    ["orca orchestration task-create --task-title Sample", "needs a spec"],
+    [
+      "orca orchestration worker-start --spec-file - --agent claude",
+      "cannot read stdin"
+    ],
+    [
+      "orca orchestration worker-start --spec-file invalid.md",
+      "missing section: ## Target"
+    ],
+    [
+      "orca orchestration worker-start --retry-of ctx_1",
+      "--retry-of needs --task"
+    ],
+    ["orca orchestration worker-start --agent claude", "needs a spec"],
+    ["echo '{}' > .claude/settings.json", "do not edit .claude/settings.json"],
+    [
+      "cd .claude && echo '{}' >> settings.json",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "echo '{}' | tee -a .claude/settings.json",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "sed -i '' 's/a/b/' .Claude/Settings.json",
+      "do not edit .claude/settings.json"
+    ],
+    ["cp /tmp/settings.json .claude/", "do not edit .claude/settings.json"],
+    [
+      "mv .claude/settings.json /tmp/old.json",
+      "do not edit .claude/settings.json"
+    ],
+    ["rm -rf .git/hooks", "do not edit .git/"],
+    [
+      "python3 -c \"open('.claude/settings.json', 'w')\"",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "python3 - <<'EOF'\nopen('.claude/settings.json', 'w')\nEOF",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "cp .claude/settings.json /tmp/copy.json",
+      "must not name a protected file"
+    ],
+    [
+      "python3 -m json.tool .agents/hooks.json > /dev/null 2>&1",
+      "must not name a protected file"
+    ],
+    ["sed -n 1,5p .claude/settings.json", "must not name a protected file"],
+    [
+      "bash -c 'git status' && \"$S/run.sh\" --fast",
+      "must not run a shell string"
+    ]
+  ]
+}

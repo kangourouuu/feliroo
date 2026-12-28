@@ -1,0 +1,5 @@
+{
+  "checks": [
+    { "bucket": "pending", "name": "harness-tests", "state": "PENDING" }
+  ]
+}
