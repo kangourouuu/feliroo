@@ -1,6 +1,6 @@
 import json
 import runpy
-import subprocess
+import subprocess  # nosec B404
 import tempfile
 import types
 from contextlib import redirect_stderr, redirect_stdout
@@ -20,7 +20,9 @@ def load_module():
 
 
 def git(cwd, *args):
-    done = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=False)
+    done = subprocess.run(  # nosec B603, B607
+        ["git", *args], cwd=cwd, capture_output=True, text=True, check=False
+    )
     if done.returncode != 0:
         raise AssertionError(done.stderr.strip() or f"git {args} failed")
     return done.stdout.strip()
@@ -71,7 +73,7 @@ class BranchStateCase(TestCase):
         return out.split()[0] if out else None
 
     def has_remote(self):
-        done = subprocess.run(
+        done = subprocess.run(  # nosec B603, B607
             ["git", "show-ref", "--verify", "--quiet", f"refs/heads/{BRANCH}"],
             cwd=self.origin,
             check=False,
