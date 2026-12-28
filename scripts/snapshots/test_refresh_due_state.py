@@ -23,6 +23,12 @@ class RefreshDueStateTests(TestCase):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.state = self.root / "last-publish-date"
 
+    def run_cli(self, mod, argv, **kwargs):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = mod["main"](argv, **kwargs)
+        return code, out.getvalue(), err.getvalue()
+
     def test_due_check_refuses_one_day_after_publish(self):
         mod = load_mod()
         self.state.write_text("2026-12-26\n", encoding="utf-8")
@@ -31,23 +37,22 @@ class RefreshDueStateTests(TestCase):
             mod["is_publish_due"](self.state, now=now),
             (False, date(2026, 12, 27), date(2026, 12, 26)),
         )
-        out = io.StringIO()
-        with redirect_stdout(out):
-            code = mod["main"](["--state-file", str(self.state)], now=now)
+        code, out, _ = self.run_cli(mod, ["--state-file", str(self.state)], now=now)
         self.assertEqual(code, 1)
-        self.assertIn("not due: last=2026-12-26 today=2026-12-27", out.getvalue())
+        self.assertIn("not due: last=2026-12-26 today=2026-12-27", out)
 
     def test_due_check_publishes_three_days_after_publish(self):
         mod = load_mod()
         self.state.write_text("2026-12-26\n", encoding="utf-8")
         for day_num, expected in ((26, False), (28, False), (29, True), (30, True)):
-            due, _, _ = mod["is_publish_due"](self.state, now=fixed_now(2026, 12, day_num))
-            self.assertEqual(due, expected)
-        out = io.StringIO()
-        with redirect_stdout(out):
-            code = mod["main"](["--state-file", str(self.state)], now=fixed_now(2026, 12, 29))
+            self.assertEqual(
+                mod["is_publish_due"](self.state, now=fixed_now(2026, 12, day_num))[0], expected
+            )
+        code, out, _ = self.run_cli(
+            mod, ["--state-file", str(self.state)], now=fixed_now(2026, 12, 29)
+        )
         self.assertEqual(code, 0)
-        self.assertIn("due: last=2026-12-26 today=2026-12-29", out.getvalue())
+        self.assertIn("due: last=2026-12-26 today=2026-12-29", out)
 
     def test_due_date_uses_vietnam_calendar_day(self):
         mod = load_mod()
@@ -64,23 +69,18 @@ class RefreshDueStateTests(TestCase):
     def test_missing_state_file_counts_as_due(self):
         mod = load_mod()
         self.assertEqual(mod["DEFAULT_STATE_PATH"], Path("/var/lib/feliroo/last-publish-date"))
-        out = io.StringIO()
-        with redirect_stdout(out):
-            code = mod["main"]([], state_path=self.state, now=fixed_now(2026, 12, 29))
+        code, out, _ = self.run_cli(mod, [], state_path=self.state, now=fixed_now(2026, 12, 29))
         self.assertEqual(code, 0)
-        self.assertIn("due: last=none today=2026-12-29", out.getvalue())
+        self.assertIn("due: last=none today=2026-12-29", out)
 
     def test_record_publish_date_and_default_now(self):
         mod = load_mod()
         nested = self.root / "nested" / "last-publish-date"
-        out = io.StringIO()
-        with redirect_stdout(out):
-            code = mod["main"](
-                ["--state-file", str(nested), "--record"], now=fixed_now(2026, 12, 28, 18)
-            )
-        self.assertEqual(code, 0)
-        self.assertEqual(nested.read_text(encoding="utf-8"), "2026-12-29\n")
-        self.assertIn("recorded: 2026-12-29", out.getvalue())
+        code, out, _ = self.run_cli(
+            mod, ["--state-file", str(nested), "--record"], now=fixed_now(2026, 12, 28, 18)
+        )
+        self.assertEqual((code, nested.read_text(encoding="utf-8")), (0, "2026-12-29\n"))
+        self.assertIn("recorded: 2026-12-29", out)
         due, today, last = mod["is_publish_due"](self.state)
         self.assertEqual((due, last, isinstance(today, date)), (True, None, True))
 
@@ -90,15 +90,13 @@ class RefreshDueStateTests(TestCase):
         target.write_text("2026-12-26\n", encoding="utf-8")
         os.symlink(target, link)
         bad.write_text("20261226", encoding="utf-8")
-        directory = self.root / "dir"
-        directory.mkdir()
+        (self.root / "dir").mkdir()
         for argv in (
             ["--state-file", str(link)],
             ["--state-file", str(bad)],
-            ["--state-file", str(directory)],
+            ["--state-file", str(self.root / "dir")],
             ["--state-file", str(link), "--record"],
         ):
-            err = io.StringIO()
-            with redirect_stderr(err):
-                self.assertEqual(mod["main"](argv), 2)
-            self.assertIn("error:", err.getvalue())
+            code, _, err = self.run_cli(mod, argv)
+            self.assertEqual(code, 2)
+            self.assertIn("error:", err)
