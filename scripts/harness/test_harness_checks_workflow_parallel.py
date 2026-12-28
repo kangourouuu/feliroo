@@ -45,7 +45,7 @@ class ParallelWorkflowTest(unittest.TestCase):
 
     def test_mutated_workflows_fail_the_parallel_checks(self):
         text = self.text
-        command = HARNESS_RUN_STEP.search(text).group(1)  # type: ignore[union-attr]
+        command = HARNESS_RUN_STEP.findall(text)[0]
         self.assertRegex(command, HARNESS_TEST_STEP)
         snap = f"      - name: Unit tests for the snapshot scripts\n        run: {SNAPSHOT_TEST_STEP}\n"
         h_step = f"      - name: Unit tests for the harness\n        run: {command}\n"
