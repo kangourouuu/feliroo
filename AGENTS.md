@@ -88,7 +88,7 @@ The reviewer is never the author. If Antigravity has no allowance left, Claude H
 
 - **Step 0.** A dispatch record, fresh `.agent-runs/report.md`, and finish record in the run log.
 - **Step 1.** Evaluation passing on the latest head (`scripts/check-sources-and-questions.py`, snapshot quote checks, and the model run).
-- **Step 2.** A blind-review `PASS` comment on the latest head with a `Reviewer:` line naming the reviewer model (`Claude Opus 5.6` or `Gemini 4 Neon`) and, only for Gemini 4 Neon, `Fallback: Claude has no allowance`, following the CI-only review rule without running tests or `quality-gate.py` locally.
+- **Step 2.** A blind-review `PASS` comment on the latest head with `PASS` on line 1, `Reviewer: claude-opus-5-6` or `Reviewer: gemini-4-neon` on line 2, `Fallback: Claude has no allowance` on line 3 only for `gemini-4-neon`, and the full head commit on a `Reviewed commit` line after those lines, following the CI-only review rule without running tests or `quality-gate.py` locally.
 - **Step 3.** Owner approval from `kangourouuu` on the latest head.
 
 ## 7. Branches and commits

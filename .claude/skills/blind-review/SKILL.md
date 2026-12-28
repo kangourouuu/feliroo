@@ -18,10 +18,10 @@ Follow these steps:
 
 For a pull request, post the review as a PR comment with `gh pr comment`. The comment must follow this layout:
 
-- The first line is exactly `PASS` or `CHANGES NEEDED`, alone on the line, with nothing before or after it.
-- One line starts with `Reviewed commit` and gives the full 40-character head hash.
-- One `Reviewer:` line naming the reviewer model (such as `Claude Opus 5.6` or `Gemini 4 Neon`).
-- When the reviewer is `Gemini 4 Neon`, include `Fallback: Claude has no allowance` on its own line.
+- Line 1 is exactly `PASS` or `CHANGES NEEDED`, alone on the line, with nothing before or after it.
+- Line 2 is `Reviewer: claude-opus-5-6` (or `Reviewer: gemini-4-neon` for the fallback).
+- For `gemini-4-neon`, line 3 is exactly `Fallback: Claude has no allowance`.
+- After those lines, one line starts with `Reviewed commit` and gives the full 40-character head hash.
 - A `CHANGES NEEDED` comment lists its findings under a `## Findings` heading, one finding per line, each in the form from step 4. A `CHANGES NEEDED` comment with no finding in that form is not a valid review.
 
 For a plan review, return the review directly in your reply. Step 5 and the CI check apply only to pull requests.
