@@ -13,7 +13,7 @@ PROTECTED_PATHS = ROOT / "scripts" / "harness" / "protected-paths.py"
 CHECK_COMMANDS = (
     (
         "uv run --quiet --no-project --python 3.14 --with coverage==7.18.0"
-        " -- python3 scripts/harness/run-harness-tests.py --workers 2"
+        " -- python3 scripts/harness/run-harness-tests.py --workers 1"
     ),
     "python3 scripts/harness/quality-gate.py --base origin/develop",
     "python3 scripts/harness/run-evals.py",

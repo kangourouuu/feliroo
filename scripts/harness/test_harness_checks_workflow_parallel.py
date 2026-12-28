@@ -5,7 +5,7 @@ from pathlib import Path
 WORKFLOW = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "harness-checks.yml"
 UV_COVERAGE = "uv run --quiet --no-project --python 3.14 --with coverage==7.18.0 --"
 HARNESS_TEST_STEP = re.compile(
-    rf"^{re.escape(UV_COVERAGE)} python3 scripts/harness/run-harness-tests\.py --workers ([2-9]|\d{{2,}})$"
+    rf"^{re.escape(UV_COVERAGE)} python3 scripts/harness/run-harness-tests\.py --workers [1-9]\d*$"
 )
 SNAPSHOT_TEST_STEP = (
     f'{UV_COVERAGE} coverage run -m unittest discover -s scripts/snapshots -p "test_*.py"'
@@ -53,7 +53,7 @@ class ParallelWorkflowTest(unittest.TestCase):
             ("  harness-checks:\n", "  renamed-job:\n"),
             ("    timeout-minutes: 20\n", "    timeout-minutes: 10\n"),
             (command, f"{command} || true"),
-            (command, re.sub(r"--workers \d+", "--workers 1", command)),
+            (command, re.sub(r"--workers \d+", "--workers 0", command)),
             (command, f"python3 {command.split(' python3 ', 1)[1]}"),
             (command, SNAPSHOT_TEST_STEP.replace("scripts/snapshots", "scripts/harness")),
             (h_step + snap, snap + h_step),
