@@ -50,6 +50,9 @@ def report_step(folder: str) -> str:
 
 
 def is_test_step(command: str, folder: str) -> bool:
+    if folder == "scripts/harness":
+        pat = rf"^{re.escape(UV_COVERAGE)} -- python3 scripts/harness/run-harness-tests\.py --workers [1-9]\d*$"
+        return bool(re.fullmatch(pat, command))
     run = f'coverage run -m unittest discover -s {folder} -p "test_*.py"'
     return command == f"{UV_COVERAGE} -- {run}"
 
@@ -60,11 +63,12 @@ def find_step_problems(text: str, files: list[PurePosixPath]) -> list[str]:
     if len(combined) != 1:
         return [f"{len(combined)} combine steps"]
     before, after = commands[: combined[0]], commands[combined[0] + 1 :]
+    key = lambda f: "run-harness-tests.py" if f == "scripts/harness" else f"discover -s {f} "
     problems = [
         f"{folder}: tests do not run once under coverage"
         for folder in sorted(folders_with_tests(files))
-        if sum(is_test_step(command, folder) for command in before) != 1
-        or sum(f"discover -s {folder} " in command for command in commands) != 1
+        if sum(is_test_step(c, folder) for c in before) != 1
+        or sum(key(folder) in c or f"discover -s {folder} " in c for c in commands) != 1
     ]
     problems += [
         f"{folder}: no report step that fails under 80%"
@@ -111,8 +115,16 @@ class CoverageStepsTest(unittest.TestCase):
         self.assert_change_is_reported(step, f"{step} || true", problem)
 
     def test_running_the_tests_without_coverage_is_reported(self):
-        problem = "scripts/harness: tests do not run once under coverage"
-        self.assert_change_is_reported("coverage run -m unittest", "python3 -m unittest", problem)
+        snap_old = f"{UV_COVERAGE} -- coverage run -m unittest discover -s scripts/snapshots"
+        cases = (
+            ("scripts/harness", f"{UV_COVERAGE} -- python3", "python3"),
+            ("scripts/snapshots", snap_old, "python3 -m unittest discover -s scripts/snapshots"),
+        )
+        for folder, old, new in cases:
+            with self.subTest(folder=folder):
+                self.assert_change_is_reported(
+                    old, new, f"{folder}: tests do not run once under coverage"
+                )
 
     def test_running_the_tests_a_second_time_is_reported(self):
         step = f"        run: {COMBINE}\n"
@@ -121,13 +133,15 @@ class CoverageStepsTest(unittest.TestCase):
         self.assert_change_is_reported(step, step + plain, problem)
 
     def test_adding_packages_without_hash_checks_is_reported(self):
-        for folder in ("scripts/harness", "scripts/snapshots"):
+        cases = (
+            ("scripts/harness", "-- python3 scripts/harness/run-harness-tests.py"),
+            ("scripts/snapshots", "-- coverage run -m unittest discover -s scripts/snapshots "),
+        )
+        for folder, target in cases:
+            loose = f"--with-requirements requirements-snapshots.txt {target}"
+            problem = f"{folder}: tests do not run once under coverage"
             with self.subTest(folder=folder):
-                tests = f"-- coverage run -m unittest discover -s {folder} "
-                loose = f"--with-requirements requirements-snapshots.txt {tests}"
-                problem = f"{folder}: tests do not run once under coverage"
-                self.assertNotIn(problem, find_step_problems(self.text, self.files))
-                self.assert_change_is_reported(tests, loose, problem)
+                self.assert_change_is_reported(target, loose, problem)
 
     def test_removing_the_combine_step_is_reported(self):
         self.assert_change_is_reported(f"        run: {COMBINE}\n", "", "0 combine steps")
@@ -142,21 +156,15 @@ class CoverageStepsTest(unittest.TestCase):
     def test_a_new_folder_without_its_steps_is_reported(self):
         added = ["scripts/added-later/read-page.py", "scripts/added-later/test_read_page.py"]
         files = [*self.files, *(PurePosixPath(name) for name in added)]
-        self.assertEqual(
-            [
-                "scripts/added-later: tests do not run once under coverage",
-                "scripts/added-later: no report step that fails under 80%",
-            ],
-            find_step_problems(self.text, files),
-        )
+        expected = [
+            "scripts/added-later: tests do not run once under coverage",
+            "scripts/added-later: no report step that fails under 80%",
+        ]
+        self.assertEqual(expected, find_step_problems(self.text, files))
 
     def test_a_new_folder_with_only_tests_or_fixtures_needs_no_report_step(self):
-        added = [
-            "scripts/checks/test_page.py",
-            "scripts/checks/page-test-support.py",
-            "scripts/checks/fixtures/page.py",
-        ]
-        files = [PurePosixPath(name) for name in added]
+        names = ("test_page.py", "page-test-support.py", "fixtures/page.py")
+        files = [PurePosixPath(f"scripts/checks/{name}") for name in names]
         self.assertEqual({"scripts/checks"}, folders_with_tests(files))
         self.assertEqual(set(), measured_folders(files))
 
