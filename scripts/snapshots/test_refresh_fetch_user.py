@@ -99,12 +99,12 @@ class RefreshFetchUserTests(unittest.TestCase):
 
     def test_token_absent_from_fetcher_arguments_and_environment(self):
         sample = "isolated-auth-val"
-        env = {"PATH": "/usr/bin", "LANG": "C.UTF-8", "GH_TOKEN": sample, "GITHUB_TOKEN": "other"}
+        env = {"PATH": "/usr/bin", "GH_TOKEN": sample, "GITHUB_TOKEN": f"{sample}-2"}
         runner, calls = self.make_runner(exit_code=0)
         for check_only in (False, True):
             self.run_with(runner, check_only=check_only, env=env)
         for command, child_env, _, _ in calls:
-            self.assertEqual(child_env, {"PATH": "/usr/bin", "LANG": "C.UTF-8"})
+            self.assertEqual(child_env, {"PATH": "/usr/bin"})
             self.assertNotIn(sample, child_env.values())
             self.assertTrue(all("TOKEN" not in arg and sample not in arg for arg in command))
         with mock.patch.dict(os.environ, {"GH_TOKEN": sample, "KEEP_VAR": "ok"}, clear=True):
