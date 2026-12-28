@@ -5,7 +5,7 @@ description: Run the deterministic merge, cleanup, and post-merge rule loop afte
 
 # Merge approved PR
 
-Stay on `quockhanhnguyenn20`; never switch to `kangourouuu` and never use `--admin` or `--no-verify`. Replace `<N>`, `<sha>`, and `<run-id>` with real values.
+Stay on `quockhanhnguyenn20`; never switch to `kangourouuu` and never use `--admin` or `--no-verify`. Replace `<N>`, `<M>`, `<id>`, `<sha>`, `<run-id>`, `<worktree>`, `<agent>`, `<model>`, `<tier>`, and `<reason>` with real values.
 
 ## 1. Confirm owner approval on exact head
 
@@ -48,9 +48,15 @@ python3 scripts/harness/cleanup-pr-branches.py <N> --apply
 
 ## 5. Run rule extraction trigger (non-rule PRs only)
 
-Skip for rule PRs whose head branch starts with `chore/rules-from-pr-`. Otherwise save comments and run `rule-scope.py trigger`: exit 1 does nothing; exit 2 stops and tells the owner; exit 0 dispatches one rule worker in a new worktree from `origin/develop` using a spec that copies every trusted `CHANGES NEEDED` comment oldest first and word for word inside a fence longer than any backtick run in it, records its dispatch immediately, finishes with verdict `NOT REVIEWED` (without `--pr` if no rule file changed; report dropped/refused items), and cleans up its worktree/branch with `cleanup-pr-branches.py <N>` dry then `--apply`. Report merge commit, cleanup, and any rule worker.
+Skip for rule PRs whose head branch starts with `chore/rules-from-pr-`. Otherwise save comments and run `rule-scope.py trigger`: exit 1 does nothing; exit 2 stops and tells the owner. On exit 0:
+
+1. Dispatch one rule worker in a new worktree from `origin/develop` using a spec that copies every trusted `CHANGES NEEDED` comment oldest first and word for word inside a fence longer than any backtick run in it. Record `record-run.py dispatch` immediately with `--branch chore/rules-from-pr-<N>` and no `--pr` until a rule PR exists.
+2. After the rule worker finishes, validate `<worktree>/.agent-runs/report.md` with `spec-check.py --kind report` (or record `record-run.py stop --reason "<reason>"` when missing or refused).
+3. **If no rule file changed (no PR opened):** run `record-run.py finish` with `--verdict "NOT REVIEWED"` and no `--pr`, then clean up the rule worktree and branch with `cleanup-pr-branches.py <N>` dry run then `--apply`, and report what was dropped or refused.
+4. **If it opened rule PR `<M>`:** run `record-run.py finish --pr <M>` with `--verdict "NOT REVIEWED"`. Do not run `cleanup-pr-branches.py <N>` for the original merged PR over a worktree that has an open rule PR; instead send PR `<M>` through `.agents/skills/orchestrate-pr/SKILL.md` and clean it up under `<M>` (`cleanup-pr-branches.py <M>`) after merge.
 
 ```sh
 gh pr view <N> --json comments > .agent-runs/pr<N>-comments.json
 python3 scripts/harness/rule-scope.py trigger .agent-runs/pr<N>-comments.json
+python3 scripts/harness/record-run.py dispatch --dispatch <id> --worktree <worktree> --branch chore/rules-from-pr-<N> --agent <agent> --model <model> --tier <tier>
 ```
