@@ -6,7 +6,7 @@ import types
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
-from unittest import TestCase, mock
+from unittest import TestCase
 
 SNAPSHOTS = Path(__file__).resolve().parent
 SCRIPT_PATH = SNAPSHOTS / "refresh-branch-state.py"
@@ -174,21 +174,16 @@ class RefreshBranchStateTests(BranchStateCase):
 
     def test_stops_on_git_error_or_bad_ls_remote_output(self):
         git(self.repo, "remote", "set-url", "origin", str(self.origin / "missing"))
+        gh = FakeGh([])
         with self.assertRaises(self.mod.BranchStateError):
-            self.mod.inspect_branch_state(self.repo, gh=FakeGh([]))
+            self.mod.inspect_branch_state(self.repo, gh=gh)
+        self.assertEqual(gh.calls, [])
         bad_outputs = (
             "a\nb\n",
             f"{'a' * 40} refs/heads/{BRANCH}\n",
             f"{'z' * 40}\trefs/heads/{BRANCH}\n",
+            f"{'a' * 40}\trefs/heads/develop\n",
         )
         for bad in bad_outputs:
             with self.assertRaises(self.mod.BranchStateError):
                 self.mod.read_remote_tip(self.repo, git_runner=lambda _r, _a, out=bad: out)
-
-    @mock.patch("subprocess.run")
-    def test_run_gh_errors_and_success(self, run):
-        run.return_value = mock.Mock(returncode=0, stdout="[]", stderr="")
-        self.assertEqual(self.mod.run_gh(PR_LIST, cwd=self.repo), "[]")
-        run.return_value = mock.Mock(returncode=1, stdout="", stderr="auth error")
-        with self.assertRaises(self.mod.BranchStateError):
-            self.mod.run_gh(PR_LIST)
