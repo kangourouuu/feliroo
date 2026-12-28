@@ -63,6 +63,32 @@ class CiResultsTest(unittest.TestCase):
         ci = load_ci_module()
         self.assertEqual(ci.CI_CHECK_NAME, "merge-gates")
 
+    def test_quality_gate_depends_on_harness_checks_not_on_a_comment_line(self):
+        ci, head = load_ci_module(), "a" * 40
+        pr = {
+            "baseRefName": "develop",
+            "headRefOid": head,
+            "title": "[chore] Sample",
+            "body": "",
+            "commits": [{"oid": head, "messageHeadline": "[chore] Sample"}],
+            "comments": [
+                {
+                    "authorAssociation": "OWNER",
+                    "createdAt": "1",
+                    "body": f"PASS\nReviewed commit {head}",
+                }
+            ],
+            "files": [],
+            "changedFiles": 0,
+        }
+        base = {"pr": pr, "reviews": [], "run_log": [], "template": ""}
+        ok_checks = [{"name": "harness-checks", "bucket": "pass"}]
+        bad_checks = [{"name": "code-evidence", "bucket": "pass"}]
+        passed = ci.gate["evaluate_gates"](base | {"checks": ok_checks})
+        missing = ci.gate["evaluate_gates"](base | {"checks": bad_checks})
+        self.assertTrue(passed["quality gate"][0])
+        self.assertFalse(missing["quality gate"][0])
+
 
 def fake_gh_for_facts(*args: str) -> str:
     if args[:2] == ("pr", "checks"):
