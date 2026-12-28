@@ -31,7 +31,7 @@ jobs:
       - name: Install the pinned packages in the test environment
         run: uv pip install --quiet --require-hashes -r requirements-snapshots.txt
       - name: Unit tests for the harness
-        run: uv run --quiet --no-project --python 3.14 --with coverage==7.18.0 -- python3 scripts/harness/run-harness-tests.py --workers 4
+        run: uv run --quiet --no-project --python 3.14 --with coverage==7.18.0 -- python3 scripts/harness/run-harness-tests.py --workers 2
       - name: Unit tests for the snapshot scripts
         run: uv run --quiet --no-project --python 3.14 --with coverage==7.18.0 -- coverage run -m unittest discover -s scripts/snapshots -p "test_*.py"
       - name: Combine the coverage data
