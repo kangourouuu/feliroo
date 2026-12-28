@@ -60,7 +60,7 @@ def prepare_output_dir(
 
 
 def _validate_sources_file(sources_file: Path) -> Path:
-    if sources_file == STALE_SOURCES_PATH:
+    if sources_file.resolve() == STALE_SOURCES_PATH.resolve():
         raise ValueError(f"refusing stale sources file: {sources_file}")
     if not sources_file.is_file():
         raise ValueError(f"missing sources file: {sources_file}")
