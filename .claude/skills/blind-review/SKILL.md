@@ -20,6 +20,8 @@ For a pull request, post the review as a PR comment with `gh pr comment`. The co
 
 - The first line is exactly `PASS` or `CHANGES NEEDED`, alone on the line, with nothing before or after it.
 - One line starts with `Reviewed commit` and gives the full 40-character head hash.
+- One `Reviewer:` line naming the reviewer model (such as `Claude Opus 5.6` or `Gemini 4 Neon`).
+- When the reviewer is `Gemini 4 Neon`, include `Fallback: Claude has no allowance` on its own line.
 - A `CHANGES NEEDED` comment lists its findings under a `## Findings` heading, one finding per line, each in the form from step 4. A `CHANGES NEEDED` comment with no finding in that form is not a valid review.
 
 For a plan review, return the review directly in your reply. Step 5 and the CI check apply only to pull requests.

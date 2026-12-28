@@ -84,6 +84,13 @@ A PR with more than 400 changed lines (additions plus deletions) is not sent to 
 
 The reviewer is never the author. If Antigravity has no allowance left, Claude Haiku 5.5 takes its implementation work, and a fresh Claude Opus 5.6 agent with no author context reviews any work, at any size and tier, or Antigravity Gemini 4 Neon does when Claude has no allowance. A blind reviewer may be the same model as the author.
 
+**Snapshot PR exception.** A PR whose changed files are all generated files under `data/snapshots/` may exceed 400 changed lines, is reviewed at High trust, and still follows the snapshot merge path. Its blind review uses Claude Opus 5.6, or Gemini 4 Neon only as the named fallback when Claude has no allowance. Every snapshot PR requires four merge path steps in order on its latest head (a new push dismisses approval):
+
+- **Step 0.** A dispatch record, fresh `.agent-runs/report.md`, and finish record in the run log.
+- **Step 1.** Evaluation passing on the latest head (`scripts/check-sources-and-questions.py`, snapshot quote checks, and the model run).
+- **Step 2.** A blind-review `PASS` comment on the latest head with a `Reviewer:` line naming the reviewer model (`Claude Opus 5.6` or `Gemini 4 Neon`) and, only for Gemini 4 Neon, `Fallback: Claude has no allowance`, following the CI-only review rule without running tests or `quality-gate.py` locally.
+- **Step 3.** Owner approval from `kangourouuu` on the latest head.
+
 ## 7. Branches and commits
 
 - `main` is production and `develop` is the development environment. Nobody pushes to either directly. The scheduled snapshot refresh commits changed files under `data/snapshots/` directly to `develop`, and no other file.
