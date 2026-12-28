@@ -123,6 +123,7 @@ def main():
     errors += conversation_rules.find_conversation_errors(catalog, evaluation, talks)
     if (snap := DATA / "snapshots").exists():
         errors += rules.find_snapshot_errors([p.name for p in snap.iterdir()], catalog["sources"])
+        errors += rules.find_snapshot_text_errors(snap, catalog["sources"])
     if errors:
         sys.exit("\n".join(errors))
 

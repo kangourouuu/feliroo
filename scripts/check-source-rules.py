@@ -1,5 +1,15 @@
+import re
+
+LINK_RE = re.compile(r"\[([^\]]*)\]\([^)]*\)")
+MARKUP_CHARS = str.maketrans("", "", "*_\\")
+
+
 def is_official(source):
     return source.get("official", True) is not False
+
+
+def remove_markup(text):
+    return LINK_RE.sub(r"\1", text).translate(MARKUP_CHARS)
 
 
 def find_source_errors(sources):
@@ -35,3 +45,20 @@ def find_snapshot_errors(filenames, sources):
     allowed = {"status.json"} | {f"{s['id']}.md" for s in sources if is_official(s)}
     msg = "does not belong to an official source"
     return [f"snapshots/{name}: {msg}" for name in sorted(filenames) if name not in allowed]
+
+
+def find_snapshot_text_errors(snapshot_dir, sources):
+    errors = []
+    for source in sources:
+        if not is_official(source):
+            continue
+        name = f"{source['id']}.md"
+        path = snapshot_dir / name
+        if not path.is_file():
+            errors.append(f"snapshots/{name}: missing snapshot file")
+            continue
+        phrase = source.get("must_contain", "")
+        text = path.read_text(encoding="utf-8")
+        if remove_markup(phrase) not in remove_markup(text):
+            errors.append(f"snapshots/{name}: missing must_contain {phrase!r}")
+    return errors
