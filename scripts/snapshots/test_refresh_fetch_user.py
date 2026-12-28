@@ -134,14 +134,14 @@ class RefreshFetchUserTests(unittest.TestCase):
         runner1, _ = self.make_runner(exit_code=0, write_files=True)
         first = self.run_with(runner1)
         (self.output_root / "stray.txt").write_text("old\n", encoding="utf-8")
-        (self.output_root / "stray-link").symlink_to(self.sources)
+        (link := self.output_root / "dir-link").symlink_to(self.snaps, target_is_directory=True)
         runner2, calls2 = self.make_runner(exit_code=0, write_files=True)
         second = self.run_with(runner2)
         self.assertNotEqual(first.output_dir, second.output_dir)
-        self.assertFalse(first.output_dir.exists())
-        self.assertEqual(
-            (calls2[0][3], list(self.output_root.iterdir())), ([], [second.output_dir])
-        )
+        self.assertEqual((first.output_dir.exists(), link.is_symlink()), (False, False))
+        self.assertTrue((self.snaps / "existing.md").is_file())
+        self.assertEqual(list(self.output_root.iterdir()), [second.output_dir])
+        self.assertEqual(calls2[0][3], [])
 
     def test_fetcher_writes_only_under_output_root(self):
         before_snaps = {p.name: p.read_bytes() for p in self.snaps.iterdir()}
@@ -187,10 +187,11 @@ class RefreshFetchUserTests(unittest.TestCase):
 
     def test_fetcher_receives_sources_file_from_origin_develop(self):
         runner, calls = self.make_runner(exit_code=0)
-        self.run_with(runner)
-        cmd = calls[0][0]
+        cmd = self.run_with(runner).command
         self.assertEqual(cmd[cmd.index("--sources-file") + 1], str(self.sources))
-        for bad in (Path("/srv/feliroo/data/sources.yaml"), self.root / "missing.yaml"):
-            with self.assertRaises(ValueError):
-                self.run_with(runner, sources_file=bad)
+        p = mock.patch.dict(self.mod.run_fetch.__globals__, STALE_SOURCES_PATH=self.sources)
+        with p, self.assertRaisesRegex(ValueError, "^refusing stale sources file: "):
+            self.run_with(runner, sources_file=self.sources)
+        with self.assertRaisesRegex(ValueError, "^missing sources file: "):
+            self.run_with(runner, sources_file=self.root / "missing.yaml")
         self.assertEqual(len(calls), 1)
