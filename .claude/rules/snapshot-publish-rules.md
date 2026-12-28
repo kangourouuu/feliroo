@@ -1,5 +1,7 @@
 ---
 paths:
+  - "scripts/check-source-rules.py"
+  - "scripts/check-sources-and-questions.py"
   - "scripts/snapshots/snapshot-store.py"
   - "scripts/snapshots/snapshot-output.py"
   - "scripts/snapshots/snapshot-issues.py"

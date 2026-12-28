@@ -1,6 +1,6 @@
 ---
 trigger: glob
-globs: scripts/snapshots/snapshot-store.py, scripts/snapshots/snapshot-output.py, scripts/snapshots/snapshot-issues.py, .gitattributes, plans/261227-1200-publish-snapshots/*.md
+globs: scripts/check-source-rules.py, scripts/check-sources-and-questions.py, scripts/snapshots/snapshot-store.py, scripts/snapshots/snapshot-output.py, scripts/snapshots/snapshot-issues.py, .gitattributes, plans/261227-1200-publish-snapshots/*.md
 ---
 
 # Snapshot publish rules
@@ -14,3 +14,6 @@ globs: scripts/snapshots/snapshot-store.py, scripts/snapshots/snapshot-output.py
 - Keep `/srv/feliroo` and the `--sources-file` input read-only to `snapshot-fetch` while denying `snapshot-fetch` read access to `/etc/feliroo/snapshot-token` and write access to `/srv/feliroo` and `publish-worktree` (planned container requirement). Why: making `/srv/feliroo` unreadable to `snapshot-fetch` breaks `runuser` execution of `fetch-official-pages.py` in both full and `--check-only` runs.
 - Pass the one-shot `GH_TOKEN` credential helper to `git clone` as well as `git fetch` and `git push` when bootstrapping an empty checkout of the private repository without embedding credentials in the remote URL or CLI arguments (planned container requirement). Why: an unauthenticated `git clone` on an empty volume fails non-interactively before the first fetch or checkout can run.
 - Require `FELIROO_APPROVED_COMMIT` in every documented container invocation including manual `--check-only` commands whenever the wrapper validates `HEAD` against it, and test the missing-variable refusal (planned wrapper requirement). Why: omitting `FELIROO_APPROVED_COMMIT` from a documented command makes the wrapper refuse every manual `--check-only` run.
+- Strip YAML front matter before checking `must_contain` against a saved snapshot in `check-source-rules.py` (treating an unclosed opening `---` delimiter as an empty body rather than falling back to the raw file). Why: snapshot front matter written by `snapshot-store.py` includes `id`, `url`, and `fetched_url`, which can contain a source's `must_contain` phrase even when the saved page body is an error page.
+- Guard non-string or blank `must_contain` values in `find_snapshot_text_errors` before calling string helpers when `check-sources-and-questions.py` collects errors across validators in one pass. Why: assuming `must_contain` is a `str` raises an unhandled `TypeError` in `remove_markup` before `find_source_errors` can report `official source has no must_contain`.
+- Check snapshot entries with `lstat()` and `stat.S_ISREG` rather than `Path.is_file()` in `check-source-rules.py` so symlinks in `data/snapshots/` fail as `not a regular file`. Why: `is_file()` follows symlinks by default, so a symlink to a file outside `data/snapshots/` such as `../sources.yaml` can pass both ownership and `must_contain` checks.
