@@ -63,7 +63,7 @@ def parse_git_header_candidates(header_line: str) -> list[tuple[str, str]]:
 def parse_prefixed_header(entry: str, prefix: str) -> str | None:
     if entry == "/dev/null":
         return None
-    value = unquote_token(entry)
+    value = unquote_token(entry.removesuffix("\t"))
     if not value.startswith(prefix):
         raise ValueError(f"malformed diff header: {entry}")
     return value.removeprefix(prefix)
