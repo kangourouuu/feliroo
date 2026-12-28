@@ -24,7 +24,7 @@ Layer 5 has two parts:
 3. **Worker.** The worker runs under layer 1. When it tries to stop, it must write `.agent-runs/report.md` with a status, its dispatch id and the handoff sections. A `WAITING` report is exempt from the handoff sections (see Known gaps).
 4. **Finish.** `record-run.py finish --pr N` exits 2 and records nothing if the report names another dispatch. Otherwise it saves a fresh report that names this dispatch once as `.agent-runs/report-<dispatch id>.md`, checks that copy and appends a `finish` line with `ok`, `missing` or the list of problems. It appends a new line and does not change the dispatch line. Gate 8 and the dispatch lookup in `record-run.py` use the latest matching line.
 5. **PR and CI.** The push passes the git hooks and the quality gate. The PR goes into `develop`. CI runs.
-6. **Blind review.** A fresh agent reviews the PR and posts `PASS` or `CHANGES NEEDED`, with the reviewed commit hash. The reviewer is a fresh Claude Opus 5.6 agent for a Claude or an Antigravity author. If Claude has no allowance left, Antigravity Gemini 4 Neon reviews instead. A blind reviewer may be the same model as the author. Findings go back to an implementing agent, then to a new review. After three rounds without a pass, the orchestrator asks you.
+6. **Blind review.** A fresh agent inspects the diff and repository, reads the PR's GitHub Actions checks on the reviewed head without running tests locally, and posts `PASS` or `CHANGES NEEDED`, with the reviewed commit hash and CI check results. The reviewer is a fresh Claude Opus 5.6 agent for a Claude or an Antigravity author. If Claude has no allowance left, Antigravity Gemini 4 Neon reviews instead. A blind reviewer may be the same model as the author. Findings go back to an implementing agent, then to a new review. After three rounds without a pass, the orchestrator asks you.
 7. **Merge.** The agent runs `gh pr merge N`, or the merge is done on GitHub. On GitHub, the `merge-gates` check shows the CI result.
 8. **Cleanup.** `cleanup-pr-branches.py N` runs as a dry run, then with `--apply`. Cleanup reads the run log and removes only the branches and worktrees linked to the PR. `rule-scope.py trigger` then reads the PR's comments, unless the PR is a rule PR, and on exit 0 the orchestrator dispatches one rule worker, as `AGENTS.md` section 6 describes.
 
@@ -32,9 +32,9 @@ Layer 5 has two parts:
 
 It does:
 
-- Read the PR, its newest verdict, approval, checks and quality-gate line from GitHub. Mergeability comes from GitHub's `mergeable` field, so the job needs no git history of the PR.
+- Read the PR, its newest verdict, approval and checks from GitHub, with no quality-gate line in the review comment. Mergeability comes from GitHub's `mergeable` field, so the job needs no git history of the PR.
 - Run the gate script and the PR template from `develop`, not from the PR. A PR cannot change the gate code or the template that judge it.
-- Fail the `merge-gates` check when any of gates 1 to 7 fails.
+- Fail gate 5 closed when no checks exist, require `harness-checks` to pass for gate 6, and fail the `merge-gates` check when any of gates 1 to 7 fails.
 - Ignore its own pending check, so it does not block itself.
 
 It does not:
@@ -58,10 +58,9 @@ It does not:
 
 ## Current state
 
-- **Actions jobs do not start.** GitHub reports a failed payment or a spending limit. A job that does not start is reported as a failed check, so gate 5 refuses `gh pr merge` until billing is fixed. Merges then need the owner's UI merge, and the required-check setting decides whether the UI blocks them too.
-- **Gate 8 fails locally** for a PR with no dispatch record. A PR that bypasses `record-run.py` is blocked on the agent path.
-- **The check exists only on PR 108 until PR 108 is merged.** The job checks out `develop`, and `develop` does not yet contain `scripts/harness/merge-gates-ci.py`. So PR 108's own check is red, whatever the verdict. Other PRs show no `merge-gates` check, because GitHub reads the workflow from the PR's merge commit. PR 108 must be merged by the owner on GitHub, because gate 5 refuses it while its own check is red. Do not make the check required before that merge.
-- **The job has never run on GitHub.** Its permissions include `actions: read`, which a private repository may need for `gh pr checks`. The first real run, after PR 108 merges, is the test. If `gh pr checks` is refused, add `statuses: read` as well.
+- **Public Actions CI is enabled.** GitHub Actions runs on the public repository with required checks `harness-checks`, `code-evidence` and `merge-gates`. Gate 5 fails closed when no checks exist, and gate 6 requires the `harness-checks` check to pass.
+- **Gate 8 remains local-run-log only.** It fails locally for a PR with no dispatch record (blocking the agent path for a PR that bypasses `record-run.py`), and is reported as not checked in CI.
+- **A PR into `main` still fails gate 2 by design**, because gate 2 requires `develop`. Do not make `merge-gates` required on `main` unless the owner decides releases should be blocked by it.
 
 ## Known gaps
 

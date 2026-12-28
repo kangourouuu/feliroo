@@ -13,8 +13,7 @@ OID = "a" * 40
 
 
 def body(verdict, findings):
-    code = 0 if verdict == "PASS" else 1
-    return f"{verdict}\nReviewed commit {OID}\n`quality-gate.py`: exit {code}\n{findings}"
+    return f"{verdict}\nReviewed commit {OID}\n{findings}"
 
 
 def score(verdict, findings, diff=None, root=ROOT):

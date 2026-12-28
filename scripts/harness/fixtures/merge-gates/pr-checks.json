@@ -1,6 +1,11 @@
 [
   {
     "bucket": "pass",
+    "name": "harness-checks",
+    "state": "SUCCESS"
+  },
+  {
+    "bucket": "pass",
     "name": "harness-tests",
     "state": "SUCCESS"
   },

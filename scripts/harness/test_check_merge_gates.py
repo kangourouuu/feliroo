@@ -164,9 +164,9 @@ class CommandLineTests(unittest.TestCase):
         self.replies[endpoint] = (1, "", "HTTP 502\n")
         self.assertEqual(self.run_main(), 1)
 
-    def test_no_checks_reported_exits_0(self):
+    def test_no_checks_reported_exits_1(self):
         self.replies["checks"] = (1, "", "no checks reported on the 'chore/sample' branch\n")
-        self.assertEqual(self.run_main(), 0)
+        self.assertEqual(self.run_main(), 1)
 
     def test_failed_or_pending_checks_exit_1(self):
         for code, bucket in ((1, "fail"), (8, "pending")):

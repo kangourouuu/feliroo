@@ -5,8 +5,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TRUSTED_ASSOCIATIONS = ("OWNER", "MEMBER", "COLLABORATOR")
 VERDICT_RE = re.compile(r"(?i:\A\W*(?:PASS|CHANGES NEEDED)\b)|CHANGES NEEDED")
-QUALITY_GATE_RE = re.compile(r"`quality-gate\.py`: exit (\d+)")
-INDENTED_CODE_RE = re.compile(r"^(?: {4}| {0,3}\t).*$", re.MULTILINE)
 HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 FINDING_PARSER = runpy.run_path(f"{REPO_ROOT}/scripts/harness/finding-parser.py")
 visible_lines, finding_lines, finding_locations = map(
@@ -37,14 +35,6 @@ def has_reviewed_commit(verdict: str, head: str) -> bool:
         not fenced and line.lower().startswith("reviewed commit") and head in line
         for line, fenced in visible_lines(verdict)
     )
-
-
-def quality_gate_codes(verdict: str) -> list[int]:
-    return [
-        int(match[1])
-        for line, fenced in visible_lines(INDENTED_CODE_RE.sub("", verdict))
-        if not fenced and (match := QUALITY_GATE_RE.fullmatch(line.strip()))
-    ]
 
 
 def diff_locations(diff: str) -> dict:
