@@ -6,6 +6,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 TRUSTED_ASSOCIATIONS = ("OWNER", "MEMBER", "COLLABORATOR")
 VERDICT_RE = re.compile(r"(?i:\A\W*(?:PASS|CHANGES NEEDED)\b)|CHANGES NEEDED")
 HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+RUN_ID_RE = re.compile(r"/actions/runs/(\d+)(?:/|[?#]|$)")
 FINDING_PARSER = runpy.run_path(f"{REPO_ROOT}/scripts/harness/finding-parser.py")
 visible_lines, finding_lines, finding_locations = map(
     FINDING_PARSER.__getitem__, ("visible_lines", "finding_lines", "finding_locations")
@@ -86,3 +87,32 @@ def check_location(location: tuple[str, int, int], files: dict, root: Path) -> t
         valid |= end <= len(target.read_text(encoding="utf-8").splitlines())
     touched = path in files and valid
     return valid, touched
+
+
+def check_run_id(check: dict) -> int | None:
+    link = check.get("link")
+    if not isinstance(link, str):
+        return None
+    match = RUN_ID_RE.search(link)
+    return int(match[1]) if match else None
+
+
+def latest_checks(checks: list[dict]) -> list[dict]:
+    by_name: dict[str, list[tuple[dict, int | None]]] = {}
+    for check in checks:
+        name = check.get("name")
+        if not isinstance(name, str) or not name:
+            return list(checks)
+        by_name.setdefault(name, []).append((check, check_run_id(check)))
+    newest: dict[str, int] = {}
+    for name, entries in by_name.items():
+        if len(entries) > 1:
+            ids = [run_id for _, run_id in entries if run_id is not None]
+            if len(ids) != len(entries):
+                return list(checks)
+            newest[name] = max(ids)
+    return [
+        check
+        for check in checks
+        if (name := check.get("name")) not in newest or check_run_id(check) == newest[name]
+    ]

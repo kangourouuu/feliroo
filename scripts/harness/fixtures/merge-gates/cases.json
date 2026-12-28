@@ -769,5 +769,99 @@
       "body": "## What changes\n\n## Why\n\n## How it works\n\n## Proof it works\n\nCommands you ran and their real output. Include the failing test run from before the change.\n\n## Test coverage\n\n- **Business rules tested:**\n- **Edge cases tested:**\n- **Not tested, and why:**\n- **Line coverage (minimum 80%):**\n"
     },
     "detail": [4, "What changes"]
+  },
+  {
+    "name": "newer passing merge-gates run supersedes an older failed run",
+    "failed": [],
+    "checks": [
+      {
+        "name": "harness-checks",
+        "bucket": "pass",
+        "link": "https://github.com/kangourouuu/feliroo/actions/runs/52314287300/job/1"
+      },
+      {
+        "name": "merge-gates",
+        "bucket": "fail",
+        "link": "https://github.com/kangourouuu/feliroo/actions/runs/52314287301/job/2"
+      },
+      {
+        "name": "merge-gates",
+        "bucket": "pass",
+        "link": "https://github.com/kangourouuu/feliroo/actions/runs/52314287394/job/3"
+      }
+    ]
+  },
+  {
+    "name": "newer failed merge-gates run supersedes an older passing run",
+    "failed": [5],
+    "checks": [
+      {
+        "name": "harness-checks",
+        "bucket": "pass",
+        "link": "https://github.com/kangourouuu/feliroo/actions/runs/52314287300/job/1"
+      },
+      {
+        "name": "merge-gates",
+        "bucket": "pass",
+        "link": "https://github.com/kangourouuu/feliroo/actions/runs/52314287301/job/2"
+      },
+      {
+        "name": "merge-gates",
+        "bucket": "fail",
+        "link": "https://github.com/kangourouuu/feliroo/actions/runs/52314287394/job/3"
+      }
+    ],
+    "detail": [5, "52314287394"]
+  },
+  {
+    "name": "newer failed harness-checks run supersedes an older passing run",
+    "failed": [5, 6],
+    "checks": [
+      {
+        "name": "harness-checks",
+        "bucket": "pass",
+        "link": "https://github.com/kangourouuu/feliroo/actions/runs/52314287300/job/1"
+      },
+      {
+        "name": "harness-checks",
+        "bucket": "fail",
+        "link": "https://github.com/kangourouuu/feliroo/actions/runs/52314287394/job/2"
+      }
+    ],
+    "detail": [6, "52314287394"]
+  },
+  {
+    "name": "duplicate checks without links do not hide failures",
+    "failed": [5],
+    "checks": [
+      {
+        "name": "harness-checks",
+        "bucket": "pass"
+      },
+      {
+        "name": "merge-gates",
+        "bucket": "fail"
+      },
+      {
+        "name": "merge-gates",
+        "bucket": "pass"
+      }
+    ],
+    "detail": [5, "merge-gates"]
+  },
+  {
+    "name": "duplicate harness-checks without links fail gates 5 and 6",
+    "failed": [5, 6],
+    "checks": [
+      {
+        "name": "harness-checks",
+        "bucket": "fail"
+      },
+      {
+        "name": "harness-checks",
+        "bucket": "pass"
+      }
+    ],
+    "detail": [6, "harness-checks"]
   }
 ]
