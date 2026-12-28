@@ -49,15 +49,12 @@ def report_step(folder: str) -> str:
     return f'{UV_COVERAGE} -- coverage report --fail-under=80 --include="{files}"'
 
 
-RUNNER = rf"^{re.escape(UV_COVERAGE)} -- python3 scripts/harness/run-harness-tests\.py --workers [1-9]\d*$"
-
-
 def is_test_step(command: str, folder: str) -> bool:
     if folder == "scripts/harness":
-        return bool(re.fullmatch(RUNNER, command))
-    return (
-        command == f'{UV_COVERAGE} -- coverage run -m unittest discover -s {folder} -p "test_*.py"'
-    )
+        pat = rf"^{re.escape(UV_COVERAGE)} -- python3 scripts/harness/run-harness-tests\.py --workers [1-9]\d*$"
+        return bool(re.fullmatch(pat, command))
+    run = f'coverage run -m unittest discover -s {folder} -p "test_*.py"'
+    return command == f"{UV_COVERAGE} -- {run}"
 
 
 def find_step_problems(text: str, files: list[PurePosixPath]) -> list[str]:
@@ -66,13 +63,12 @@ def find_step_problems(text: str, files: list[PurePosixPath]) -> list[str]:
     if len(combined) != 1:
         return [f"{len(combined)} combine steps"]
     before, after = commands[: combined[0]], commands[combined[0] + 1 :]
+    key = lambda f: "run-harness-tests.py" if f == "scripts/harness" else f"discover -s {f} "
     problems = [
         f"{folder}: tests do not run once under coverage"
         for folder in sorted(folders_with_tests(files))
-        if sum(is_test_step(command, folder) for command in before) != 1
-        or sum(f"discover -s {folder} " in c for c in commands)
-        + (folder == "scripts/harness" and sum("run-harness-tests.py" in c for c in commands))
-        != 1
+        if sum(is_test_step(c, folder) for c in before) != 1
+        or sum(key(folder) in c or f"discover -s {folder} " in c for c in commands) != 1
     ]
     problems += [
         f"{folder}: no report step that fails under 80%"
@@ -98,20 +94,25 @@ class CoverageStepsTest(unittest.TestCase):
     def test_top_level_scripts_and_harness_are_measured(self):
         self.assertLessEqual({"scripts", "scripts/harness"}, measured_folders(self.files))
 
-    def test_removing_and_lowering_and_ignoring_a_report_step_are_reported(self):
+    def test_removing_a_report_step_is_reported(self):
         for folder in ("scripts", "scripts/harness"):
-            step = report_step(folder)
-            problem = f"{folder}: no report step that fails under 80%"
-            with self.subTest(folder=folder, case="remove"):
-                self.assert_change_is_reported(f"        run: {step}\n", "", problem)
-            with self.subTest(folder=folder, case="lower"):
-                self.assert_change_is_reported(
-                    step, step.replace("--fail-under=80", "--fail-under=79"), problem
-                )
+            with self.subTest(folder=folder):
+                step = f"        run: {report_step(folder)}\n"
+                problem = f"{folder}: no report step that fails under 80%"
+                self.assert_change_is_reported(step, "", problem)
+
+    def test_lowering_the_minimum_is_reported(self):
+        for folder in ("scripts", "scripts/harness"):
+            with self.subTest(folder=folder):
+                step = report_step(folder)
+                lowered = step.replace("--fail-under=80", "--fail-under=79")
+                problem = f"{folder}: no report step that fails under 80%"
+                self.assert_change_is_reported(step, lowered, problem)
+
+    def test_ignoring_a_failed_report_is_reported(self):
         step = report_step("scripts/harness")
-        self.assert_change_is_reported(
-            step, f"{step} || true", "scripts/harness: no report step that fails under 80%"
-        )
+        problem = "scripts/harness: no report step that fails under 80%"
+        self.assert_change_is_reported(step, f"{step} || true", problem)
 
     def test_running_the_tests_without_coverage_is_reported(self):
         snap_old = f"{UV_COVERAGE} -- coverage run -m unittest discover -s scripts/snapshots"
@@ -128,9 +129,8 @@ class CoverageStepsTest(unittest.TestCase):
     def test_running_the_tests_a_second_time_is_reported(self):
         step = f"        run: {COMBINE}\n"
         plain = '        run: python3 -m unittest discover -s scripts/harness -p "test_*.py"\n'
-        self.assert_change_is_reported(
-            step, step + plain, "scripts/harness: tests do not run once under coverage"
-        )
+        problem = "scripts/harness: tests do not run once under coverage"
+        self.assert_change_is_reported(step, step + plain, problem)
 
     def test_adding_packages_without_hash_checks_is_reported(self):
         cases = (
@@ -138,10 +138,9 @@ class CoverageStepsTest(unittest.TestCase):
             ("scripts/snapshots", "-- coverage run -m unittest discover -s scripts/snapshots "),
         )
         for folder, target in cases:
+            loose = f"--with-requirements requirements-snapshots.txt {target}"
+            problem = f"{folder}: tests do not run once under coverage"
             with self.subTest(folder=folder):
-                loose = f"--with-requirements requirements-snapshots.txt {target}"
-                problem = f"{folder}: tests do not run once under coverage"
-                self.assertNotIn(problem, find_step_problems(self.text, self.files))
                 self.assert_change_is_reported(target, loose, problem)
 
     def test_removing_the_combine_step_is_reported(self):

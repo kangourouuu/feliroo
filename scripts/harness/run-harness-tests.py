@@ -18,29 +18,23 @@ class FileResult(NamedTuple):
     path: Path
     returncode: int
     ran: int | None
-    stdout: str
-    stderr: str
+    output: str
 
 
 Runner = Callable[[Path, Path], FileResult]
 
 
 def find_test_files(folder: Path) -> list[Path]:
-    return sorted(path for path in folder.glob("test_*.py") if path.is_file())
+    return sorted(p for p in folder.glob("test_*.py") if p.is_file())
 
 
 def count_discovered_tests(folder: Path) -> int:
-    suite = unittest.TestLoader().discover(
-        str(folder), pattern="test_*.py", top_level_dir=str(folder)
-    )
-    return suite.countTestCases()
+    return unittest.TestLoader().discover(str(folder), "test_*.py", str(folder)).countTestCases()
 
 
 def child_env(folder: Path) -> dict[str, str]:
-    env = dict(os.environ)
-    existing = env.get("PYTHONPATH")
-    env["PYTHONPATH"] = f"{folder}{os.pathsep}{existing}" if existing else str(folder)
-    return env
+    old = os.environ.get("PYTHONPATH")
+    return os.environ | {"PYTHONPATH": f"{folder}{os.pathsep}{old}" if old else str(folder)}
 
 
 def parse_ran_count(stderr: str) -> int | None:
@@ -49,58 +43,34 @@ def parse_ran_count(stderr: str) -> int | None:
 
 
 def run_file(path: Path, folder: Path) -> FileResult:
-    command = [sys.executable, "-m", "coverage", "run", "-m", "unittest", path.stem]
+    cmd = [sys.executable, "-m", "coverage", "run", "-m", "unittest", path.stem]
     done = subprocess.run(  # nosec B603
-        command, env=child_env(folder), check=False, capture_output=True, text=True
+        cmd, env=child_env(folder), check=False, capture_output=True, text=True
     )
-    return FileResult(path, done.returncode, parse_ran_count(done.stderr), done.stdout, done.stderr)
+    out = (done.stdout + done.stderr).strip()
+    return FileResult(path, done.returncode, parse_ran_count(done.stderr), out)
 
 
-def report_failures(failed: list[FileResult], missing_counts: list[FileResult]) -> None:
-    for item in failed:
-        print(f"FAIL {item.path.name} (exit {item.returncode})", file=sys.stderr)
-        output = (item.stdout + item.stderr).strip()
-        if output:
-            print(output, file=sys.stderr)
-    for item in missing_counts:
-        print(f"FAIL {item.path.name}: missing test count", file=sys.stderr)
-
-
-def run_all(
-    folder: Path,
-    workers: int,
-    runner: Runner = run_file,
-    discover: Callable[[Path], int] = count_discovered_tests,
-) -> int:
+def run_all(folder: Path, workers: int, runner: Runner, discover: Callable[[Path], int]) -> int:
     files = find_test_files(folder)
     if not files:
         print(f"no test_*.py files found in {folder}", file=sys.stderr)
         return 1
-    discovered = discover(folder)
-    start = time.monotonic()
+    discovered, start = discover(folder), time.monotonic()
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        results = list(pool.map(lambda path: runner(path, folder), files))
-    failed = [item for item in results if item.returncode != 0]
-    missing_counts = [item for item in results if item.returncode == 0 and item.ran is None]
-    if failed or missing_counts:
-        report_failures(failed, missing_counts)
+        results = list(pool.map(lambda p: runner(p, folder), files))
+    failed = [r for r in results if r.returncode != 0 or r.ran is None]
+    if failed:
+        for item in failed:
+            why = f"exit {item.returncode}" if item.returncode != 0 else "missing test count"
+            print(f"FAIL {item.path.name} ({why})\n{item.output}".rstrip(), file=sys.stderr)
         return 1
-    total_ran = sum(item.ran for item in results if item.ran is not None)
+    total_ran = sum(r.ran for r in results if r.ran is not None)
     if total_ran != discovered:
         print(f"test count mismatch: ran {total_ran}, discovered {discovered}", file=sys.stderr)
         return 1
-    elapsed = time.monotonic() - start
-    print(f"Ran {total_ran} tests across {len(files)} files in {elapsed:.2f}s")
+    print(f"Ran {total_ran} tests across {len(files)} files in {time.monotonic() - start:.2f}s")
     return 0
-
-
-def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(prog="run-harness-tests.py")
-    parser.add_argument("--workers", type=int, default=4)
-    args = parser.parse_args(argv)
-    if args.workers < 1:
-        parser.error("--workers must be at least 1")
-    return args
 
 
 def main(
@@ -109,8 +79,12 @@ def main(
     runner: Runner = run_file,
     discover: Callable[[Path], int] = count_discovered_tests,
 ) -> int:
-    args = parse_args(argv)
-    return run_all(folder, args.workers, runner=runner, discover=discover)
+    parser = argparse.ArgumentParser(prog="run-harness-tests.py")
+    parser.add_argument("--workers", type=int, default=4)
+    args = parser.parse_args(argv)
+    if args.workers < 1:
+        parser.error("--workers must be at least 1")
+    return run_all(folder, args.workers, runner, discover)
 
 
 if __name__ == "__main__":

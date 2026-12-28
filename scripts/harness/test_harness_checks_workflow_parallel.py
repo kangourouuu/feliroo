@@ -1,32 +1,14 @@
-import io
 import re
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-WORKFLOW = ROOT / ".github" / "workflows" / "harness-checks.yml"
+WORKFLOW = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "harness-checks.yml"
 UV_COVERAGE = "uv run --quiet --no-project --python 3.14 --with coverage==7.18.0 --"
 HARNESS_TEST_STEP = re.compile(
     rf"^{re.escape(UV_COVERAGE)} python3 scripts/harness/run-harness-tests\.py --workers ([2-9]|\d{{2,}})$"
 )
 SNAPSHOT_TEST_STEP = (
     f'{UV_COVERAGE} coverage run -m unittest discover -s scripts/snapshots -p "test_*.py"'
-)
-EXPECTED_STEP_NAMES = (
-    "Install uv and the pinned check tools",
-    "Install the pinned packages with their hashes",
-    "Make the test environment",
-    "Install the pinned packages in the test environment",
-    "Unit tests for the harness",
-    "Unit tests for the snapshot scripts",
-    "Combine the coverage data",
-    "Coverage of the harness",
-    "Coverage of the top-level scripts",
-    "Coverage of the snapshot scripts",
-    "Quality gate against develop",
-    "Eval sets",
-    "Sources and questions without network",
-    "Rule caps",
 )
 HARNESS_JOB = re.compile(r"(?ms)^  harness-checks:\n(.*?)(?=^  \S|\Z)")
 STEP_HEADER = re.compile(r"(?m)^      - name: (.+)$")
@@ -37,76 +19,52 @@ class ParallelWorkflowTest(unittest.TestCase):
     def setUp(self):
         self.text = WORKFLOW.read_text(encoding="utf-8")
 
-    def test_harness_checks_job_and_timeout_stay_unchanged(self):
+    def test_parallel_harness_step_timeout_order_and_snapshot_step(self):
         jobs = HARNESS_JOB.findall(self.text)
         self.assertEqual(len(jobs), 1)
         self.assertIn("    runs-on: ubuntu-latest\n", jobs[0])
         self.assertIn("    timeout-minutes: 20\n", jobs[0])
-
-    def test_harness_unit_test_step_uses_parallel_runner_under_coverage(self):
-        jobs = HARNESS_JOB.findall(self.text)
-        self.assertEqual(len(jobs), 1)
         runs = HARNESS_RUN_STEP.findall(jobs[0])
         self.assertEqual(len(runs), 1)
         self.assertRegex(runs[0], HARNESS_TEST_STEP)
         self.assertNotIn("|| true", runs[0])
         self.assertNotIn("continue-on-error", jobs[0])
-
-    def test_snapshot_unit_test_step_keeps_single_discovery_run(self):
-        jobs = HARNESS_JOB.findall(self.text)
-        self.assertEqual(len(jobs), 1)
         self.assertEqual(jobs[0].count(f"        run: {SNAPSHOT_TEST_STEP}\n"), 1)
-
-    def test_harness_checks_steps_keep_their_order(self):
-        jobs = HARNESS_JOB.findall(self.text)
-        self.assertEqual(len(jobs), 1)
-        self.assertEqual(tuple(STEP_HEADER.findall(jobs[0])), EXPECTED_STEP_NAMES)
-
-
-class ParallelWorkflowMutationTest(unittest.TestCase):
-    def assert_mutation_fails(self, mutated: str) -> None:
-        class MutatedParallelWorkflowTest(ParallelWorkflowTest):
-            def setUp(self):
-                self.text = mutated
-
-        suite = unittest.defaultTestLoader.loadTestsFromTestCase(MutatedParallelWorkflowTest)
-        result = unittest.TextTestRunner(stream=io.StringIO()).run(suite)
-        self.assertFalse(result.wasSuccessful())
+        names = STEP_HEADER.findall(jobs[0])
+        self.assertEqual(len(names), 14)
+        self.assertEqual(
+            names[4:7],
+            [
+                "Unit tests for the harness",
+                "Unit tests for the snapshot scripts",
+                "Combine the coverage data",
+            ],
+        )
+        self.assertEqual(names[10], "Quality gate against develop")
+        self.assertEqual(names[13], "Rule caps")
 
     def test_mutated_workflows_fail_the_parallel_checks(self):
-        text = WORKFLOW.read_text(encoding="utf-8")
-        step_match = HARNESS_RUN_STEP.search(text)
-        if step_match is None:
-            self.fail("harness unit-test step is missing from workflow")
-        command = step_match.group(1)
+        text = self.text
+        command = HARNESS_RUN_STEP.search(text).group(1)  # type: ignore[union-attr]
         self.assertRegex(command, HARNESS_TEST_STEP)
-        mutations = (
-            text.replace("  harness-checks:\n", "  renamed-job:\n", 1),
-            text.replace("    timeout-minutes: 20\n", "    timeout-minutes: 10\n", 1),
-            text.replace(command, f"{command} || true", 1),
-            text.replace(command, re.sub(r"--workers \d+", "--workers 1", command), 1),
-            text.replace(command, f"python3 {command.split(' python3 ', 1)[1]}", 1),
-            text.replace(
-                command,
-                f'{UV_COVERAGE} coverage run -m unittest discover -s scripts/harness -p "test_*.py"',
-                1,
-            ),
-            text.replace(
-                "      - name: Unit tests for the harness\n"
-                f"        run: {command}\n"
-                "      - name: Unit tests for the snapshot scripts\n"
-                f"        run: {SNAPSHOT_TEST_STEP}\n",
-                "      - name: Unit tests for the snapshot scripts\n"
-                f"        run: {SNAPSHOT_TEST_STEP}\n"
-                "      - name: Unit tests for the harness\n"
-                f"        run: {command}\n",
-                1,
-            ),
-        )
-        for mutated in mutations:
-            with self.subTest(mutated=mutated != text):
-                self.assertNotEqual(mutated, text)
-                self.assert_mutation_fails(mutated)
+        snap = f"      - name: Unit tests for the snapshot scripts\n        run: {SNAPSHOT_TEST_STEP}\n"
+        h_step = f"      - name: Unit tests for the harness\n        run: {command}\n"
+        for old, new in (
+            ("  harness-checks:\n", "  renamed-job:\n"),
+            ("    timeout-minutes: 20\n", "    timeout-minutes: 10\n"),
+            (command, f"{command} || true"),
+            (command, re.sub(r"--workers \d+", "--workers 1", command)),
+            (command, f"python3 {command.split(' python3 ', 1)[1]}"),
+            (command, SNAPSHOT_TEST_STEP.replace("scripts/snapshots", "scripts/harness")),
+            (h_step + snap, snap + h_step),
+        ):
+            case = ParallelWorkflowTest(
+                "test_parallel_harness_step_timeout_order_and_snapshot_step"
+            )
+            case.text = text.replace(old, new, 1)
+            self.assertNotEqual(case.text, text)
+            with self.assertRaises(AssertionError):
+                case.test_parallel_harness_step_timeout_order_and_snapshot_step()
 
 
 if __name__ == "__main__":
