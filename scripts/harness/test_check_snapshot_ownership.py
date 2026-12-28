@@ -29,11 +29,12 @@ class SnapshotOwnershipRuleTests(unittest.TestCase):
 
 
 class SnapshotOwnershipWiringTests(MainTestCase):
-    def make_snapshots(self, *names: str) -> None:
+    def make_snapshots(self, *names: str, contents: dict[str, str] | None = None) -> None:
         snapshots = self.data / "snapshots"
         snapshots.mkdir()
+        by_name = contents or {}
         for name in names:
-            (snapshots / name).write_text("body", encoding="utf-8")
+            (snapshots / name).write_text(by_name.get(name, "body"), encoding="utf-8")
 
     def test_main_fails_on_unowned_or_reference_snapshot(self):
         catalog = wiring_catalog(page("federal-page"), wiring_reference())
@@ -48,7 +49,11 @@ class SnapshotOwnershipWiringTests(MainTestCase):
         catalog = wiring_catalog(page("federal-page"), wiring_reference())
         evaluation = wiring_evaluation(wiring_question())
         self.assertIsNone(self.run_main(catalog, evaluation)[0])
-        self.make_snapshots("federal-page.md", "status.json")
+        self.make_snapshots(
+            "federal-page.md",
+            "status.json",
+            contents={"federal-page.md": "Report within 10 days."},
+        )
         self.assertIsNone(self.run_main(catalog, evaluation)[0])
 
     def test_find_errors_ignores_unowned_snapshot_files(self):
