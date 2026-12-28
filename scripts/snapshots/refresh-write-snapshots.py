@@ -72,9 +72,10 @@ def _load_status(output_dir: Path, official_ids: Sequence[str]) -> dict[str, dic
         raise SnapshotWriteError("status.json must be a JSON object")
     for sid in official_ids:
         row = data.get(sid)
-        bad = type(row) is not dict or set(row) != set(_store.STATUS_KEYS)
-        if bad or row["result"] not in VALID_RESULTS:
+        if type(row) is not dict or set(row) != set(_store.STATUS_KEYS):
             raise SnapshotWriteError(f"invalid status row for {sid}")
+        if row["result"] not in VALID_RESULTS:
+            raise SnapshotWriteError(f"invalid status result for {sid}")
         need_md = row["result"] in ("saved", "unchanged", "kept")
         if need_md and not (output_dir / f"{sid}.md").is_file():
             raise SnapshotWriteError(f"missing markdown file for {sid}")
