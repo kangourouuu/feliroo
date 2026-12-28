@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT_PATH = Path(__file__).resolve().with_name("check-snapshot-pull-request.py")
+HUNK = "@@ -1 +1 @@\n-old\n+new\n"
 
 
 def make_diff(paths: list[tuple[str, str]], extra_hunk_line: str = "") -> str:
@@ -12,17 +13,15 @@ def make_diff(paths: list[tuple[str, str]], extra_hunk_line: str = "") -> str:
     for old_path, new_path in paths:
         old_tok = f'"a/{old_path}"' if " " in old_path and '"' not in old_path else f"a/{old_path}"
         new_tok = f'"b/{new_path}"' if " " in new_path and '"' not in new_path else f"b/{new_path}"
-        hunk = f"@@ -1 +1 @@\n-old\n+new\n{extra_hunk_line}"
-        sections.append(
-            f"diff --git {old_tok} {new_tok}\n--- a/{old_path}\n+++ b/{new_path}\n{hunk}"
-        )
+        old_hdr = f"a/{old_path}\t" if " " in old_path else f"a/{old_path}"
+        new_hdr = f"b/{new_path}\t" if " " in new_path else f"b/{new_path}"
+        hunk = f"{HUNK}{extra_hunk_line}"
+        sections.append(f"diff --git {old_tok} {new_tok}\n--- {old_hdr}\n+++ {new_hdr}\n{hunk}")
     return "".join(sections)
 
 
 class CheckSnapshotPullRequestTests(unittest.TestCase):
-    def run_cli_bytes(
-        self, args: list[str], stdin_bytes: bytes | None = None
-    ) -> subprocess.CompletedProcess[bytes]:
+    def run_cli_bytes(self, args: list[str], stdin_bytes: bytes | None = None):
         return subprocess.run(  # nosec B603
             [sys.executable, str(SCRIPT_PATH), *args],
             input=stdin_bytes,
@@ -30,9 +29,7 @@ class CheckSnapshotPullRequestTests(unittest.TestCase):
             capture_output=True,
         )
 
-    def run_cli(
-        self, args: list[str], stdin_text: str | None = None
-    ) -> subprocess.CompletedProcess[str]:
+    def run_cli(self, args: list[str], stdin_text: str | None = None):
         raw = None if stdin_text is None else stdin_text.encode("utf-8")
         res = self.run_cli_bytes(args, stdin_bytes=raw)
         out = res.stdout.decode("utf-8", errors="replace")
@@ -100,20 +97,20 @@ class CheckSnapshotPullRequestTests(unittest.TestCase):
                 self.assertIn(expected, result.stdout)
 
     def test_allows_quoted_and_spaced_snapshot_paths_and_ignores_hunk_diff_lines(self):
-        unquoted_space = (
-            "diff --git a/data/snapshots/my page.md b/data/snapshots/my page.md\n"
-            "--- a/data/snapshots/my page.md\n+++ b/data/snapshots/my page.md\n"
-            "@@ -1 +1 @@\n-old\n+new\n"
-        )
+        p = "data/snapshots/my page.md"
+        q = 'data/snapshots/my \\"q\\" page.md'
         snap = [("data/snapshots/ca-dmv.md", "data/snapshots/ca-dmv.md")]
-        valid_diffs = [
-            make_diff([("data/snapshots/my page.md", "data/snapshots/my page.md")]),
-            unquoted_space,
+        valid_diffs = (
+            make_diff([(p, p)]),
+            f"diff --git a/{p} b/{p}\n--- a/{p}\t\n+++ b/{p}\t\n{HUNK}",
+            f"diff --git a/{p} b/{p}\n--- /dev/null\n+++ b/{p}\t\n@@ -0,0 +1 @@\n+hi\n",
+            f'diff --git "a/{q}" "b/{q}"\n--- "a/{q}"\t\n+++ "b/{q}"\t\n{HUNK}',
             make_diff(snap, extra_hunk_line="+diff --git a/AGENTS.md b/AGENTS.md\n"),
             make_diff(snap, extra_hunk_line="--- a/AGENTS.md\n+++ b/AGENTS.md\n"),
-        ]
+        )
         for diff_text in valid_diffs:
-            self.assertEqual(self.check_diff_text(diff_text).returncode, 0)
+            res = self.check_diff_text(diff_text)
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
 
         for sep in ("\r", "\f", "\u2028", "\u2029"):
             extra = f"+text{sep}diff --git a/AGENTS.md b/AGENTS.md\n+text{sep}diff --git invalid\n"
@@ -122,34 +119,43 @@ class CheckSnapshotPullRequestTests(unittest.TestCase):
             self.assertEqual(self.run_cli_bytes(["-"], payload.encode("utf-8")).returncode, 0)
 
     def test_handles_paths_with_b_prefix_and_rename_headers(self):
+        src = "data/snapshots/x b/data/snapshots/y"
+        qo = 'other dir/my \\"q\\".md'
         rename_out = (
-            "diff --git a/data/snapshots/x b/data/snapshots/y b/AGENTS.md\n"
-            "similarity index 100%\n"
-            "rename from data/snapshots/x b/data/snapshots/y\n"
-            "rename to AGENTS.md\n"
+            f"diff --git a/{src} b/AGENTS.md\nsimilarity index 100%\n"
+            f"rename from {src}\nrename to AGENTS.md\n"
         )
-        out_res = self.check_diff_text(rename_out)
-        self.assertEqual(out_res.returncode, 1)
-        self.assertIn("AGENTS.md", out_res.stdout)
         rename_in = (
-            "diff --git a/data/snapshots/x b/data/snapshots/y b/data/snapshots/z.md\n"
-            "rename from data/snapshots/x b/data/snapshots/y\n"
-            "rename to data/snapshots/z.md\n"
+            f"diff --git a/{src} b/data/snapshots/z.md\n"
+            f"rename from {src}\nrename to data/snapshots/z.md\n"
         )
-        minus_plus = (
-            "diff --git a/data/snapshots/x b/data/snapshots/y b/AGENTS.md\n"
-            "--- a/data/snapshots/x b/data/snapshots/y\n+++ b/AGENTS.md\n"
-            "@@ -1 +1 @@\n-old\n+new\n"
+        minus_plus = f"diff --git a/{src} b/AGENTS.md\n--- a/{src}\t\n+++ b/AGENTS.md\n{HUNK}"
+        edited_rename = (
+            f"diff --git a/{src} b/AGENTS.md\nrename from {src}\nrename to AGENTS.md\n"
+            f"--- a/{src}\t\n+++ b/AGENTS.md\n{HUNK}"
         )
+        quoted_out = f'diff --git "a/{qo}" "b/{qo}"\n--- "a/{qo}"\t\n+++ "b/{qo}"\t\n{HUNK}'
         new_and_quoted = (
             "diff --git a/data/snapshots/new.md b/data/snapshots/new.md\n"
             "--- /dev/null\n+++ b/data/snapshots/new.md\n@@ -0,0 +1 @@\n+hi\n"
             'diff --git a/data/snapshots/a.md "b/data/snapshots/q\\"file.md"\n'
             'rename from data/snapshots/a.md\nrename to "data/snapshots/q\\"file.md"\n'
         )
-        same_b = make_diff([("data/snapshots/x b/y.md", "data/snapshots/x b/y.md")])
-        for text, code in [(rename_in, 0), (same_b, 0), (minus_plus, 1), (new_and_quoted, 0)]:
-            self.assertEqual(self.check_diff_text(text).returncode, code)
+        out_msg = "outside data/snapshots/: AGENTS.md"
+        cases = (
+            (rename_out, 1, out_msg),
+            (rename_in, 0, ""),
+            (make_diff([("data/snapshots/x b/y.md", "data/snapshots/x b/y.md")]), 0, ""),
+            (minus_plus, 1, out_msg),
+            (edited_rename, 1, out_msg),
+            (quoted_out, 1, 'outside data/snapshots/: other dir/my "q".md'),
+            (new_and_quoted, 0, ""),
+        )
+        for text, code, expected in cases:
+            res = self.check_diff_text(text)
+            self.assertEqual(res.returncode, code, res.stdout + res.stderr)
+            if expected:
+                self.assertIn(expected, res.stdout)
 
     def test_accepts_stdin_input(self):
         valid = make_diff([("data/snapshots/status.json", "data/snapshots/status.json")])
@@ -161,19 +167,16 @@ class CheckSnapshotPullRequestTests(unittest.TestCase):
 
     def test_missing_unreadable_malformed_and_usage_errors_exit_two(self):
         missing = self.run_cli(["/nonexistent/path/diff.patch"])
-        self.assertEqual(missing.returncode, 2)
-        self.assertIn("missing", missing.stderr.lower())
+        self.assertEqual((missing.returncode, "missing" in missing.stderr.lower()), (2, True))
         temp_dir = tempfile.TemporaryDirectory()
         self.addCleanup(temp_dir.cleanup)
         binary_path = self.write_temp_bytes(b"\xff\xfe\x00\x01")
         for arg in (temp_dir.name, str(binary_path)):
             res = self.run_cli([arg])
-            self.assertEqual(res.returncode, 2)
-            self.assertIn("unreadable", res.stderr.lower())
+            self.assertEqual((res.returncode, "unreadable" in res.stderr.lower()), (2, True))
         for stdin_args in ([], ["-"]):
-            bad_stdin = self.run_cli_bytes(stdin_args, stdin_bytes=b"\xff\xfe\x00\x01")
-            self.assertEqual(bad_stdin.returncode, 2)
-            self.assertIn(b"unreadable", bad_stdin.stderr.lower())
+            bad = self.run_cli_bytes(stdin_args, stdin_bytes=b"\xff\xfe\x00\x01")
+            self.assertEqual((bad.returncode, b"unreadable" in bad.stderr.lower()), (2, True))
         malformed_cases = (
             "diff --git\n",
             "diff --git malformed\n",
