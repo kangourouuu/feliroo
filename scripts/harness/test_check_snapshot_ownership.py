@@ -1,4 +1,5 @@
 import runpy
+import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
@@ -26,6 +27,24 @@ class SnapshotOwnershipRuleTests(unittest.TestCase):
         self.assertEqual(
             [], RULES["find_snapshot_errors"](["known-page.md", "status.json"], sources)
         )
+
+    def test_symlink_entries_fail_ownership_while_regular_paths_pass(self):
+        sources = [official_source(id="known-page")]
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "sources.yaml").write_text("sources: []\n", encoding="utf-8")
+            snapshots = root / "snapshots"
+            snapshots.mkdir()
+            (snapshots / "known-page.md").symlink_to("../sources.yaml")
+            (snapshots / "status.json").symlink_to("../sources.yaml")
+            errors = RULES["find_snapshot_errors"](list(snapshots.iterdir()), sources)
+            self.assertEqual(2, len(errors))
+            self.assertIn("snapshots/known-page.md: not a regular file", errors)
+            self.assertIn("snapshots/status.json: not a regular file", errors)
+            for name in ("known-page.md", "status.json"):
+                (snapshots / name).unlink()
+                (snapshots / name).write_text("within 10 days", encoding="utf-8")
+            self.assertEqual([], RULES["find_snapshot_errors"](list(snapshots.iterdir()), sources))
 
 
 class SnapshotOwnershipWiringTests(MainTestCase):
@@ -61,6 +80,19 @@ class SnapshotOwnershipWiringTests(MainTestCase):
         self.script.DATA = self.data
         catalog = wiring_catalog(page("federal-page"))
         self.assertEqual([], self.script.find_errors(catalog, wiring_evaluation(wiring_question())))
+
+    def test_main_fails_when_status_json_is_symlink(self):
+        catalog = wiring_catalog(page("federal-page"))
+        self.make_snapshots(
+            "federal-page.md",
+            contents={"federal-page.md": "Report within 10 days."},
+        )
+        (self.data / "sources.yaml").write_text("sources: []\n", encoding="utf-8")
+        (self.data / "snapshots" / "status.json").symlink_to("../sources.yaml")
+        code, output = self.run_main(catalog, wiring_evaluation(wiring_question()))
+        self.assertIsInstance(code, str)
+        self.assertIn("snapshots/status.json: not a regular file", str(code))
+        self.assertEqual("", output)
 
 
 if __name__ == "__main__":
