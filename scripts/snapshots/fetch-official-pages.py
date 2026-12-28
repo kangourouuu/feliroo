@@ -23,6 +23,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Fetch official snapshot pages.")
     p.add_argument("--snapshots-dir", type=_dir_path, default=None)
     p.add_argument("--output-dir", type=_dir_path, default=None)
+    p.add_argument("--sources-file", type=Path, default=None)
     p.add_argument("--check-only", action="store_true")
     args = p.parse_args(argv)
     if args.check_only:
@@ -124,7 +125,7 @@ def main(
         if prob:
             print(prob, file=sys.stderr)
             return 2
-        sources, day = src_m.load_sources(sources_path), _run_date(now)
+        sources, day = src_m.load_sources(args.sources_file or sources_path), _run_date(now)
         op = req_m.build_opener() if opener is None else opener
         sess = req_m.RequestSession(opener=op, clock=clock, sleep=sleep)
         off = src_m.official_sources(sources)
