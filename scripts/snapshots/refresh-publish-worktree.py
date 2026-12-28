@@ -1,0 +1,158 @@
+import shutil
+import subprocess  # nosec B404
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+SNAPSHOT_BRANCH = "chore/snapshots-version-day"
+BASE_REF = "origin/develop"
+SNAPSHOT_AUTHOR_NAME = "quockhanhnguyenn20"
+SNAPSHOT_AUTHOR_EMAIL = "370515639+quockhanhnguyenn20@users.noreply.github.com"
+COMMIT_SUBJECT = "[chore] Refresh official snapshots"
+DEFAULT_REPO = Path("/srv/feliroo")
+DEFAULT_WORKTREE = Path("/var/lib/feliroo/publish-worktree")
+SNAPSHOTS_SUBDIR = Path("data") / "snapshots"
+WORKTREE_MODES = ("new", "resume", "leftover")
+
+Runner = Callable[
+    [list[str], Path, Mapping[str, str] | None],
+    subprocess.CompletedProcess[str],
+]
+
+
+class WorktreeError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class PublishWorktreeResult:
+    worktree: Path
+    branch: str
+    start_tip: str
+    snapshots_dir: Path
+
+
+def _default_runner(
+    cmd: list[str], cwd: Path, env: Mapping[str, str] | None
+) -> subprocess.CompletedProcess[str]:
+    del cwd
+    return subprocess.run(  # nosec B603
+        cmd, env=env, capture_output=True, text=True, check=False
+    )
+
+
+def _run_git(
+    repo: Path,
+    args: Sequence[str],
+    *,
+    env: Mapping[str, str] | None = None,
+    runner: Runner | None = None,
+    check: bool = True,
+) -> subprocess.CompletedProcess[str]:
+    cmd = ["git", "-C", str(repo), *args]
+    run = _default_runner if runner is None else runner
+    done = run(cmd, repo, env)
+    if check and done.returncode != 0:
+        detail = done.stderr.strip() or done.stdout.strip() or f"exit {done.returncode}"
+        raise WorktreeError(f"git {' '.join(args)} failed: {detail}")
+    return done
+
+
+def remove_publish_worktree(
+    repo: Path,
+    worktree: Path,
+    *,
+    env: Mapping[str, str] | None = None,
+    runner: Runner | None = None,
+) -> None:
+    if worktree.resolve() == repo.resolve():
+        raise ValueError("worktree must differ from repo")
+    if worktree.exists():
+        shutil.rmtree(worktree)
+    _run_git(repo, ["worktree", "prune"], env=env, runner=runner)
+
+
+def delete_snapshot_branch(
+    repo: Path,
+    branch: str = SNAPSHOT_BRANCH,
+    *,
+    env: Mapping[str, str] | None = None,
+    runner: Runner | None = None,
+) -> None:
+    remote = _run_git(repo, ["ls-remote", "--heads", "origin", branch], env=env, runner=runner)
+    if remote.stdout.strip():
+        _run_git(repo, ["push", "origin", "--delete", branch], env=env, runner=runner)
+    local = _run_git(
+        repo,
+        ["show-ref", "--verify", "--quiet", f"refs/heads/{branch}"],
+        env=env,
+        runner=runner,
+        check=False,
+    )
+    if local.returncode == 0:
+        _run_git(repo, ["branch", "-D", branch], env=env, runner=runner)
+
+
+def prepare_publish_worktree(
+    repo: Path,
+    worktree: Path = DEFAULT_WORKTREE,
+    *,
+    mode: str = "new",
+    remote_tip: str | None = None,
+    branch: str = SNAPSHOT_BRANCH,
+    base_ref: str = BASE_REF,
+    env: Mapping[str, str] | None = None,
+    runner: Runner | None = None,
+) -> PublishWorktreeResult:
+    if mode not in WORKTREE_MODES:
+        raise ValueError(f"unknown worktree mode: {mode}")
+    if mode == "resume" and not remote_tip:
+        raise ValueError("resume mode requires remote_tip")
+    _run_git(repo, ["fetch", "origin"], env=env, runner=runner)
+    remove_publish_worktree(repo, worktree, env=env, runner=runner)
+    if mode == "leftover":
+        delete_snapshot_branch(repo, branch, env=env, runner=runner)
+    start_point = str(remote_tip) if mode == "resume" else base_ref
+    worktree.parent.mkdir(parents=True, exist_ok=True)
+    _run_git(
+        repo,
+        ["worktree", "add", "-B", branch, str(worktree), start_point],
+        env=env,
+        runner=runner,
+    )
+    start_tip = _run_git(worktree, ["rev-parse", "HEAD"], env=env, runner=runner).stdout.strip()
+    snapshots_dir = worktree / SNAPSHOTS_SUBDIR
+    snapshots_dir.mkdir(parents=True, exist_ok=True)
+    return PublishWorktreeResult(
+        worktree=worktree,
+        branch=branch,
+        start_tip=start_tip,
+        snapshots_dir=snapshots_dir,
+    )
+
+
+def commit_snapshots(
+    worktree: Path,
+    *,
+    author_name: str = SNAPSHOT_AUTHOR_NAME,
+    author_email: str = SNAPSHOT_AUTHOR_EMAIL,
+    subject: str = COMMIT_SUBJECT,
+    env: Mapping[str, str] | None = None,
+    runner: Runner | None = None,
+) -> str:
+    _run_git(worktree, ["add", "-A", "--", str(SNAPSHOTS_SUBDIR)], env=env, runner=runner)
+    _run_git(
+        worktree,
+        [
+            "-c",
+            f"user.name={author_name}",
+            "-c",
+            f"user.email={author_email}",
+            "commit",
+            "-m",
+            subject,
+        ],
+        env=env,
+        runner=runner,
+    )
+    return _run_git(worktree, ["rev-parse", "HEAD"], env=env, runner=runner).stdout.strip()
