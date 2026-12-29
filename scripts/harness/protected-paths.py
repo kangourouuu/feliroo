@@ -24,6 +24,7 @@ GUARDED_HARNESS = [
     "check-merge-gates.py",
     "review-comment-format.py",
     "pr-provenance.py",
+    "pr-body-evidence.py",
     "merge-gate-checks.py",
     "merge-gate-reports.py",
     "approval-scope.py",

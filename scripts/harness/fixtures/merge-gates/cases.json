@@ -161,7 +161,7 @@
   },
   {
     "name": "empty body",
-    "failed": [4, 9],
+    "failed": [4, 9, 10],
     "pr": {
       "body": ""
     },
@@ -638,7 +638,7 @@
   },
   {
     "name": "template: section has only the instruction",
-    "failed": [4],
+    "failed": [4, 10],
     "replace_section": [
       "## Proof it works",
       "## Test coverage",
@@ -677,7 +677,7 @@
   },
   {
     "name": "template: empty section before an unrelated heading with text",
-    "failed": [4],
+    "failed": [4, 10],
     "replace_section": [
       "## Proof it works",
       "## Test coverage",
@@ -691,7 +691,7 @@
     "replace_section": [
       "## Proof it works",
       "## Test coverage",
-      "## Proof it works\n\n### Final run\n\n61 tests, OK\n\n"
+      "## Proof it works\n\n### Final run\n\npython3: 61 tests, OK\n\n"
     ]
   },
   {
@@ -700,12 +700,12 @@
     "replace_section": [
       "## Proof it works",
       "## Test coverage",
-      "## Proof it works\n\nBoth runs are below.\n\n### Final run\n\n61 tests, OK\n\n"
+      "## Proof it works\n\nBoth runs are below.\n\n### Final run\n\npython3: 61 tests, OK\n\n"
     ]
   },
   {
     "name": "template: subheading without text",
-    "failed": [4],
+    "failed": [4, 10],
     "replace_section": [
       "## Proof it works",
       "## Test coverage",
@@ -715,7 +715,7 @@
   },
   {
     "name": "template: empty section before a higher heading with text",
-    "failed": [4],
+    "failed": [4, 10],
     "replace_section": [
       "## Proof it works",
       "## Test coverage",
@@ -759,12 +759,12 @@
     "replace_section": [
       "## Proof it works",
       "## Test coverage",
-      "## Proof it works\n\n```\n# run the tests\nOK\n```\n\n"
+      "## Proof it works\n\n```\n# run python3 tests\nOK\n```\n\n"
     ]
   },
   {
     "name": "template: nothing filled in",
-    "failed": [4, 9],
+    "failed": [4, 9, 10],
     "pr": {
       "body": "## What changes\n\n## Why\n\n## How it works\n\n## Proof it works\n\nCommands you ran and their real output. Include the failing test run from before the change.\n\n## Test coverage\n\n- **Business rules tested:**\n- **Edge cases tested:**\n- **Not tested, and why:**\n- **Line coverage (minimum 80%):**\n"
     },
@@ -874,5 +874,10 @@
   {"name": "provenance bad value", "failed": [9], "replace_section": ["- **Corrects a defect from PR:**", "## What changes", "- **Corrects a defect from PR:** PR 5\n- **Reverts PR:** none\n\n"], "detail": [9, "none or #"]},
   {"name": "provenance unmerged cited PR", "failed": [9], "replace_section": ["- **Corrects a defect from PR:**", "## What changes", "- **Corrects a defect from PR:** #5\n- **Reverts PR:** none\n\n"], "cited_prs": {"5": {"state": "OPEN"}}, "detail": [9, "OPEN"]},
   {"name": "provenance unknown cited PR", "failed": [9], "replace_section": ["- **Corrects a defect from PR:**", "## What changes", "- **Corrects a defect from PR:** #999\n- **Reverts PR:** none\n\n"], "detail": [9, "not found"]},
-  {"name": "provenance self citation", "failed": [9], "replace_section": ["- **Corrects a defect from PR:**", "## What changes", "- **Corrects a defect from PR:** #10\n- **Reverts PR:** none\n\n"], "detail": [9, "#10"]}
+  {"name": "provenance self citation", "failed": [9], "replace_section": ["- **Corrects a defect from PR:**", "## What changes", "- **Corrects a defect from PR:** #10\n- **Reverts PR:** none\n\n"], "detail": [9, "#10"]},
+  {"name": "pr evidence: missing head commit", "failed": [10], "replace_section": ["Head commit: `ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12`\n\n", "- `harness-checks`", ""], "detail": [10, "Head commit"]},
+  {"name": "pr evidence: stale head hash", "failed": [10], "replace_section": ["Head commit: `ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12`", "\n\n- `harness-checks`", "Head commit: `cd34cd34cd34cd34cd34cd34cd34cd34cd34cd34`"], "detail": [10, "cd34cd34cd34cd34cd34cd34cd34cd34cd34cd34"]},
+  {"name": "pr evidence: missing test command in Proof", "failed": [10], "replace_section": ["## Proof it works", "## Test coverage", "## Proof it works\n\nVerified on run 52314287394.\n\n"], "detail": [10, "Proof it works"]},
+  {"name": "pr evidence: missing current CI run ID", "failed": [10], "checks": [{"name": "harness-checks", "bucket": "pass", "link": "https://github.com/kangourouuu/feliroo/actions/runs/52314287394/job/1"}, {"name": "code-evidence", "bucket": "pass", "link": "https://github.com/kangourouuu/feliroo/actions/runs/99999999999/job/2"}], "detail": [10, "99999999999"]},
+  {"name": "pr evidence: all evidence present", "failed": [], "replace_section": ["Head commit: `ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12`", "\n\n- `harness-checks`", "- **Head commit:** `ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12`\n- `code-evidence`: run 52314287400"], "checks": [{"name": "harness-checks", "bucket": "pass", "link": "https://github.com/kangourouuu/feliroo/actions/runs/52314287394/job/1"}, {"name": "code-evidence", "bucket": "pass", "link": "https://github.com/kangourouuu/feliroo/actions/runs/52314287400/job/2"}]}
 ]

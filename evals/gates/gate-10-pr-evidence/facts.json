@@ -1,0 +1,5 @@
+{
+  "pr": {
+    "body": "- **Corrects a defect from PR:** none\n- **Reverts PR:** none\n\n## What changes\n\nAdds tests.\n\n## Why\n\nCoverage.\n\n## How it works\n\nChecks files.\n\n## Proof it works\n\nHead commit: `cd34cd34cd34cd34cd34cd34cd34cd34cd34cd34`\n\n    $ python3 -m unittest\n\n- `harness-checks`: run 52314287394\n\n## Test coverage\n\n- **Business rules tested:** layout\n- **Edge cases tested:** missing\n- **Not tested, and why:** network\n- **Line coverage (minimum 80%):** 90%\n"
+  }
+}

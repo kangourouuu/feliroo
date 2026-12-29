@@ -1,0 +1,1 @@
+{ "failed": [10], "rule": "the PR body must name the current head commit, a test command, and current CI run IDs" }

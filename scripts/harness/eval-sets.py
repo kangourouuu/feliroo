@@ -58,10 +58,8 @@ def run_gate_case(folder: Path) -> tuple[bool, str]:
         raise TypeError("gate expected and facts must be JSON objects")
     wanted = expected["failed"]
     rule = expected["rule"]
-    if not isinstance(wanted, list) or any(
-        type(number) is not int or number < 1 or number > 8 for number in wanted
-    ):
-        raise ValueError("failed must contain gate numbers from 1 through 8")
+    if not isinstance(wanted, list):
+        raise TypeError("failed must be a list of gate numbers")
     if len(set(wanted)) != len(wanted):
         raise ValueError("failed gate numbers must be unique")
     if not isinstance(rule, str) or not rule.strip():
@@ -75,5 +73,8 @@ def run_gate_case(folder: Path) -> tuple[bool, str]:
         if name in overrides:
             facts[name] = overrides[name]
     results = GATE_CHECKS["evaluate_gates"](facts)
+    gate_count = len(results)
+    if any(type(number) is not int or number < 1 or number > gate_count for number in wanted):
+        raise ValueError(f"failed must contain gate numbers from 1 through {gate_count}")
     failed = [number for number, (passed, _) in enumerate(results.values(), start=1) if not passed]
     return failed == wanted, f"{rule}; failed gates {failed}, expected {wanted}"

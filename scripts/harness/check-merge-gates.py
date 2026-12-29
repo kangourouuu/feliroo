@@ -30,6 +30,7 @@ approval_review = runpy.run_path(str(Path(__file__).with_name("github-approval-r
 gate_reports = runpy.run_path(str(Path(__file__).with_name("merge-gate-reports.py")))
 review_format = runpy.run_path(str(Path(__file__).with_name("review-comment-format.py")))
 pr_provenance = runpy.run_path(str(Path(__file__).with_name("pr-provenance.py")))
+pr_evidence = runpy.run_path(str(Path(__file__).with_name("pr-body-evidence.py")))
 check_verdict = review_format["check_legacy_verdict"]
 
 
@@ -120,6 +121,7 @@ def evaluate_gates(facts: dict) -> dict[str, GateResult]:
         "user approval": check_approval(pr, facts["reviews"]),
         "worker reports": check_reports(pr, run_log),
         "provenance": prov,
+        "pr evidence": pr_evidence["check_evidence"](pr, checks),
     }
 
 

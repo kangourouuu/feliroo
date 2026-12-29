@@ -101,7 +101,7 @@ class MergeGateLatestChecksIntegrationTest(unittest.TestCase):
     def test_cli_requests_link_and_passes_when_newer_merge_gates_passes(self):
         gate = load_module("check_merge_gates_latest", GATE_PATH)
         checks = [
-            make_check("harness-checks", "pass", "10"),
+            make_check("harness-checks", "pass", "52314287394"),
             make_check("merge-gates", "fail", "11"),
             make_check("merge-gates", "pass", "12"),
         ]
