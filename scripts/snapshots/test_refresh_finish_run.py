@@ -36,10 +36,10 @@ class FinishRunUnitTests(unittest.TestCase):
     def call(self, co: Path, url: str, runner, proof: str = "1") -> str:
         return FINISH(co, self.wt, url, proof, gh_env=GH_ENV, clean_env=ENV, runner=runner)
 
-    def make_runner(self, *, rev_ref: str = TA, **ov):
+    def make_runner(self, **ov: int | str):
         calls, cp = [], subprocess.CompletedProcess
         tbl = [
-            ("rev-parse", "rev", f"{rev_ref}\n"),
+            ("rev-parse", "rev", f"{TA}\n"),
             ("y stop", "stop", ""),
             ("--numstat", "num", "5\t2\tdata/snapshots/ca-dmv.md\n-\t-\ta.bin\n\n"),
             ("pick-review-tier", "tier", '{"tier":"Normal"}'),
