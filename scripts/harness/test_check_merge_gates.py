@@ -43,8 +43,8 @@ def facts_for(case: dict) -> dict:
     facts = load_facts()
     pr, log = facts["pr"], case.get("log", facts["run_log"])
     facts["run_log"] = log
-    facts["checks"] = case.get("checks", facts["checks"])
-    facts["reviews"] = case.get("reviews", facts["reviews"])
+    for key in ("checks", "reviews", "cited_prs"):
+        facts[key] = case.get(key, facts.get(key, {}))
     pr.update(case.get("pr", {}))
     if "replace_section" in case:
         start, end, text = case["replace_section"]
@@ -53,14 +53,8 @@ def facts_for(case: dict) -> dict:
     if "first_subject" in case:
         pr["commits"][0]["messageHeadline"] = case["first_subject"]
     if "comment" in case:
-        pr["comments"].insert(
-            0,
-            {
-                "authorAssociation": case.get("association", "OWNER"),
-                "body": case["comment"],
-                "createdAt": "2026-12-15T11:00:00Z",
-            },
-        )
+        entry = {"authorAssociation": case.get("association", "OWNER"), "body": case["comment"]}
+        pr["comments"].insert(0, entry | {"createdAt": "2026-12-15T11:00:00Z"})
     if "log_add" in case:
         log.append({**log[-1], **case["log_add"]})
         log[-2].update(case.get("log_last", {}))
@@ -75,7 +69,7 @@ class GateTests(unittest.TestCase):
 
     def assert_gates(self, facts: dict, failed: list[int], detail: list | None = None) -> None:
         results = list(self.mod.evaluate_gates(facts).values())
-        self.assertEqual(len(results), 8)
+        self.assertEqual(len(results), 9)
         self.assertEqual(
             [gate for gate, (ok, _) in enumerate(results, start=1) if not ok], failed, results
         )
@@ -84,7 +78,7 @@ class GateTests(unittest.TestCase):
 
     def test_saved_cases_fail_exactly_the_expected_gates(self):
         cases = json.loads(fixture("cases.json"))
-        self.assertEqual({gate for case in cases for gate in case["failed"]}, set(range(1, 9)))
+        self.assertEqual({gate for case in cases for gate in case["failed"]}, set(range(1, 10)))
         for case in cases:
             with self.subTest(case=case["name"]):
                 self.assert_gates(facts_for(case), case["failed"], case.get("detail"))

@@ -6,7 +6,7 @@
   {
     "name": "newest verdict asks for changes",
     "failed": [1],
-    "comment": "CHANGES NEEDED\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12"
+    "comment": "CHANGES NEEDED\nReviewer: claude-opus-5-6\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n## Findings\n\n1. `scripts/harness/check-merge-gates.py:1` fails."
   },
   {
     "name": "newest verdict under a heading asks for changes",
@@ -16,17 +16,17 @@
   {
     "name": "pass names an older commit and mentions the head later",
     "failed": [1],
-    "comment": "PASS\n\nReviewed commit: cd34cd34cd34cd34cd34cd34cd34cd34cd34cd34\n\nThe head is now ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12."
+    "comment": "PASS\nReviewer: claude-opus-5-6\n\nReviewed commit: cd34cd34cd34cd34cd34cd34cd34cd34cd34cd34\n\nThe head is now ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12."
   },
   {
     "name": "pass names a short commit hash",
     "failed": [1],
-    "comment": "PASS\n\nReviewed commit: ab12ab1"
+    "comment": "PASS\nReviewer: claude-opus-5-6\n\nReviewed commit: ab12ab1"
   },
   {
     "name": "pass names no commit",
     "failed": [1],
-    "comment": "PASS"
+    "comment": "PASS\nReviewer: claude-opus-5-6"
   },
   {
     "name": "pass shares its first line with other text",
@@ -41,7 +41,7 @@
   {
     "name": "outsider asks for changes",
     "failed": [],
-    "comment": "CHANGES NEEDED\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+    "comment": "CHANGES NEEDED\nReviewer: claude-opus-5-6\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n## Findings\n\n1. `scripts/harness/check-merge-gates.py:1` fails.",
     "association": "NONE"
   },
   {
@@ -50,7 +50,7 @@
     "pr": {
       "comments": []
     },
-    "comment": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
+    "comment": "PASS\nReviewer: claude-opus-5-6\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
     "association": "NONE"
   },
   {
@@ -161,7 +161,7 @@
   },
   {
     "name": "empty body",
-    "failed": [4],
+    "failed": [4, 9],
     "pr": {
       "body": ""
     },
@@ -238,7 +238,7 @@
     "name": "no checks and the reviewer asks for changes",
     "failed": [1, 5, 6],
     "checks": [],
-    "comment": "CHANGES NEEDED\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12"
+    "comment": "CHANGES NEEDED\nReviewer: claude-opus-5-6\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n## Findings\n\n1. `scripts/harness/check-merge-gates.py:1` fails."
   },
   {
     "name": "owner review is COMMENTED on the head",
@@ -597,7 +597,7 @@
   {
     "name": "later pass has other text on later lines",
     "failed": [],
-    "comment": "\n  PASS  \n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\nThe earlier CHANGES NEEDED findings are fixed.\n\nNo findings."
+    "comment": "PASS\nReviewer: claude-opus-5-6\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\nThe earlier CHANGES NEEDED findings are fixed.\n\nNo findings."
   },
   {
     "name": "later comment says no changes needed",
@@ -607,12 +607,12 @@
   {
     "name": "pass without quality-gate line",
     "failed": [],
-    "comment": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\nNo findings."
+    "comment": "PASS\nReviewer: claude-opus-5-6\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\nNo findings."
   },
   {
     "name": "old quality-gate line is ignored",
     "failed": [],
-    "comment": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n`quality-gate.py`: exit 1"
+    "comment": "PASS\nReviewer: claude-opus-5-6\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n`quality-gate.py`: exit 1"
   },
   {
     "name": "template: heading is missing",
@@ -764,7 +764,7 @@
   },
   {
     "name": "template: nothing filled in",
-    "failed": [4],
+    "failed": [4, 9],
     "pr": {
       "body": "## What changes\n\n## Why\n\n## How it works\n\n## Proof it works\n\nCommands you ran and their real output. Include the failing test run from before the change.\n\n## Test coverage\n\n- **Business rules tested:**\n- **Edge cases tested:**\n- **Not tested, and why:**\n- **Line coverage (minimum 80%):**\n"
     },
@@ -863,5 +863,19 @@
       }
     ],
     "detail": [6, "harness-checks"]
-  }
+  },
+  {"name": "pass fallback reviewer with fallback line", "failed": [], "comment": "PASS\nReviewer: gemini-4-neon\nFallback: Claude has no allowance\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12"},
+  {"name": "pass missing Reviewer line", "failed": [1], "comment": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12", "detail": [1, "Reviewer"]},
+  {"name": "pass wrong Reviewer model", "failed": [1], "comment": "PASS\nReviewer: claude-sonnet-5-5\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12", "detail": [1, "Reviewer"]},
+  {"name": "fallback reviewer missing Fallback line", "failed": [1], "comment": "PASS\nReviewer: gemini-4-neon\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12", "detail": [1, "Fallback"]},
+  {"name": "fallback reviewer wrong Fallback line", "failed": [1], "comment": "PASS\nReviewer: gemini-4-neon\nFallback: other\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12", "detail": [1, "Fallback"]},
+  {"name": "opus reviewer with Fallback line", "failed": [1], "comment": "PASS\nReviewer: claude-opus-5-6\nFallback: Claude has no allowance\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12", "detail": [1, "Fallback"]},
+  {"name": "pass missing Reviewed commit after header", "failed": [1], "comment": "PASS\nReviewer: claude-opus-5-6\n\n```\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n```", "detail": [1, "Reviewed commit"]},
+  {"name": "changes needed missing Findings heading", "failed": [1], "comment": "CHANGES NEEDED\nReviewer: claude-opus-5-6\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12", "detail": [1, "## Findings"]},
+  {"name": "changes needed malformed finding location", "failed": [1], "comment": "CHANGES NEEDED\nReviewer: claude-opus-5-6\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n## Findings\n\n1. `PLAN:41` fails.", "detail": [1, "backtick"]},
+  {"name": "provenance valid merged PR citations", "failed": [], "replace_section": ["- **Corrects a defect from PR:**", "## What changes", "- **Corrects a defect from PR:** #5\n- **Reverts PR:** #6\n\n## What changes"], "cited_prs": {"5": {"state": "MERGED"}, "6": {"state": "MERGED"}}},
+  {"name": "provenance bad value", "failed": [9], "replace_section": ["- **Corrects a defect from PR:**", "## What changes", "- **Corrects a defect from PR:** PR 5\n- **Reverts PR:** none\n\n## What changes"], "detail": [9, "none or #"]},
+  {"name": "provenance unmerged cited PR", "failed": [9], "replace_section": ["- **Corrects a defect from PR:**", "## What changes", "- **Corrects a defect from PR:** #5\n- **Reverts PR:** none\n\n## What changes"], "cited_prs": {"5": {"state": "OPEN"}}, "detail": [9, "OPEN"]},
+  {"name": "provenance unknown cited PR", "failed": [9], "replace_section": ["- **Corrects a defect from PR:**", "## What changes", "- **Corrects a defect from PR:** #999\n- **Reverts PR:** none\n\n## What changes"], "detail": [9, "not found"]},
+  {"name": "provenance self citation", "failed": [9], "replace_section": ["- **Corrects a defect from PR:**", "## What changes", "- **Corrects a defect from PR:** #10\n- **Reverts PR:** none\n\n## What changes"], "detail": [9, "#10"]}
 ]
