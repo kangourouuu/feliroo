@@ -149,9 +149,9 @@ def _run_scheduled(
                 runner=lambda c, d: proc_fn(_with_git_creds(c, cred), d, g_env, None),
             )
             wt_m.commit_snapshots(wt.worktree, env=g_env, runner=wt_run)
+        diff_proof = pr_m.check_pull_request_diff(wt.worktree, runner=proc_fn)
         src = [sys.executable, str(wt.worktree / "scripts" / "check-sources-and-questions.py")]
         src_proof = _run_checked(proc_fn, src, wt.worktree, clean_env, ValueError).strip()
-        diff_proof = pr_m.check_pull_request_diff(wt.worktree, runner=proc_fn)
         body = pr_m.build_pr_body(src_proof or "check-sources-and-questions.py: exit 0", diff_proof)
         res = pr_m.publish_pull_request(
             wt.worktree,
