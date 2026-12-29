@@ -44,10 +44,13 @@ class WithoutOwnCheckTest(unittest.TestCase):
 
 
 class CiResultsTest(unittest.TestCase):
-    def test_worker_reports_gate_passes_with_a_note_that_it_is_not_checked_in_ci(self):
+    def test_worker_reports_and_evaluation_gates_are_not_checked_in_ci(self):
         ci = load_ci_module()
-        results = ci.ci_results({"worker reports": (False, "no dispatch record for this PR")})
+        results = ci.ci_results(
+            {"worker reports": (False, "no dispatch"), "evaluation": (False, "missing")}
+        )
         self.assertEqual(results["worker reports"], (True, ci.NOT_CHECKED))
+        self.assertEqual(results["evaluation"], (True, ci.NOT_CHECKED_EVALUATION))
 
     def test_the_other_gates_keep_their_own_verdicts(self):
         ci = load_ci_module()
@@ -65,29 +68,24 @@ class CiResultsTest(unittest.TestCase):
 
     def test_quality_gate_depends_on_harness_checks_not_on_a_comment_line(self):
         ci, head = load_ci_module(), "a" * 40
-        pr = {
-            "baseRefName": "develop",
-            "headRefOid": head,
-            "title": "[chore] Sample",
-            "body": "",
+        pr = {"baseRefName": "develop", "headRefOid": head, "title": "[chore] Sample", "body": ""}
+        body = f"PASS\nReviewed commit {head}"
+        pr |= {
             "commits": [{"oid": head, "messageHeadline": "[chore] Sample"}],
-            "comments": [
-                {
-                    "authorAssociation": "OWNER",
-                    "createdAt": "1",
-                    "body": f"PASS\nReviewed commit {head}",
-                }
-            ],
+            "comments": [{"authorAssociation": "OWNER", "createdAt": "1", "body": body}],
             "files": [],
             "changedFiles": 0,
         }
         base = {"pr": pr, "reviews": [], "run_log": [], "template": ""}
-        ok_checks = [{"name": "harness-checks", "bucket": "pass"}]
-        bad_checks = [{"name": "code-evidence", "bucket": "pass"}]
-        passed = ci.gate["evaluate_gates"](base | {"checks": ok_checks})
-        missing = ci.gate["evaluate_gates"](base | {"checks": bad_checks})
-        self.assertTrue(passed["quality gate"][0])
-        self.assertFalse(missing["quality gate"][0])
+        ok_ck = [{"name": "harness-checks", "bucket": "pass"}]
+        bad_ck = [{"name": "code-evidence", "bucket": "pass"}]
+        passed = ci.gate["evaluate_gates"](base | {"checks": ok_ck})
+        missing = ci.gate["evaluate_gates"](base | {"checks": bad_ck})
+        self.assertTrue(passed["quality gate"][0] and not missing["quality gate"][0])
+        snap_files = [{"path": "data/snapshots/status.json"}]
+        snap = pr | {"comments": [], "files": snap_files, "changedFiles": 1}
+        snap_res = ci.ci_results(ci.gate["evaluate_gates"](base | {"pr": snap, "checks": []}))
+        self.assertEqual((snap_res["evaluation"][0], snap_res["user approval"][0]), (True, False))
 
 
 def fake_gh_for_facts(*args: str) -> str:

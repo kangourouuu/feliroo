@@ -27,6 +27,7 @@ GUARDED_HARNESS = [
     "pr-body-evidence.py",
     "merge-gate-checks.py",
     "merge-gate-reports.py",
+    "merge-gate-snapshots.py",
     "approval-scope.py",
     "review-checks.py",
     "github-approval-review.py",
