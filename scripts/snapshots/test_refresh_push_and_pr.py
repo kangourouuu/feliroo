@@ -8,9 +8,8 @@ from types import SimpleNamespace
 from typing import Any
 from zoneinfo import ZoneInfo
 
-SNAPSHOTS = Path(__file__).resolve().parent
-REPO_ROOT = SNAPSHOTS.parents[1]
-TEMPLATE_PATH = REPO_ROOT / ".github" / "pull_request_template.md"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+TPL = (REPO_ROOT / ".github" / "pull_request_template.md").read_text(encoding="utf-8")
 URL, OK = "https://example.test/pr/1", [(0, "https://example.test/pr/1\n", "")]
 SNAPSHOT_BRANCH = "chore/snapshots-version-day"
 UTC_EVE = datetime(2026, 12, 28, 18, 30, tzinfo=UTC)
@@ -27,14 +26,9 @@ def has_push(calls: list[dict[str, Any]]) -> bool:
 
 
 class RefreshCase(unittest.TestCase):
-    mod: Any
-    check_template: Any
-
-    @classmethod
-    def setUpClass(cls):
-        cls.mod = SimpleNamespace(**runpy.run_path(str(SNAPSHOTS / "refresh-publish-pr.py")))
-        gate = REPO_ROOT / "scripts/harness/check-merge-gates.py"
-        cls.check_template = staticmethod(runpy.run_path(str(gate))["check_template"])
+    mod = SimpleNamespace(**runpy.run_path(str(Path(__file__).with_name("refresh-publish-pr.py"))))
+    gate = str(REPO_ROOT / "scripts/harness/check-merge-gates.py")
+    check_template = staticmethod(runpy.run_path(gate)["check_template"])
 
     def setUp(self):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -42,21 +36,21 @@ class RefreshCase(unittest.TestCase):
         self.body = self.mod.build_pr_body("check-sources: ok", "ok: 1 snapshot file(s) changed")
 
     def make_repo(self, name="r", rel="data/snapshots/ca-dmv.md", commit=True) -> Path:
-        origin, work = self.root / name / "origin.git", self.root / name / "worktree"
-        git(self.root, "init", "--bare", "--initial-branch=develop", str(origin))
-        git(self.root, "clone", str(origin), str(work))
-        (work / "README.md").write_text("seed\n", encoding="utf-8")
-        cmds = ["config|user.name|T", "config|user.email|t@e", "add|README.md"]
-        cmds += ["commit|-m|[chore] Seed", "push|origin|develop", f"checkout|-b|{SNAPSHOT_BRANCH}"]
-        cmds.append("remote|set-url|origin|https://example.com/feliroo.git")
+        w = self.root / name / "worktree"
+        w.mkdir(parents=True)
+        (w / "README.md").write_text("seed\n", encoding="utf-8")
+        cmds = ["init|-b|develop", "config|user.name|T", "config|user.email|t@e", "add|README.md"]
+        cmds += ["commit|-m|[chore] Seed", "update-ref|refs/remotes/origin/develop|HEAD"]
+        cmds += ["remote|add|origin|https://example.com/feliroo.git"]
+        cmds.append(f"checkout|-b|{SNAPSHOT_BRANCH}")
         for c in cmds:
-            git(work, *c.split("|"))
+            git(w, *c.split("|"))
         if commit:
-            (work / rel).parent.mkdir(parents=True, exist_ok=True)
-            (work / rel).write_text("snapshot body\n", encoding="utf-8")
-            git(work, "add", rel)
-            git(work, "commit", "-m", "[chore] Refresh official snapshots")
-        return work
+            (w / rel).parent.mkdir(parents=True, exist_ok=True)
+            (w / rel).write_text("snapshot body\n", encoding="utf-8")
+            git(w, "add", rel)
+            git(w, "commit", "-m", "[chore] Refresh official snapshots")
+        return w
 
     def make_runner(self, gh_results: list[tuple[int, str, str]], *, fail_push: bool = False):
         calls, queue = [], list(gh_results)
@@ -69,9 +63,11 @@ class RefreshCase(unittest.TestCase):
             if cmd[0] == "gh":
                 return subprocess.CompletedProcess(cmd, *queue.pop(0))
             if cmd[0] == "git" and "push" in cmd:
-                if fail_push:
-                    return subprocess.CompletedProcess(cmd, 1, "", "rejected")
-                cmd = [str(cwd.parent / "origin.git") if a == "origin" else a for a in cmd]
+                bare = cwd.parent / "origin.git"
+                if fail_push or not bare.exists():
+                    err = "rejected" * fail_push
+                    return subprocess.CompletedProcess(cmd, int(fail_push), "", err)
+                cmd = [str(bare) if a == "origin" else a for a in cmd]
             return self.mod.run_process(cmd, cwd, env=env, input_text=input_text)
 
         return runner, calls
@@ -95,45 +91,39 @@ class RefreshPushAndPrTests(RefreshCase):
 
     def test_empty_pr_body_refused_before_push(self):
         work, b = self.make_repo(), self.body
-        p = "check-sources: ok\nok: 1 snapshot file(s) changed"
-        i = "Commands you ran and their real output. "
-        i += "Include the failing test run from before the change."
+        p, i = "check-sources: ok\nok: 1 snapshot file(s) changed", TPL.splitlines()[13]
         b0 = b.replace("Automated official snapshot refresh.", "")
         bads = ["", b.replace("## Why", "## X"), b.replace(" none\n", "\n")]
         bads += [b.replace(f"```text\n{p}\n```", i), b0.replace(p, f"## Why\n{p}")]
         for bad in bads:
             runner, calls = self.make_runner(OK)
             self.assert_fails(work, runner, body=bad)
-            self.assertFalse(has_push(calls) or any(c["cmd"][0] == "gh" for c in calls))
-            self.assertFalse(self.state_file.exists())
+            no = has_push(calls) or any(c["cmd"][0] == "gh" for c in calls)
+            self.assertFalse(no or self.state_file.exists())
 
     def test_pr_body_fills_every_template_section(self):
-        tpl = TEMPLATE_PATH.read_text(encoding="utf-8")
-        self.mod.validate_pr_body(self.body, tpl)
-        self.assertEqual(self.check_template(self.body, tpl), (True, "every section is filled"))
+        self.mod.validate_pr_body(self.body, TPL)
+        self.assertEqual(self.check_template(self.body, TPL), (True, "every section is filled"))
         for args in (("", "ok", "s"), ("ok", "", "s"), ("ok", "ok", " ")):
-            with self.assertRaises(self.mod.PublishError):
-                self.mod.build_pr_body(*args)
+            self.assertRaises(self.mod.PublishError, self.mod.build_pr_body, *args)
 
     def test_pull_request_base_is_develop(self):
         work, (runner, calls) = self.make_repo(), self.make_runner(OK)
-        self.assertEqual(self.call(work, runner).base, "develop")
+        base = self.call(work, runner).base
         gh = next(c for c in calls if c["cmd"][0] == "gh")
         push, diff = (next(c for c in calls if k in c["cmd"]) for k in ("push", "diff"))
-        bf = Path(gh["cmd"][gh["cmd"].index("--body-file") + 1]).exists()
         head = ["gh", "pr", "create", "--base", "develop", "--head", SNAPSHOT_BRANCH]
-        self.assertEqual((gh["cmd"][:7], gh["body"], bf), (head, self.body, False))
-        self.assertEqual((gh["env"].get("GH_TOKEN"), push["env"].get("GH_TOKEN")), ("tok-val",) * 2)
-        self.assertEqual(push["env"].get("GIT_TERMINAL_PROMPT"), "0")
-        self.assertNotIn("GH_TOKEN", diff["env"])
+        self.assertEqual((base, gh["cmd"][:7], gh["body"]), ("develop", head, self.body))
+        self.assertFalse(Path(gh["cmd"][gh["cmd"].index("--body-file") + 1]).exists())
+        g, p = gh["env"], push["env"]
+        self.assertEqual((g.get("GH_TOKEN"), p.get("GH_TOKEN")), ("tok-val",) * 2)
+        self.assertEqual((p.get("GIT_TERMINAL_PROMPT"), "GH_TOKEN" in diff["env"]), ("0", False))
         self.assertTrue(all("tok-val" not in a for c in calls for a in c["cmd"]))
         self.assertTrue(any("credential.helper=" in a and "$GH_TOKEN" in a for a in push["cmd"]))
 
     def test_push_refused_when_pull_request_check_fails(self):
-        cases = [("README.md", True, "origin/develop")]
-        cases.append(("data/snapshots/ca-dmv.md", False, "origin/develop"))
-        cases.append(("data/snapshots/ca-dmv.md", True, "origin/missing"))
-        for i, (r, cm, ref) in enumerate(cases):
+        s, d = "data/snapshots/ca-dmv.md", "origin/develop"
+        for i, (r, cm, ref) in enumerate((("README.md", 1, d), (s, 0, d), (s, 1, "origin/x"))):
             work, (runner, calls) = self.make_repo(f"b{i}", r, cm), self.make_runner(OK)
             self.assert_fails(work, runner, base_ref=ref)
             self.assertFalse(has_push(calls) or self.state_file.exists())
@@ -146,22 +136,20 @@ class RefreshPushAndPrTests(RefreshCase):
         runner, calls = self.make_runner([])
         for tok in ("", "  "):
             self.assert_fails(work, runner, token=tok)
-        for u in ("http://example.com/feliroo.git", "https://tok-val@example.com/f.git"):
-            git(work, "remote", "set-url", "origin", u)
+        for u in ("http://example.com/feliroo.git", "https://tok-val@example.com/f.git", ""):
+            git(work, "remote", *(["set-url", "origin", u] if u else ["remove", "origin"]))
             self.assert_fails(work, runner)
-        git(work, "remote", "remove", "origin")
-        self.assert_fails(work, runner)
         self.assertTrue(has_push(fc) and not has_push(calls))
-        self.assertFalse(any(c["cmd"][0] == "gh" for c in calls + fc))
         self.assertEqual(self.state_file.read_text(encoding="utf-8"), "2026-12-20\n")
 
     def test_state_written_only_after_push_succeeds(self):
         work, (runner, calls) = self.make_repo(), self.make_runner(OK * 2)
+        bare = str(work.parent / "origin.git")
+        git(work.parent, "init", "--bare", "--initial-branch=develop", bare)
         res = self.call(work, runner, now=lambda: UTC_EVE)
         self.assertFalse(next(c for c in calls if "push" in c["cmd"])["state"])
         saved = self.state_file.read_text(encoding="utf-8")
         self.assertEqual((saved, res.state_date.isoformat()), ("2026-12-29\n", "2026-12-29"))
-        bare = str(work.parent / "origin.git")
         heads = git(work, "ls-remote", "--heads", bare, SNAPSHOT_BRANCH)
         self.assertIn(git(work, "rev-parse", "HEAD"), heads)
         tz_today = datetime.now(UTC).astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date()

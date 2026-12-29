@@ -8,14 +8,12 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-PR_TITLE = "[chore] Publish official snapshots"
-PR_BASE = "develop"
-SNAPSHOT_BRANCH = "chore/snapshots-version-day"
-DEFAULT_BASE_REF = "origin/develop"
-VIETNAM_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
-SCRIPTS_DIR = Path(__file__).resolve().parents[1]
+PR_TITLE, PR_BASE = "[chore] Publish official snapshots", "develop"
+SNAPSHOT_BRANCH, DEFAULT_BASE_REF = "chore/snapshots-version-day", "origin/develop"
+VIETNAM_TZ, SCRIPTS_DIR = ZoneInfo("Asia/Ho_Chi_Minh"), Path(__file__).resolve().parents[1]
 DEFAULT_TEMPLATE = SCRIPTS_DIR.parent / ".github" / "pull_request_template.md"
 DEFAULT_CHECK_SCRIPT = SCRIPTS_DIR / "harness" / "check-snapshot-pull-request.py"
 CREDENTIAL_HELPER = (
@@ -25,13 +23,11 @@ CREDENTIAL_HELPER = (
 HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 FENCE_OPEN_RE = re.compile(r"^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)*(`{3,}(?=[^`]*$)|~{3,})")
 FENCE_CLOSE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})[ \t]*$")
-HEADING_RE = re.compile(r" {0,3}#{1,2}(?:\s|$)")
-LABEL_RE = re.compile(r"- \*\*[^*]+:\*\*")
-Runner = Callable[
-    [Sequence[str], Path, Mapping[str, str], str | None], subprocess.CompletedProcess[str]
-]
-store_mod = runpy.run_path(str(Path(__file__).with_name("snapshot-store.py")))
-atomic_write_text = store_mod["atomic_write_text"]
+HEADING_RE, LABEL_RE = re.compile(r" {0,3}(#{1,6})(?:\s|$)"), re.compile(r"- \*\*[^*]+:\*\*")
+Proc = subprocess.CompletedProcess[str]
+Runner = Callable[[Sequence[str], Path, Mapping[str, str], str | None], Proc]
+store = Path(__file__).with_name("snapshot-store.py")
+atomic_write_text = runpy.run_path(str(store))["atomic_write_text"]
 
 
 class PublishError(Exception):
@@ -50,7 +46,7 @@ class PublishResult:
 
 def run_process(
     cmd: Sequence[str], cwd: Path, env: Mapping[str, str], input_text: str | None = None
-) -> subprocess.CompletedProcess[str]:
+) -> Proc:
     return subprocess.run(  # nosec B603
         list(cmd),
         cwd=cwd,
@@ -63,17 +59,9 @@ def run_process(
 
 
 def _env(token: str | None = None, *, prompt: bool = False) -> dict[str, str]:
-    env = {k: v for k, v in os.environ.items() if k not in ("GH_TOKEN", "GITHUB_TOKEN")}
-    if token:
-        env["GH_TOKEN"] = token
-    if prompt:
-        env["GIT_TERMINAL_PROMPT"] = "0"
-    return env
-
-
-def vietnam_today(now: Callable[[], datetime] | None = None) -> date:
-    dt = datetime.now(UTC) if now is None else now()
-    return dt.astimezone(VIETNAM_TZ).date()
+    base = {k: v for k, v in os.environ.items() if k not in ("GH_TOKEN", "GITHUB_TOKEN")}
+    tok = {"GH_TOKEN": token} if token else {}
+    return base | tok | ({"GIT_TERMINAL_PROMPT": "0"} if prompt else {})
 
 
 def _template_sections(text: str) -> Iterator[tuple[str, str, str]]:
@@ -90,8 +78,9 @@ def _template_sections(text: str) -> Iterator[tuple[str, str, str]]:
         if m := FENCE_OPEN_RE.match(line):
             fence = m[1]
             continue
-        if HEADING_RE.match(line):
-            heading, label, content = content, "", ""
+        if m := HEADING_RE.match(line):
+            heading = content if len(m[1]) <= 2 else heading
+            label = content = ""
         elif m := LABEL_RE.match(line):
             label, content = m.group(), line[m.end() :].strip()
         yield heading, label, content
@@ -101,14 +90,12 @@ def validate_pr_body(body: str, template_text: str) -> None:
     if not body.strip():
         raise PublishError("PR body is empty")
     expected = list(_template_sections(template_text))
-    instructions = {content for _, _, content in expected}
-    filled: set[tuple[str, str]] = set()
+    instr, filled = {content for _, _, content in expected}, set()
     for heading, label, content in _template_sections(body):
-        if content not in instructions and re.search(r"\w", content):
+        if content not in instr and re.search(r"\w", content):
             filled.update({(heading, ""), (heading, label)})
-    required = {(heading, label) for heading, label, _ in expected}
-    missing = sorted((label or heading).strip("#-*: ") for heading, label in required - filled)
-    if missing:
+    req = {(h, lbl) for h, lbl, _ in expected}
+    if missing := sorted((lbl or h).strip("#-*: ") for h, lbl in req - filled):
         raise PublishError(f"PR body missing or empty template sections: {missing}")
 
 
@@ -118,25 +105,22 @@ def build_pr_body(
     if not source_check_proof.strip() or not diff_check_proof.strip() or not summary.strip():
         raise PublishError("PR body requires summary, source-check proof, and diff-check proof")
     return (
-        "- **Corrects a defect from PR:** none\n- **Reverts PR:** none\n\n"
-        f"## What changes\n\n{summary.strip()}\n\n"
-        "## Why\n\nAutomated official snapshot refresh.\n\n"
-        "## How it works\n\nFetches official pages, checks diff, pushes branch, opens PR.\n\n"
-        f"## Proof it works\n\n```text\n{source_check_proof.strip()}\n"
-        f"{diff_check_proof.strip()}\n```\n\n## Test coverage\n\n"
-        "- **Business rules tested:** Snapshot-only diff and source quote checks pass.\n"
-        "- **Edge cases tested:** Failed sources keep prior files and record reasons.\n"
-        "- **Not tested, and why:** Model evaluation runs separately before merge.\n"
-        "- **Line coverage (minimum 80%):** Verified by CI harness checks.\n"
+        "- **Corrects a defect from PR:** none\n- **Reverts PR:** none\n\n## What changes\n\n"
+        f"{summary.strip()}\n\n## Why\n\nAutomated official snapshot refresh.\n\n## How it works"
+        "\n\nFetches official pages, checks diff, pushes branch, opens PR.\n\n## Proof it works"
+        f"\n\n```text\n{source_check_proof.strip()}\n{diff_check_proof.strip()}\n```\n\n## Test "
+        "coverage\n\n- **Business rules tested:** Snapshot-only diff and source quote checks "
+        "pass.\n- **Edge cases tested:** Failed sources keep prior files and record reasons.\n"
+        "- **Not tested, and why:** Model evaluation runs separately before merge.\n- **Line "
+        "coverage (minimum 80%):** Verified by CI harness checks.\n"
     )
 
 
 def check_pull_request_diff(
     worktree: Path, base_ref: str = DEFAULT_BASE_REF, runner: Runner = run_process
 ) -> str:
-    env = _env()
-    diff_cmd = ["git", "diff", "--no-ext-diff", "--no-textconv", f"{base_ref}...HEAD"]
-    diff = runner(diff_cmd, worktree, env, None)
+    env, ref = _env(), f"{base_ref}...refs/heads/{SNAPSHOT_BRANCH}"
+    diff = runner(["git", "diff", "--no-ext-diff", "--no-textconv", ref], worktree, env, None)
     if diff.returncode != 0:
         raise PublishError(f"git diff failed: {diff.stderr.strip()}")
     check = runner([sys.executable, str(DEFAULT_CHECK_SCRIPT), "-"], worktree, env, diff.stdout)
@@ -165,27 +149,32 @@ def publish_pull_request(
         raise PublishError(f"unexpected PR title: {title}")
     check_pull_request_diff(worktree, base_ref, runner)
     validate_pr_body(pr_body, DEFAULT_TEMPLATE.read_text(encoding="utf-8"))
-    remote = runner(["git", "remote", "get-url", "origin"], worktree, _env(), None)
-    if remote.returncode != 0:
-        raise PublishError(f"cannot read origin URL: {remote.stderr.strip()}")
-    url = remote.stdout.strip()
-    if url.startswith("http://") or clean_token in url:
-        raise PublishError("insecure or token-bearing origin URL refused")
+    fetch = runner(["git", "remote", "get-url", "origin"], worktree, _env(), None)
+    if fetch.returncode != 0:
+        raise PublishError(f"cannot read origin URL: {fetch.stderr.strip()}")
+    fetch_url = fetch.stdout.strip()
+    push_r = runner(["git", "remote", "get-url", "--push", "origin"], worktree, _env(), None)
+    push_url = push_r.stdout.strip() if push_r.returncode == 0 else ""
+    for url in (fetch_url, push_url or fetch_url):
+        p = urlsplit(url)
+        if p.scheme.lower() != "https" or not p.netloc or "@" in p.netloc or clean_token in url:
+            raise PublishError("insecure or token-bearing origin URL refused")
+    if push_url and push_url != fetch_url:
+        raise PublishError("origin push URL override refused")
     state_date: date | None = None
     if not resume:
-        helper = f"credential.helper={CREDENTIAL_HELPER}"
-        push_cmd = ["git", "-c", "credential.helper=", "-c", helper, "push", "origin"]
-        push = runner([*push_cmd, SNAPSHOT_BRANCH], worktree, _env(clean_token, prompt=True), None)
+        helper, ref = f"credential.helper={CREDENTIAL_HELPER}", f"refs/heads/{SNAPSHOT_BRANCH}"
+        push_cmd = ["git", "-c", "credential.helper=", "-c", helper, "push", "origin", ref]
+        push = runner(push_cmd, worktree, _env(clean_token, prompt=True), None)
         if push.returncode != 0:
             raise PublishError(f"git push failed: {push.stderr.strip()}")
-        state_date = vietnam_today(now)
+        state_date = (datetime.now(UTC) if now is None else now()).astimezone(VIETNAM_TZ).date()
         atomic_write_text(state_file, f"{state_date.isoformat()}\n")
     with tempfile.TemporaryDirectory() as tmp:
-        body_path = Path(tmp) / "pr.md"
-        body_path.write_text(pr_body, encoding="utf-8")
-        pr_base = ["gh", "pr", "create", "--base", PR_BASE, "--head", SNAPSHOT_BRANCH]
-        pr_cmd = [*pr_base, "--title", title, "--body-file", str(body_path)]
-        pr = runner(pr_cmd, worktree, _env(clean_token), None)
+        bp = Path(tmp) / "pr.md"
+        bp.write_text(pr_body, encoding="utf-8")
+        gh = ["gh", "pr", "create", "--base", PR_BASE, "--head", SNAPSHOT_BRANCH, "--title", title]
+        pr = runner([*gh, "--body-file", str(bp)], worktree, _env(clean_token), None)
         if pr.returncode != 0:
             raise PublishError(f"gh pr create failed: {pr.stderr.strip()}")
     return PublishResult(pr.stdout.strip(), title, PR_BASE, SNAPSHOT_BRANCH, not resume, state_date)
