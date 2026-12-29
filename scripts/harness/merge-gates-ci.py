@@ -7,6 +7,7 @@ from pathlib import Path
 gate = runpy.run_path(str(Path(__file__).with_name("check-merge-gates.py")))
 CI_CHECK_NAME = "merge-gates"
 NOT_CHECKED = "not checked in CI: the run log stays on the orchestrator's machine"
+NOT_CHECKED_EVALUATION = "not checked in CI: the evaluation gate runs in the local merge gate"
 
 
 def without_own_check(checks: list[dict]) -> list[dict]:
@@ -14,7 +15,11 @@ def without_own_check(checks: list[dict]) -> list[dict]:
 
 
 def ci_results(results: dict) -> dict:
-    return {**results, "worker reports": (True, NOT_CHECKED)}
+    return {
+        **results,
+        "worker reports": (True, NOT_CHECKED),
+        "evaluation": (True, NOT_CHECKED_EVALUATION),
+    }
 
 
 def merges_on_github(number: int) -> bool:

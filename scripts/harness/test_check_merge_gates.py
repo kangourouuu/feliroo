@@ -43,8 +43,8 @@ def facts_for(case: dict) -> dict:
     facts = load_facts()
     pr, log = facts["pr"], case.get("log", facts["run_log"])
     facts["run_log"] = log
-    for key in ("checks", "reviews", "cited_prs"):
-        facts[key] = case.get(key, facts.get(key, {}))
+    for key in ("checks", "reviews", "cited_prs", "evaluation"):
+        facts[key] = case.get(key, facts.get(key))
     pr.update(case.get("pr", {}))
     if "replace_section" in case:
         start, end, text = case["replace_section"]
@@ -75,7 +75,7 @@ class GateTests(unittest.TestCase):
 
     def assert_gates(self, facts: dict, failed: list[int], detail: list | None = None) -> None:
         results = list(self.mod.evaluate_gates(facts).values())
-        self.assertEqual(len(results), 10)
+        self.assertEqual(len(results), 11)
         self.assertEqual(
             [gate for gate, (ok, _) in enumerate(results, start=1) if not ok], failed, results
         )
@@ -84,7 +84,7 @@ class GateTests(unittest.TestCase):
 
     def test_saved_cases_fail_exactly_the_expected_gates(self):
         cases = json.loads(fixture("cases.json"))
-        self.assertEqual({gate for case in cases for gate in case["failed"]}, set(range(1, 11)))
+        self.assertEqual({gate for case in cases for gate in case["failed"]}, set(range(1, 12)))
         for case in cases:
             with self.subTest(case=case["name"]):
                 self.assert_gates(facts_for(case), case["failed"], case.get("detail"))

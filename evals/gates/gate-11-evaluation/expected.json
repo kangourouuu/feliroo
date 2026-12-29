@@ -1,0 +1,1 @@
+{ "failed": [11], "rule": "a snapshot-only PR requires a passing evaluation on the exact head" }
