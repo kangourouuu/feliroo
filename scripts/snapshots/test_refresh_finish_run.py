@@ -23,7 +23,8 @@ class FinishRunUnitTests(unittest.TestCase):
     def setUp(self) -> None:
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.co, self.wt = self.root / "co", self.root / "wt"
-        [d.mkdir() for d in (self.co, self.wt)]
+        self.co.mkdir()
+        self.wt.mkdir()
 
     def call(self, co: Path, url: str, runner, proof: str = "1") -> str:
         return FINISH(co, self.wt, url, proof, gh_env=GH_ENV, clean_env=ENV, runner=runner)
@@ -50,8 +51,7 @@ class FinishRunUnitTests(unittest.TestCase):
         self.assertEqual((PARSE_PR("https://e/pr/7"), PARSE_PR(" https://e/pr/45/ ")), (7, 45))
         for bad in ("", "bad", "https://e/0", "https://e/pr/-1", "https://e/pr/7/files"):
             self.assertRaisesRegex(ERR, r"^cannot parse pull request number", PARSE_PR, bad)
-        c = [sys.executable, "-c", "import sys;print(sys.stdin.read())"]
-        res = DEF_RUNNER(c, self.root, ENV, "ok")
+        res = DEF_RUNNER([sys.executable, "-c", "print(input())"], self.root, ENV, "ok\n")
         self.assertEqual((res.returncode, res.stdout.strip()), (0, "ok"))
 
     def test_unclosed_dispatch_cases(self) -> None:
