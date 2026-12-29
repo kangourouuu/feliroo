@@ -2,9 +2,9 @@ import argparse
 import json
 import os
 import runpy
-import shlex
 import subprocess  # nosec B404
 import sys
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -12,13 +12,15 @@ from typing import Any
 HARNESS_DIR = Path(__file__).resolve().parent
 HEADS = "refs/heads/"
 Runner = Callable[[list[str], Path], subprocess.CompletedProcess[str]]
+SleepFn = Callable[[float], None]
+gc = runpy.run_path(str(HARNESS_DIR / "merge-gate-checks.py"))
+MergeError = gc["MergeError"]
+run_command, run_checked = gc["run_command"], gc["run_checked"]
+run_initial_gates, wait_for_merge_gates = gc["run_initial_gates"], gc["wait_for_merge_gates"]
+update_local_develop = gc["update_local_develop"]
 append_jsonl: Callable[[Path, dict[str, Any]], None] = runpy.run_path(
     str(HARNESS_DIR / "record-run.py")
 )["append_jsonl"]
-
-
-class MergeError(Exception):
-    pass
 
 
 def positive_int(value: str) -> int:
@@ -29,32 +31,6 @@ def positive_int(value: str) -> int:
     if parsed <= 0:
         raise argparse.ArgumentTypeError("PR number must be a positive integer")
     return parsed
-
-
-def run_command(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(args, cwd=cwd, capture_output=True, text=True, check=False)  # nosec B603
-
-
-def emit_output(result: subprocess.CompletedProcess[str]) -> None:
-    for text, stream in ((result.stdout, sys.stdout), (result.stderr, sys.stderr)):
-        if text:
-            stream.write(text if text.endswith("\n") else f"{text}\n")
-
-
-def run_checked(
-    runner: Runner, args: list[str], cwd: Path, *, show_output: bool = False
-) -> subprocess.CompletedProcess[str]:
-    try:
-        result = runner(args, cwd)
-    except OSError as exc:
-        raise MergeError(f"{shlex.join(args)} failed: {exc}") from exc
-    if show_output:
-        emit_output(result)
-    if result.returncode != 0:
-        detail = (result.stderr or result.stdout).strip()
-        suffix = f": {detail}" if detail and not show_output else ""
-        raise MergeError(f"{shlex.join(args)} failed (exit {result.returncode}){suffix}")
-    return result
 
 
 def parse_json_object(text: str, source: str) -> dict[str, Any]:
@@ -160,30 +136,52 @@ def record_merged(
         )
 
 
-def merge_pr(pr: int, runner: Runner, cwd: Path) -> None:
+def merge_pr(
+    pr: int, runner: Runner, cwd: Path, *, sleep: SleepFn = time.sleep, attempt_limit: int = 30
+) -> None:
     head_oid, head_name = read_head_info(pr, runner, cwd)
     gates = [sys.executable, str(HARNESS_DIR / "check-merge-gates.py"), str(pr)]
+    run_initial_gates(runner, gates, cwd)
+    wait_for_merge_gates(pr, runner, cwd, sleep=sleep, attempt_limit=attempt_limit)
     run_checked(runner, gates, cwd, show_output=True)
     merge_cmd = ["gh", "pr", "merge", str(pr), "--squash", "--match-head-commit", head_oid]
     run_checked(runner, merge_cmd, cwd)
-    merge_commit = read_merge_commit(pr, runner, cwd)
-    worktrees = list_worktrees(runner, cwd)
-    root = Path(next(iter(worktrees)))
-    found = collect_pr_worktrees(root / ".agent-runs" / "run-log.jsonl", pr, head_name, worktrees)
-    record_merged(root, pr, head_name, head_oid, merge_commit, found)
-    cleanup = [sys.executable, str(HARNESS_DIR / "cleanup-pr-branches.py"), str(pr)]
-    run_checked(runner, cleanup, cwd, show_output=True)
-    run_checked(runner, [*cleanup, "--apply"], cwd, show_output=True)
+    step = "recording merge"
+    try:
+        merge_commit = read_merge_commit(pr, runner, cwd)
+        worktrees = list_worktrees(runner, cwd)
+        root = Path(next(iter(worktrees)))
+        log_file = root / ".agent-runs" / "run-log.jsonl"
+        record_merged(
+            root,
+            pr,
+            head_name,
+            head_oid,
+            merge_commit,
+            collect_pr_worktrees(log_file, pr, head_name, worktrees),
+        )
+        step = "updating local develop"
+        update_local_develop(runner, root)
+        cleanup = [sys.executable, str(HARNESS_DIR / "cleanup-pr-branches.py"), str(pr)]
+        step = "cleanup dry run"
+        run_checked(runner, cleanup, cwd, show_output=True)
+        step = "cleanup apply"
+        run_checked(runner, [*cleanup, "--apply"], cwd, show_output=True)
+    except (MergeError, OSError, ValueError) as exc:
+        raise MergeError(f"PR #{pr} already merged, but {step} failed: {exc}") from exc
 
 
 def main(
-    argv: list[str] | None = None, runner: Runner = run_command, cwd: Path | None = None
+    argv: list[str] | None = None,
+    runner: Runner = run_command,
+    cwd: Path | None = None,
+    sleep: SleepFn = time.sleep,
 ) -> int:
     parser = argparse.ArgumentParser(prog="merge-pr.py")
     parser.add_argument("pr", type=positive_int)
     args = parser.parse_args(argv)
     try:
-        merge_pr(args.pr, runner, cwd or Path.cwd())
+        merge_pr(args.pr, runner, cwd or Path.cwd(), sleep=sleep)
     except (MergeError, OSError) as exc:
         print(f"merge-pr: {exc}", file=sys.stderr)
         return 1
