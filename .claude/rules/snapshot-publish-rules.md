@@ -6,6 +6,7 @@ paths:
   - "scripts/snapshots/snapshot-output.py"
   - "scripts/snapshots/snapshot-issues.py"
   - "scripts/snapshots/refresh-fetch-run.py"
+  - "scripts/snapshots/refresh-publish-worktree.py"
   - ".gitattributes"
   - "plans/261227-1200-publish-snapshots/*.md"
 ---
