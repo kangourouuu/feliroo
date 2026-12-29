@@ -28,7 +28,7 @@ class RefreshPublishPrValidationTests(RefreshCase):
     def test_rejects_non_https_push_url_override_and_userinfo(self):
         urls = ["http://example.com/feliroo.git", "https://evil.example/f.git"]
         urls += ["HTTP://example.com/feliroo.git", "ssh://git@example.com/f.git"]
-        urls += [f"https://user:{'other-secret'}@example.com/feliroo.git", "/tmp/local-origin.git"]
+        urls += [f"https://user:{'other-secret'}@example.com/feliroo.git", "/srv/local-origin.git"]
         for i, url in enumerate(urls):
             work = self.make_repo(name=f"u{i}")
             S.git(work, "remote", "set-url", *(["--push"] if i < 2 else []), "origin", url)

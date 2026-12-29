@@ -132,7 +132,7 @@ class RefreshPushAndPrTests(RefreshCase):
         work = self.make_repo()
         self.state_file.write_text("2026-12-20\n", encoding="utf-8")
         fr, fc = self.make_runner([], fail_push=True)
-        self.assert_fails(work, fr, token="tok-val")
+        self.assert_fails(work, fr)
         runner, calls = self.make_runner([])
         for tok in ("", "  "):
             self.assert_fails(work, runner, token=tok)
