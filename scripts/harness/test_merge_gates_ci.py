@@ -82,12 +82,10 @@ class CiResultsTest(unittest.TestCase):
             "changedFiles": 0,
         }
         base = {"pr": pr, "reviews": [], "run_log": [], "template": ""}
-        passed = ci.gate["evaluate_gates"](
-            base | {"checks": [{"name": "harness-checks", "bucket": "pass"}]}
-        )
-        missing = ci.gate["evaluate_gates"](
-            base | {"checks": [{"name": "code-evidence", "bucket": "pass"}]}
-        )
+        ok_checks = [{"name": "harness-checks", "bucket": "pass"}]
+        bad_checks = [{"name": "code-evidence", "bucket": "pass"}]
+        passed = ci.gate["evaluate_gates"](base | {"checks": ok_checks})
+        missing = ci.gate["evaluate_gates"](base | {"checks": bad_checks})
         self.assertTrue(passed["quality gate"][0])
         self.assertFalse(missing["quality gate"][0])
 
@@ -106,13 +104,13 @@ def fake_gh_for_facts(*args: str) -> str:
 class BuildFactsTest(unittest.TestCase):
     def build(self, pr: dict, read_gh=fake_gh_for_facts) -> dict:
         ci = load_ci_module()
-        mocks = {
-            "read_pr": lambda _n: pr,
-            "read_gh": read_gh,
-            "read_reviews": lambda _n: [],
-            "merges_cleanly": mock.Mock(side_effect=AssertionError("git used")),
-        }
-        with mock.patch.dict(ci.gate, mocks):
+        with (
+            mock.patch.dict(ci.gate, {"read_pr": lambda _n: pr, "read_gh": read_gh}),
+            mock.patch.dict(ci.gate, {"read_reviews": lambda _n: []}),
+            mock.patch.dict(
+                ci.gate, {"merges_cleanly": mock.Mock(side_effect=AssertionError("git used"))}
+            ),
+        ):
             return ci.build_facts(7)
 
     def test_facts_leave_out_the_own_check_and_take_mergeability_from_github(self):
@@ -143,13 +141,12 @@ class BuildFactsTest(unittest.TestCase):
         body = "- **Corrects a defect from PR:** #5\n- **Reverts PR:** none"
         pr = {"number": 7, "baseRefName": "develop", "headRefOid": "abc", "body": body}
 
-        def fake_gh(*args: str) -> str:
+        def gh(*args: str) -> str:
             if args[:3] == ("pr", "view", "5"):
                 return json.dumps({"number": 5, "state": "MERGED"})
             return fake_gh_for_facts(*args)
 
-        want = {5: {"number": 5, "state": "MERGED"}}
-        self.assertEqual(self.build(pr, fake_gh)["cited_prs"], want)
+        self.assertEqual(self.build(pr, gh)["cited_prs"], {5: {"number": 5, "state": "MERGED"}})
 
 
 class MainExitCodeTest(unittest.TestCase):

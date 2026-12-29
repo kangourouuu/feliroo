@@ -1,93 +1,58 @@
-import json
 import runpy
 import unittest
 from pathlib import Path
 
-HARNESS_DIR = Path(__file__).resolve().parent
-FIXTURES = HARNESS_DIR / "fixtures" / "merge-gates"
-TEMPLATE = HARNESS_DIR.parents[1] / ".github" / "pull_request_template.md"
-HEAD = "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12"
-OLD = "cd34cd34cd34cd34cd34cd34cd34cd34cd34cd34"
-OPUS = "Reviewer: claude-opus-5-6"
-NEON = "Reviewer: gemini-4-neon"
+DIR = Path(__file__).resolve().parent
+HEAD, OLD = "ab12" * 10, "cd34" * 10
+OPUS, NEON = "Reviewer: claude-opus-5-6", "Reviewer: gemini-4-neon"
 FB = "Fallback: Claude has no allowance"
 
 
 class ReviewCommentFormatTests(unittest.TestCase):
     def setUp(self):
-        self.fmt = runpy.run_path(str(HARNESS_DIR / "review-comment-format.py"))
-        self.gates = runpy.run_path(str(HARNESS_DIR / "check-merge-gates.py"))
+        self.fmt = runpy.run_path(str(DIR / "review-comment-format.py"))
+        self.gates = runpy.run_path(str(DIR / "check-merge-gates.py"))
 
-    def test_valid_pass_layouts_succeed(self):
+    def test_verdict_headers_and_findings_validation(self):
+        def p(mid: str, tail: str = f"\nReviewed commit: {HEAD}") -> str:
+            return f"PASS\n{mid}\n{tail}"
+
+        cn = f"CHANGES NEEDED\n{OPUS}\n\nReviewed commit: {OLD}"
+        f = "\n\n## Findings\n\n"
         cases = [
-            f"PASS\n{OPUS}\n\nReviewed commit: {HEAD}\n\nNo findings.",
-            f"PASS\n{NEON}\n{FB}\n\nReviewed commit {HEAD}",
-        ]
-        for body in cases:
-            with self.subTest(body=body):
-                ok, detail = self.fmt["check_verdict"](body, HEAD)
-                self.assertTrue(ok, detail)
-
-    def test_invalid_headers_and_reviewed_commit_fail(self):
-        bad = [
+            (p(OPUS, f"\nReviewed commit: {HEAD}\n\nNo findings."), ""),
+            (p(f"{NEON}\n{FB}", f"\nReviewed commit {HEAD}"), ""),
             ("", "no verdict"),
-            (f"\nPASS\n{OPUS}\n\nReviewed commit: {HEAD}", "line 1"),
+            (f"\n{p(OPUS)}", "line 1"),
             (f"PASS \n{OPUS}\n\nReviewed commit: {HEAD}", "line 1"),
             (f"PASS\n\nReviewed commit: {HEAD}", "Reviewer"),
-            (f"PASS\nReviewer: claude-sonnet-5-5\n\nReviewed commit: {HEAD}", "Reviewer"),
-            (f"PASS\nReviewer: Claude Opus 5.6\n\nReviewed commit: {HEAD}", "Reviewer"),
-            (f"PASS\n{NEON}\n\nReviewed commit: {HEAD}", "Fallback"),
-            (f"PASS\n{NEON}\nFallback: quota\n\nReviewed commit: {HEAD}", "Fallback"),
-            (f"PASS\n{OPUS}\n{FB}\nReviewed commit: {HEAD}", "Fallback"),
-            (f"PASS\n{OPUS}\n\nNo commit line.", "Reviewed commit"),
-            (f"PASS\n{OPUS}\n\nReviewed commit: ab12ab1", "Reviewed commit"),
-            (f"PASS\n{OPUS}\n\n```\nReviewed commit: {HEAD}\n```", "Reviewed commit"),
-            (f"PASS\n{OPUS}\n\n<!-- Reviewed commit: {HEAD} -->", "Reviewed commit"),
-            (f"PASS\n{OPUS}\n\n  Reviewed commit: {HEAD}", "Reviewed commit"),
-            (f"PASS\n{OPUS}\n\nReviewed commit: {OLD}\nNow {HEAD}", HEAD),
+            (p("Reviewer: claude-sonnet-5-5"), "Reviewer"),
+            (p("Reviewer: Claude Opus 5.6"), "Reviewer"),
+            (p(NEON), "Fallback"),
+            (p(f"{NEON}\nFallback: quota"), "Fallback"),
+            (p(f"{OPUS}\n{FB}"), "Fallback"),
+            (p(OPUS, f"\nReviewed commit: {OLD}\nNow {HEAD}"), HEAD),
+            (f"{cn}{f}1. `scripts/a.py:33-39`.", "CHANGES NEEDED"),
+            (cn, "## Findings"),
         ]
-        for body, needle in bad:
-            with self.subTest(needle=needle, body=body):
+        rc = f"Reviewed commit: {HEAD}"
+        bad_c = ("No commit.", "Reviewed commit: ab12ab1", f"```\n{rc}\n```")
+        bad_c += (f"<!-- {rc} -->", f"  {rc}")
+        bad_f = ("None.", "1. a.py:4", "1. `PLAN:41`", "1. `a.py`", "1. `a.py:0`", "1. `a.py:8-3`")
+        cases += [(p(OPUS, f"\n{t}"), "Reviewed commit") for t in bad_c]
+        cases += [(f"{cn}{f}{item} bug", "backtick") for item in bad_f]
+        for body, err in cases:
+            with self.subTest(err=err):
                 ok, detail = self.fmt["check_verdict"](body, HEAD)
-                self.assertFalse(ok)
-                self.assertIn(needle, detail)
-
-    def test_changes_needed_layout_and_findings_validation(self):
-        valid = (
-            f"CHANGES NEEDED\n{OPUS}\n\nReviewed commit: {OLD}\n\n"
-            "## Findings\n\n1. `scripts/harness/check-merge-gates.py:33-39` fails.\n"
-        )
-        ok, detail = self.fmt["check_verdict"](valid, HEAD)
-        self.assertFalse(ok)
-        self.assertIn("CHANGES NEEDED", detail)
-        base = f"CHANGES NEEDED\n{OPUS}\n\nReviewed commit: {HEAD}"
-        malformed = [
-            (base, "## Findings"),
-            (f"{base}\n\n## Findings\n\nNone.", "backtick"),
-            (f"{base}\n\n## Findings\n\n1. scripts/a.py:4 bug", "backtick"),
-            (f"{base}\n\n## Findings\n\n1. `PLAN:41` bug", "backtick"),
-            (f"{base}\n\n## Findings\n\n1. `scripts/a.py` bug", "backtick"),
-            (f"{base}\n\n## Findings\n\n1. `scripts/a.py:0` bug", "backtick"),
-            (f"{base}\n\n## Findings\n\n1. `scripts/a.py:8-3` bug", "backtick"),
-        ]
-        for body, needle in malformed:
-            with self.subTest(body=body):
-                ok, detail = self.fmt["check_verdict"](body, HEAD)
-                self.assertFalse(ok)
-                self.assertIn(needle, detail)
+                self.assertEqual(ok, not err and "CHANGES NEEDED" not in body, detail)
+                self.assertIn(err, detail)
 
     def test_gate_one_uses_format_checker_while_legacy_checker_remains(self):
-        pr = json.loads((FIXTURES / "pr-view.json").read_text(encoding="utf-8"))
-        c = {"authorAssociation": "OWNER", "createdAt": "2026-12-15T12:00:00Z"}
-        pr["comments"] = [c | {"body": f"PASS\n\nReviewed commit: {HEAD}"}]
-        log_text = (FIXTURES / "run-log.jsonl").read_text(encoding="utf-8")
-        facts = {
-            "pr": pr,
-            "checks": json.loads((FIXTURES / "pr-checks.json").read_text(encoding="utf-8")),
-            "run_log": [json.loads(x) for x in log_text.splitlines()],
-            "reviews": [],
-            "template": TEMPLATE.read_text(encoding="utf-8"),
-        }
+        c = {"authorAssociation": "OWNER", "createdAt": "1"}
+        c["body"] = f"PASS\n\nReviewed commit: {HEAD}"
+        pr = {"baseRefName": "develop", "headRefOid": HEAD, "title": "[c] S", "body": ""}
+        pr |= {"commits": [], "comments": [c], "files": [], "changedFiles": 0}
+        facts = {"pr": pr, "checks": [], "run_log": [], "reviews": [], "template": ""}
         self.assertFalse(self.gates["evaluate_gates"](facts)["review verdict"][0])
         self.assertTrue(self.gates["check_verdict"](f"PASS\n\nReviewed commit {HEAD}", HEAD)[0])
 

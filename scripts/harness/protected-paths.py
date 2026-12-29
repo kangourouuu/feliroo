@@ -22,6 +22,8 @@ GUARDED_HARNESS = [
     "hook-shell-guards.py",
     "hook-tilde-paths.py",
     "check-merge-gates.py",
+    "review-comment-format.py",
+    "pr-provenance.py",
     "merge-gate-checks.py",
     "merge-gate-reports.py",
     "approval-scope.py",

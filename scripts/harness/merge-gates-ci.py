@@ -29,6 +29,7 @@ def build_facts(number: int) -> dict:
         "pr": pr,
         "checks": without_own_check(checks),
         "reviews": gate["read_reviews"](number),
+        "cited_prs": gate["pr_provenance"]["read_cited_prs"](pr, gate["read_gh"]),
         "run_log": [],
         "template": gate["TEMPLATE"].read_text(encoding="utf-8"),
         "merges_cleanly": pr["baseRefName"] == "develop" and merges_on_github(number),

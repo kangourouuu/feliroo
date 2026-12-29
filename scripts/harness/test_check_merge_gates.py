@@ -53,8 +53,14 @@ def facts_for(case: dict) -> dict:
     if "first_subject" in case:
         pr["commits"][0]["messageHeadline"] = case["first_subject"]
     if "comment" in case:
-        entry = {"authorAssociation": case.get("association", "OWNER"), "body": case["comment"]}
-        pr["comments"].insert(0, entry | {"createdAt": "2026-12-15T11:00:00Z"})
+        pr["comments"].insert(
+            0,
+            {
+                "authorAssociation": case.get("association", "OWNER"),
+                "body": case["comment"],
+                "createdAt": "2026-12-15T11:00:00Z",
+            },
+        )
     if "log_add" in case:
         log.append({**log[-1], **case["log_add"]})
         log[-2].update(case.get("log_last", {}))
