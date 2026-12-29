@@ -1,9 +1,8 @@
 import contextlib
+import runpy
 import tempfile
 import unittest
 from pathlib import Path
-
-from scripts.snapshots.test_refresh_publish_worktree import load_module
 
 
 class RefreshPublishWorktreeSafetyTests(unittest.TestCase):
@@ -23,14 +22,15 @@ class RefreshPublishWorktreeSafetyTests(unittest.TestCase):
             calls.append(cmd)
             raise AssertionError(f"unexpected command: {cmd}")
 
-        mod = load_module()
+        mod = runpy.run_path(str(Path(__file__).resolve().with_name("refresh-publish-worktree.py")))
         cases = [(repo, repo), (repo, repo / "data"), (repo, sandbox), (repo, repo_link)]
         cases += [(repo, repo_link / "data"), (repo, parent_link / "feliroo" / "data")]
         cases += [(parent_link / "feliroo", repo / "data")]
+        fns = (mod["prepare_publish_worktree"], mod["remove_publish_worktree"])
         with contextlib.chdir(repo):
             cases += [(Path("."), w) for w in (Path("."), Path("data"), Path(".."))]
             for r, w in cases:
-                for fn in (mod.prepare_publish_worktree, mod.remove_publish_worktree):
+                for fn in fns:
                     with self.assertRaises(ValueError):
                         fn(r, w, runner=spy)
         self.assertEqual([], calls)
