@@ -20,12 +20,24 @@ def is_snapshot_path(path: str) -> bool:
     )
 
 
-def is_snapshot_only_pr(pr: dict[str, Any]) -> bool:
+def incomplete_file_list_reason(pr: dict[str, Any]) -> str | None:
     files = pr.get("files")
-    if not isinstance(files, list) or not files:
-        return False
+    if not isinstance(files, list):
+        return "PR file list is missing or invalid; cannot determine whether PR is snapshot-only"
     changed = pr.get("changedFiles")
     if type(changed) is int and len(files) < changed:
+        return (
+            f"incomplete PR file list ({len(files)} of {changed} changed files); "
+            "cannot determine whether PR is snapshot-only"
+        )
+    return None
+
+
+def is_snapshot_only_pr(pr: dict[str, Any]) -> bool:
+    if incomplete_file_list_reason(pr) is not None:
+        return False
+    files = pr["files"]
+    if not files:
         return False
     paths: list[str] = []
     for entry in files:
@@ -63,6 +75,8 @@ def load_eval(pr: dict[str, Any], root: Path, evaluation_path: Path | None = Non
 
 
 def check_evaluation(pr: dict[str, Any], evaluation: object) -> GateResult:
+    if reason := incomplete_file_list_reason(pr):
+        return False, reason
     if not is_snapshot_only_pr(pr):
         return True, "not a snapshot-only PR"
     if evaluation is None:
