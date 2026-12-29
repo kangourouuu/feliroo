@@ -90,12 +90,11 @@ def _run_scheduled(
     lstat: Callable[[Path], os.stat_result],
     now: Callable[[], datetime] | None,
 ) -> int:
-    ms = (*("token-and-env", "branch-state", "due-state", "publish-worktree"), "fetch-run")
-    n2 = (*ms, "write-snapshots", "publish-pr", "finish-run")
-    tok_m, br_m, due_m, wt_m, f_m, wr_m, pr_m, fin_m = [_load(f"refresh-{s}.py") for s in n2]
-    e1 = (OSError, ValueError, zoneinfo.ZoneInfoNotFoundError, yaml.YAMLError, tok_m.TokenError)
-    e2 = (br_m.BranchStateError, wt_m.WorktreeError, wr_m.SnapshotWriteError, pr_m.PublishError)
-    errs = (*e1, *e2, fin_m.FinishRunError)
+    n1 = ("token-and-env", "branch-state", "due-state", "publish-worktree")
+    n2 = ("fetch-run", "write-snapshots", "publish-pr")
+    tok_m, br_m, due_m, wt_m, f_m, wr_m, pr_m = (_load(f"refresh-{s}.py") for s in (*n1, *n2))
+    errs1 = (OSError, ValueError, zoneinfo.ZoneInfoNotFoundError, yaml.YAMLError, tok_m.TokenError)
+    errs2 = (br_m.BranchStateError, wt_m.WorktreeError, wr_m.SnapshotWriteError, pr_m.PublishError)
     try:
         token = tok_m.read_token_file(args.token_file, repo_root=args.checkout_dir, lstat=lstat)
         clean_env, g_env = tok_m.fetcher_env(base_env), tok_m.git_env(token, base_env)
@@ -120,37 +119,52 @@ def _run_scheduled(
             if not due:
                 print(f"not due: last={last.isoformat() if last else 'none'} today={today}")
                 return 0
-        wm, wd = WORKTREE_MODES[state.action], args.state_dir / "publish-worktree"
-        co, rt = args.checkout_dir, state.remote_tip
-        wt = wt_m.prepare_publish_worktree(co, wd, mode=wm, remote_tip=rt, env=g_env, runner=wt_run)
-        sf, sd = wt.worktree / "data" / "sources.yaml", wt.snapshots_dir
-        od = args.state_dir / "snapshot-output"
+        wt = wt_m.prepare_publish_worktree(
+            args.checkout_dir,
+            args.state_dir / "publish-worktree",
+            mode=WORKTREE_MODES[state.action],
+            remote_tip=state.remote_tip,
+            env=g_env,
+            runner=wt_run,
+        )
+        sources_file = wt.worktree / "data" / "sources.yaml"
         if state.action != "resume":
             opt = {k: v for k, v in (("runner", fetch_runner), ("chown_user", chown_user)) if v}
             f_res = f_m.run_fetch(
-                sources_file=sf, snapshots_dir=sd, output_root=od, env=clean_env, **opt
+                sources_file=sources_file,
+                snapshots_dir=wt.snapshots_dir,
+                output_root=args.state_dir / "snapshot-output",
+                env=clean_env,
+                **opt,
             )
             if not f_res.publish or f_res.output_dir is None:
                 print(f"fetch failed with exit code {f_res.exit_code}", file=sys.stderr)
                 return int(f_res.exit_code) or 1
-            wr_r = lambda c, d: proc_fn(_with_git_creds(c, cred), d, g_env, None)
-            wr_m.publish_snapshots(f_res.output_dir, sd, sf, co, wt.start_tip, runner=wr_r)
+            wr_m.publish_snapshots(
+                f_res.output_dir,
+                wt.snapshots_dir,
+                sources_file,
+                args.checkout_dir,
+                wt.start_tip,
+                runner=lambda c, d: proc_fn(_with_git_creds(c, cred), d, g_env, None),
+            )
             wt_m.commit_snapshots(wt.worktree, env=g_env, runner=wt_run)
         diff_proof = pr_m.check_pull_request_diff(wt.worktree, runner=proc_fn)
         src = [sys.executable, str(wt.worktree / "scripts" / "check-sources-and-questions.py")]
         src_proof = _run_checked(proc_fn, src, wt.worktree, clean_env, ValueError).strip()
-        proof = src_proof or "check-sources-and-questions.py: exit 0"
-        body = pr_m.build_pr_body(proof, diff_proof)
-        rsm = state.action == "resume"
+        body = pr_m.build_pr_body(src_proof or "check-sources-and-questions.py: exit 0", diff_proof)
         res = pr_m.publish_pull_request(
-            wt.worktree, state_file, body, token, resume=rsm, now=now, runner=proc_fn
-        )
-        fin_m.finish_snapshot_run(
-            co, wt.worktree, res.pr_url, proof, gh_env=gh_env, clean_env=clean_env, runner=proc_fn
+            wt.worktree,
+            state_file,
+            body,
+            token,
+            resume=(state.action == "resume"),
+            now=now,
+            runner=proc_fn,
         )
         print(res.pr_url)
         return 0
-    except errs as error:
+    except errs1 + errs2 as error:
         print(f"refresh-official-snapshots: {error}", file=sys.stderr)
         return 1
 
