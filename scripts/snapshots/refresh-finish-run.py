@@ -114,8 +114,9 @@ def finish_snapshot_run(
     runner: Runner = default_runner,
 ) -> str:
     pr_num = parse_pr_number(pr_url)
-    rev_cmd = ["git", "-C", str(worktree), "rev-parse", "HEAD"]
-    head_sha = _run(runner, rev_cmd, worktree, clean_env, "git rev-parse HEAD").strip()
+    ref = f"refs/heads/{BRANCH}"
+    rev_cmd = ["git", "-C", str(worktree), "rev-parse", "--verify", ref]
+    head_sha = _run(runner, rev_cmd, worktree, clean_env, f"git rev-parse {ref}").strip()
     if not re.fullmatch(r"[0-9a-fA-F]{40,64}", head_sha):
         raise FinishRunError(f"invalid head commit hash: {head_sha!r}")
     run_log = checkout_dir / ".agent-runs" / "run-log.jsonl"
