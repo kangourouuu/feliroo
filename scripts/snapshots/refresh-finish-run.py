@@ -8,7 +8,8 @@ from pathlib import Path
 
 BRANCH, SCRIPTS = "chore/snapshots-version-day", Path(__file__).resolve().parents[1]
 HARNESS, SNAP, DEF_SNAP = SCRIPTS / "harness", SCRIPTS / "snapshots", "data/snapshots/status.json"
-Env, Proc = Mapping[str, str], subprocess.CompletedProcess[str]
+Env = Mapping[str, str]
+Proc = subprocess.CompletedProcess[str]
 Runner = Callable[[Sequence[str], Path, Env, str | None], Proc]
 
 
@@ -17,8 +18,9 @@ class FinishRunError(Exception):
 
 
 def default_runner(cmd: Sequence[str], cwd: Path, env: Env, inp: str | None = None) -> Proc:
-    kw = {"cwd": cwd, "env": dict(env), "input": inp, "capture_output": True, "text": True}
-    return subprocess.run(list(cmd), check=False, **kw)  # nosec B603
+    return subprocess.run(  # nosec B603
+        list(cmd), cwd=cwd, env=dict(env), input=inp, capture_output=True, text=True, check=False
+    )
 
 
 def parse_pr_number(pr_url: str) -> int:
