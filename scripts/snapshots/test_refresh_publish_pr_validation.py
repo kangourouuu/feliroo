@@ -8,31 +8,36 @@ RefreshCase: Any = S.RefreshCase
 
 
 class RefreshPublishPrValidationTests(RefreshCase):
-    def assert_refused(self, work: Path, body: str | None = None) -> None:
-        runner, calls = self.make_runner(S.OK)
-        self.assert_fails(work, runner, body=self.body if body is None else body)
-        self.assertFalse(S.has_push(calls) or any(c["cmd"][0] == "gh" for c in calls))
-        self.assertFalse(self.state_file.exists())
-
     def test_snapshot_branch_diff_checked_when_head_differs(self):
         for mode, args in (("detach", ("--detach",)), ("other", ("-b", "other"))):
             work = self.make_repo(name=mode, rel="README.md")
             S.git(work, "checkout", *args, "origin/develop")
-            snap = work / "data/snapshots/ca-dmv.md"
-            snap.parent.mkdir(parents=True, exist_ok=True)
-            snap.write_text("snapshot\n", encoding="utf-8")
-            S.git(work, "add", str(snap))
-            S.git(work, "commit", "-m", "[chore] Snapshot on head")
+            self.commit_file(work, "data/snapshots/ca-dmv.md", "snapshot\n")
             self.assert_refused(work)
 
     def test_rejects_non_https_push_url_override_and_userinfo(self):
-        urls = ["http://example.com/feliroo.git", "https://evil.example/f.git"]
-        urls += ["HTTP://example.com/feliroo.git", "ssh://git@example.com/f.git"]
-        urls += [f"https://user:{'other-secret'}@example.com/feliroo.git", "/srv/local-origin.git"]
-        for i, url in enumerate(urls):
+        non_https = ("HTTP://example.com/f.git", "ssh://git@example.com/f.git", "/srv/local.git")
+        cases = (
+            ("--push", "http://example.com/feliroo.git", S.NON_HTTPS),
+            ("--push", "https://evil.example/f.git", S.OVR_ERR),
+            *(("", u, S.NON_HTTPS) for u in non_https),
+            *(("", u, err) for u, err in S.BAD_URLS),
+        )
+        for i, (flag, url, err) in enumerate(cases):
             work = self.make_repo(name=f"u{i}")
-            S.git(work, "remote", "set-url", *(["--push"] if i < 2 else []), "origin", url)
-            self.assert_refused(work)
+            S.git(work, "remote", "set-url", *([flag] if flag else []), "origin", url)
+            self.assert_refused(work, err=err)
+
+    def test_rejects_bad_additional_fetch_and_push_origin_urls(self):
+        for i, (url, err) in enumerate(S.BAD_URLS):
+            work = self.make_repo(name=f"af{i}")
+            S.git(work, "remote", "set-url", "--add", "origin", url)
+            self.assert_refused(work, err=err)
+        for i, (url, err) in enumerate([*S.BAD_URLS, ("https://evil.example/f.git", S.OVR_ERR)]):
+            work = self.make_repo(name=f"ap{i}")
+            S.git(work, "remote", "set-url", "--push", "origin", S.ORIGIN_URL)
+            S.git(work, "remote", "set-url", "--add", "--push", "origin", url)
+            self.assert_refused(work, err=err)
 
     def test_subheadings_clear_label_and_do_not_fill_sections(self):
         work, old_lbl = self.make_repo("tpl"), "Snapshot-only diff and source quote checks pass."
