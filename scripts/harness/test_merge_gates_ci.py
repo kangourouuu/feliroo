@@ -137,6 +137,17 @@ class BuildFactsTest(unittest.TestCase):
         facts = self.build({"baseRefName": "develop", "headRefOid": "abc"}, unknown)
         self.assertFalse(facts["merges_cleanly"])
 
+    def test_build_facts_gathers_cited_pr_states_via_read_gh(self):
+        body = "- **Corrects a defect from PR:** #5\n- **Reverts PR:** none"
+        pr = {"number": 7, "baseRefName": "develop", "headRefOid": "abc", "body": body}
+
+        def gh(*args: str) -> str:
+            if args[:3] == ("pr", "view", "5"):
+                return json.dumps({"number": 5, "state": "MERGED"})
+            return fake_gh_for_facts(*args)
+
+        self.assertEqual(self.build(pr, gh)["cited_prs"], {5: {"number": 5, "state": "MERGED"}})
+
 
 class MainExitCodeTest(unittest.TestCase):
     def run_main(self, results: dict, argv: list[str] | None = None) -> int:

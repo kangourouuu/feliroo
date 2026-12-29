@@ -28,16 +28,9 @@ visible_lines, newest_verdict, names_head, latest_checks = map(
 )
 approval_review = runpy.run_path(str(Path(__file__).with_name("github-approval-review.py")))
 gate_reports = runpy.run_path(str(Path(__file__).with_name("merge-gate-reports.py")))
-
-
-def check_verdict(verdict: str, head: str) -> GateResult:
-    if not verdict:
-        return False, "no verdict comment"
-    if verdict.strip().splitlines()[0].strip() != "PASS":
-        return False, "the first line of the newest verdict is not exactly PASS"
-    if not names_head(verdict, head):
-        return False, f"the newest PASS does not name the full head commit {head}"
-    return True, f"PASS on {head}"
+review_format = runpy.run_path(str(Path(__file__).with_name("review-comment-format.py")))
+pr_provenance = runpy.run_path(str(Path(__file__).with_name("pr-provenance.py")))
+check_verdict = review_format["check_legacy_verdict"]
 
 
 def check_subjects(pr: dict) -> GateResult:
@@ -112,10 +105,11 @@ def check_reports(pr: dict, run_log: list[dict]) -> GateResult:
 def evaluate_gates(facts: dict) -> dict[str, GateResult]:
     pr, run_log, checks = facts["pr"], facts["run_log"], latest_checks(facts["checks"])
     verdict = newest_verdict(pr)
-    review = check_verdict(verdict, pr["headRefOid"])
+    review = review_format["check_verdict"](verdict, pr["headRefOid"])
     merges, base_ref = facts.get("merges_cleanly", True), pr["baseRefName"]
     clean = f"{'merges cleanly into' if merges else 'conflicts with'} origin/develop"
     base = (merges, clean) if base_ref == "develop" else (False, f"base is {base_ref}")
+    prov = pr_provenance["check_provenance"](pr, facts.get("lookup_pr"), facts.get("cited_prs"))
     return {
         "review verdict": review,
         "base branch": base,
@@ -125,6 +119,7 @@ def evaluate_gates(facts: dict) -> dict[str, GateResult]:
         "quality gate": check_quality_gate(checks),
         "user approval": check_approval(pr, facts["reviews"]),
         "worker reports": check_reports(pr, run_log),
+        "provenance": prov,
     }
 
 
@@ -182,6 +177,7 @@ def main(argv: list[str] | None = None, run_log: Path | None = None) -> int:
             "pr": pr,
             "checks": checks,
             "reviews": read_reviews(number),
+            "cited_prs": pr_provenance["read_cited_prs"](pr, read_gh),
             "run_log": read_run_log(run_log or run_log_path()),
             "template": TEMPLATE.read_text(encoding="utf-8"),
             "merges_cleanly": pr["baseRefName"] == "develop" and merges_cleanly(pr["headRefOid"]),
