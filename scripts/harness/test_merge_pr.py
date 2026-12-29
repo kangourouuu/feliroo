@@ -56,7 +56,8 @@ def make_runner(worktrees: list[tuple[Path, str]], **opts: Any) -> tuple[list[li
             return CP(args, code, opts.get("gate_first_stdout", "FAIL\n") if code else "PASS\n", "")
         if args[:3] == ["gh", "pr", "checks"]:
             seq = opts.get("checks_seq")
-            return CP(args, 0, json.dumps(seq.pop(0) if seq is not None else PASS_CHECKS), "")
+            item = seq.pop(0) if seq is not None else PASS_CHECKS
+            return CP(args, *(item if isinstance(item, tuple) else (0, json.dumps(item), "")))
         if args[:3] == ["gh", "run", "rerun"]:
             return CP(args, 0, "", "")
         if args[:3] == ["gh", "pr", "view"] and "headRefOid,headRefName" in args:
@@ -71,6 +72,9 @@ def make_runner(worktrees: list[tuple[Path, str]], **opts: Any) -> tuple[list[li
             return CP(args, 0, json.dumps({"mergeCommit": {"oid": oid}}), "")
         if args == ["git", "worktree", "list", "--porcelain"]:
             return CP(args, 0, porcelain(worktrees), "")
+        if args == ["git", "symbolic-ref", "--quiet", "--short", "HEAD"]:
+            b = opts.get("root_branch", worktrees[0][1] if worktrees else "develop")
+            return CP(args, 0 if b else 1, f"{b}\n" if b else "", "")
         if args == ["git", "fetch", "origin", "--prune"]:
             return CP(args, opts.get("fetch_code", 0), "", opts.get("fetch_stderr", ""))
         if args == ["git", "merge", "--ff-only", "origin/develop"]:
@@ -114,12 +118,10 @@ class MergePrTests(unittest.TestCase):
         bad_merge = {"merge_code": 1, "merge_stderr": "Head branch was modified"}
         for opts in ({"head_after_gates": PUSHED_OID}, bad_merge):
             calls, runner = make_runner(self.wt, **opts)
-            code, output = self.run_main(runner)
-            self.assertNotEqual(code, 0)
-            self.assertIn("Head branch was modified", output)
-            self.assertEqual((len(calls), Path(calls[1][1]).name), (5, "check-merge-gates.py"))
-            self.assertEqual(calls[4], MERGE_CMD)
-            self.assertFalse(self.run_log.exists())
+            code, out = self.run_main(runner)
+            self.assertTrue(code and "Head branch" in out and not self.run_log.exists())
+            got = (len(calls), Path(calls[1][1]).name, calls[4])
+            self.assertEqual(got, (5, "check-merge-gates.py", MERGE_CMD))
 
     def test_successful_merge_appends_one_merged_line_per_worktree(self) -> None:
         author, reviewer, extra = (self.root.parent / n for n in ("wt-a", "wt-r", "wt-e"))
@@ -136,8 +138,7 @@ class MergePrTests(unittest.TestCase):
         calls, runner = make_runner(self.wt + [(author, "chore/sample"), (extra, "chore/sample")])
         code, output = self.run_main(runner)
         self.assertEqual(code, 0, output)
-        self.assertEqual(calls[4], MERGE_CMD)
-        self.assertFalse({"--admin", "--force"} & set(calls[4]))
+        self.assertTrue(calls[4] == MERGE_CMD and not ({"--admin", "--force"} & set(calls[4])))
         self.assertIn(["git", "fetch", "origin", "--prune"], calls)
         self.assertIn(["git", "merge", "--ff-only", "origin/develop"], calls)
         merged = [entry for entry in self.read_log() if entry.get("event") == "merged"]
@@ -151,19 +152,14 @@ class MergePrTests(unittest.TestCase):
         )
 
     def test_no_worktree_and_dry_run_cleanup(self) -> None:
-        _, runner = make_runner(self.wt)
-        code, output = self.run_main(runner)
+        code, output = self.run_main(make_runner(self.wt)[1])
         self.assertEqual(code, 0, output)
-        expected_path = str(self.root / ".agent-runs" / "no-worktree-PR-12")
-        self.assertEqual(
-            self.read_log(), [merged_record(expected_path, "chore/sample", worktree_missing=True)]
-        )
+        p = str(self.root / ".agent-runs" / "no-worktree-PR-12")
+        self.assertEqual(self.read_log(), [merged_record(p, "chore/sample", worktree_missing=True)])
         calls, bad = make_runner(self.wt, dry_run_code=1, dry_run_stdout="STOP: dirty\n")
-        code, output = self.run_main(bad)
-        self.assertNotEqual(code, 0)
-        for text in ("STOP: dirty", "already merged", "cleanup dry run"):
-            self.assertIn(text, output)
-        self.assertEqual(cleanup_flags(calls), [False])
+        c, out = self.run_main(bad)
+        msgs = ("STOP: dirty", "already merged", "cleanup dry run")
+        self.assertTrue(c and all(t in out for t in msgs) and cleanup_flags(calls) == [False])
 
     def test_clean_dry_run_runs_apply(self) -> None:
         calls, runner = make_runner(self.wt, apply_stdout="done: cleaned\n")
@@ -187,8 +183,7 @@ class MissingWorktreeCleanupTests(CleanupTestCase):
         expected = os.path.realpath(self.repo / ".agent-runs" / f"no-worktree-PR-{PR}")
         read_run_log = runpy.run_path(str(CLEANUP_INPUTS_PATH))["read_run_log"]
         self.assertEqual(read_run_log(run_log, PR), ({expected}, {HEAD}))
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+        with contextlib.redirect_stdout(out := io.StringIO()), contextlib.redirect_stderr(out):
             self.assertEqual(self.mod.main([str(PR)], external=self.external, cwd=self.repo), 0)
         for line in (f"git push origin --delete {HEAD}", f"git branch -D {HEAD}"):
             self.assertIn(line, out.getvalue())

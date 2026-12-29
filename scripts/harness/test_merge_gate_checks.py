@@ -2,114 +2,96 @@ import contextlib
 import io
 import json
 import runpy
-import subprocess  # nosec B404
 import tempfile
 import unittest
 from pathlib import Path
-from typing import Any
 
-HARNESS_DIR = Path(__file__).resolve().parent
-TEST_MERGE_PR = runpy.run_path(str(HARNESS_DIR / "test_merge_pr.py"))
-CP, REPO = subprocess.CompletedProcess, "kangourouuu/feliroo"
-RUN_URL = f"https://github.com/{REPO}/actions/runs"
-
-
-def row(name: str, bucket: str, state: str, run: str = "", link: str = "") -> dict[str, str]:
-    url = link or (f"{RUN_URL}/{run}/job/1" if run else "")
-    return {"name": name, "bucket": bucket, "state": state, "link": url}
+D = Path(__file__).resolve().parent
+MPR, MOD = (runpy.run_path(str(D / n)) for n in ("test_merge_pr.py", "merge-gate-checks.py"))
+MERGE, MR = runpy.run_path(str(D / "merge-pr.py"))["main"], MPR["make_runner"]
+REPO, U = "kangourouuu/feliroo", MPR["RUN_URL"]
+MG, HC, CE, ERR = "merge-gates", "harness-checks", "code-evidence", MOD["MergeError"]
+F, P, S = "fail", "pending", "pass"
 
 
-def make_runner(replies: list[tuple[int, str, str]], **opts: Any) -> tuple[list[list[str]], Any]:
-    calls, it = [], iter(replies)
+def row(n, b, s="F", r="", lk=""):
+    return {"name": n, "bucket": b, "state": s, "link": lk or (f"{U}/{r}/job/1" if r else "")}
 
-    def runner(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
-        calls.append(args)
-        if args[:3] == ["gh", "pr", "checks"]:
-            return CP(args, *next(it))
-        if args[:3] == ["gh", "run", "rerun"]:
-            return CP(args, 0, "", "")
-        if args == ["git", "fetch", "origin", "--prune"]:
-            return CP(args, opts.get("fetch_code", 0), "", "fetch failed")
-        if args == ["git", "merge", "--ff-only", "origin/develop"]:
-            return CP(args, opts.get("ff_code", 0), "", "cannot fast-forward")
-        raise AssertionError(f"unexpected command: {args}")
 
-    return calls, runner
+def cj(*items):
+    return json.dumps([row(*i) for i in items])
 
 
 class MergeGateChecksTests(unittest.TestCase):
-    def setUp(self) -> None:
-        mod = runpy.run_path(str(HARNESS_DIR / "merge-gate-checks.py"))
-        self.wait, self.update_develop = mod["wait_for_merge_gates"], mod["update_local_develop"]
-        self.MergeError = mod["MergeError"]
-        temp = tempfile.TemporaryDirectory()
-        self.addCleanup(temp.cleanup)
-        self.cwd = Path(temp.name)
-        self.sleeps: list[float] = []
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.cwd, self.sleeps = Path(t.name), []
 
-    def test_polling_and_rerun_newest_once_only(self) -> None:
-        rows = [row("merge-gates", "fail", "F", "100"), row("merge-gates", "pass", "S", "200")]
-        calls, runner = make_runner([(0, json.dumps(rows), "")])
-        self.wait(12, runner, self.cwd, sleep=self.sleeps.append, attempt_limit=3)
-        self.assertEqual(calls, [["gh", "pr", "checks", "12", "--json", "name,bucket,state,link"]])
-        first_rows = [
-            row("merge-gates", "fail", "F", "100"),
-            row("merge-gates", "fail", "F", "52411397892"),
-            row("code-evidence", "fail", "F", "52411397894"),
-        ]
-        first = json.dumps(first_rows)
-        p = json.dumps([row("merge-gates", "pending", "IN_PROGRESS", "52411397892")])
-        ok = json.dumps([row("merge-gates", "pass", "SUCCESS", "52411397892")])
-        c2, r2 = make_runner([(1, first, ""), (8, p, ""), (0, ok, "")])
-        self.wait(12, r2, self.cwd, sleep=self.sleeps.append, attempt_limit=4, poll_interval=5.0)
+    def merge_out(self, **opts):
+        mc, mr = MR([(self.cwd, "develop")], **opts)
+        with contextlib.redirect_stdout(out := io.StringIO()), contextlib.redirect_stderr(out):
+            c = MERGE(["12"], runner=mr, cwd=self.cwd, sleep=lambda _: None)
+        return c, out.getvalue(), mc
+
+    def test_wait_for_merge_gates_polling_rerun_and_errors(self):
+        wait = MOD["wait_for_merge_gates"]
+        c1, r1 = MR([], checks_seq=[(0, cj((MG, F, "F", "100"), (MG, S, "S", "200")), "")])
+        wait(12, r1, self.cwd, sleep=self.sleeps.append, attempt_limit=3)
+        self.assertEqual(c1, [["gh", "pr", "checks", "12", "--json", "name,bucket,state,link"]])
+        first = cj((MG, F, "F", "100"), (MG, F, "F", "200"), (CE, F, "F", "198"))
+        seq = [(1, first, ""), (8, cj((MG, P, "P", "200")), ""), (0, cj((MG, S, "S", "200")), "")]
+        c2, r2 = MR([], checks_seq=seq)
+        wait(12, r2, self.cwd, sleep=self.sleeps.append, attempt_limit=4, poll_interval=5.0)
         self.assertEqual(self.sleeps, [5.0, 5.0])
-        want = [["gh", "run", "rerun", "52411397892", "--repo", REPO, "--failed"]]
+        want = [["gh", "run", "rerun", "200", "--repo", REPO, "--failed"]]
         self.assertEqual([c for c in c2 if c[:3] == ["gh", "run", "rerun"]], want)
         self.assertFalse(any({"--admin", "--no-verify", "--force", "-f"} & set(c) for c in c2))
+        bad = ("", "https://example.com/status", f"{U}/20abc/job/1")
+        for replies, msg, reruns in [
+            ([(0, cj((HC, S, "S", "1")), "")], MG, 0),
+            ([(1, cj((MG, F, "FAILURE", "555")), "")] * 2, "555", 1),
+            ([(8, cj((MG, P, "IN_PROGRESS", "777")), "")] * 2, "attempt limit", 0),
+            *[([(1, cj((MG, F, "F", "", u)), "")], "numeric", 0) for u in bad],
+        ]:
+            c, r = MR([], checks_seq=replies)
+            with self.assertRaisesRegex(ERR, msg):
+                wait(12, r, self.cwd, sleep=self.sleeps.append, attempt_limit=2)
+            self.assertEqual(len([x for x in c if x[:3] == ["gh", "run", "rerun"]]), reruns)
 
-    def test_error_cases_raise_merge_error(self) -> None:
-        _, missing = make_runner([(0, json.dumps([row("harness-checks", "pass", "S", "1")]), "")])
-        with self.assertRaisesRegex(self.MergeError, "merge-gates"):
-            self.wait(12, missing, self.cwd, sleep=self.sleeps.append, attempt_limit=2)
-        for bad in ("", "https://example.com/status", f"{RUN_URL}/20abc/job/1"):
-            c, r = make_runner([(1, json.dumps([row("merge-gates", "fail", "F", link=bad)]), "")])
-            with self.assertRaisesRegex(self.MergeError, "numeric"):
-                self.wait(12, r, self.cwd, sleep=self.sleeps.append, attempt_limit=2)
-            self.assertEqual(len(c), 1)
-        failed = json.dumps([row("merge-gates", "fail", "FAILURE", "555")])
-        fc, fr = make_runner([(1, failed, ""), (1, failed, "")])
-        with self.assertRaisesRegex(self.MergeError, "555"):
-            self.wait(12, fr, self.cwd, sleep=self.sleeps.append, attempt_limit=5)
-        self.assertEqual(len([c for c in fc if c[:3] == ["gh", "run", "rerun"]]), 1)
-        pending = json.dumps([row("merge-gates", "pending", "IN_PROGRESS", "777")])
-        _, pr = make_runner([(8, pending, ""), (8, pending, "")])
-        with self.assertRaisesRegex(self.MergeError, "attempt limit"):
-            self.wait(12, pr, self.cwd, sleep=self.sleeps.append, attempt_limit=2)
+    def test_update_develop_verifies_branch_before_fast_forward(self):
+        update = MOD["update_local_develop"]
+        calls, runner = MR([(self.cwd, "develop")])
+        update(runner, self.cwd)
+        self.assertIn(["git", "merge", "--ff-only", "origin/develop"], calls)
+        for branch, kw, msg in (
+            ("develop", {"fetch_code": 1}, "git fetch"),
+            ("develop", {"ff_code": 1}, "ff-only"),
+            ("main", {}, "develop"),
+            ("", {}, "detached HEAD"),
+        ):
+            bc, br = MR([(self.cwd, branch)], **kw)
+            with self.assertRaisesRegex(ERR, msg):
+                update(br, self.cwd)
+            if branch != "develop":
+                self.assertNotIn(["git", "merge", "--ff-only", "origin/develop"], bc)
 
-    def test_update_develop_and_merge_pr_integration(self) -> None:
-        calls, runner = make_runner([])
-        self.update_develop(runner, self.cwd)
-        self.assertEqual(calls[0], ["git", "fetch", "origin", "--prune"])
-        self.assertEqual(calls[1], ["git", "merge", "--ff-only", "origin/develop"])
-        for kw, msg in (({"fetch_code": 1}, "git fetch"), ({"ff_code": 1}, "ff-only")):
-            _, bad = make_runner([], **kw)
-            with self.assertRaisesRegex(self.MergeError, msg):
-                self.update_develop(bad, self.cwd)
-        seq = [[row("merge-gates", "fail", "F", "99")], [row("merge-gates", "pass", "S", "99")]]
-        opts = {"gate_codes": [1, 0], "gate_first_stdout": "FAIL 5. checks: merge-gates\n"} | {
-            "checks_seq": seq
-        }
-        for args, ok in ((opts, True), ({"ff_code": 1, "ff_stderr": "diverged"}, False)):
-            mc, mr = TEST_MERGE_PR["make_runner"]([(self.cwd, "develop")], **args)
-            out = io.StringIO()
-            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
-                c = runpy.run_path(str(HARNESS_DIR / "merge-pr.py"))["main"](
-                    ["12"], runner=mr, cwd=self.cwd, sleep=lambda _: None
-                )
-            self.assertEqual(c == 0, ok, out.getvalue())
-            self.assertIn("already merged" if not ok else "PASS", out.getvalue())
-            if ok:
-                self.assertIn(["gh", "run", "rerun", "99", "--repo", REPO, "--failed"], mc)
+    def test_initial_gates_and_merge_pr_integration(self):
+        g5 = "FAIL 5. checks: not green: [{'name': 'code-evidence'}, {'name': 'merge-gates'}]\n"
+        for name, b in ((CE, F), (CE, P), (HC, F)):
+            rows = [row(HC, S, "S", "1"), row(name, b, "F", "2"), row(MG, F, "F", "9")]
+            _, r = MR([], gate_code=1, gate_first_stdout=g5, checks_seq=[(1, json.dumps(rows), "")])
+            with self.assertRaisesRegex(ERR, name):
+                MOD["run_initial_gates"](r, ["py", "check-merge-gates.py", "12"], self.cwd)
+            c, _, mc = self.merge_out(gate_codes=[1], gate_first_stdout=g5, checks_seq=[rows])
+            self.assertTrue(c != 0 and not [x for x in mc if x[:3] == ["gh", "run", "rerun"]])
+        seq = [[row(MG, F, "F", "99")], [row(MG, S, "S", "99")]]
+        opts = {"gate_codes": [1, 0], "gate_first_stdout": "FAIL 5. checks: merge-gates\n"}
+        for args, ok in ((opts | {"checks_seq": seq}, True), ({"ff_code": 1}, False)):
+            c, out, mc = self.merge_out(**args)
+            self.assertEqual(c == 0, ok, out)
+            self.assertIn("already merged" if not ok else "PASS", out)
+            self.assertEqual(ok, ["gh", "run", "rerun", "99", "--repo", REPO, "--failed"] in mc)
 
 
 if __name__ == "__main__":
