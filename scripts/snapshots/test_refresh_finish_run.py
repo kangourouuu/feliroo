@@ -1,3 +1,4 @@
+import contextlib
 import os
 import runpy
 import subprocess  # nosec B404
@@ -7,53 +8,37 @@ import unittest
 from pathlib import Path
 
 S = Path(__file__).resolve().parent
-SPEC = S.parent / "harness" / "spec-check.py"
-MOD = runpy.run_path(str(S / "refresh-finish-run.py"))
+SPEC, MOD = S.parent / "harness" / "spec-check.py", runpy.run_path(str(S / "refresh-finish-run.py"))
 FINISH, ERR = MOD["finish_snapshot_run"], MOD["FinishRunError"]
 PARSE_PR, UNCLOSED = MOD["parse_pr_number"], MOD["_unclosed_dispatch"]
 PICK_TIER, WRITE_REPORT = MOD["_pick_tier"], MOD["_write_report"]
-DEF_RUNNER = MOD["default_runner"]
-TA, TB, REF = "A" * 40, "b" * 40, "refs/heads/chore/snapshots-version-day"
+DIFF_STATS, DEF_RUNNER = MOD["_diff_stats"], MOD["default_runner"]
+TA, TB, U, REF = "A" * 40, "b" * 40, "https://e/7", "refs/heads/chore/snapshots-version-day"
 ENV = {"PATH": os.environ.get("PATH", "/usr/bin")}
 GH_ENV = ENV | {"GH_TOKEN": "tok-val"}  # nosec B105
 GC = ["git", "-c", "gc.auto=0", "-c", "maintenance.auto=false"]
 
 
-def git(cwd: Path, *args: str) -> str:
-    res = subprocess.run(  # nosec B603
-        [*GC, *args], cwd=cwd, capture_output=True, text=True, timeout=15, check=True
-    )
-    return res.stdout.strip()
-
-
 class FinishRunUnitTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.co, self.wt = self.root / "co", self.root / "wt"
-        self.co.mkdir()
-        self.wt.mkdir()
+        [d.mkdir() for d in (self.co, self.wt)]
 
     def call(self, co: Path, url: str, runner, proof: str = "1") -> str:
         return FINISH(co, self.wt, url, proof, gh_env=GH_ENV, clean_env=ENV, runner=runner)
 
     def make_runner(self, **ov: int | str):
         calls, cp = [], subprocess.CompletedProcess
-        tbl = [
-            ("rev-parse", "rev", f"{TA}\n"),
-            ("y stop", "stop", ""),
-            ("--numstat", "num", "5\t2\tdata/snapshots/ca-dmv.md\n-\t-\ta.bin\n\n"),
-            ("pick-review-tier", "tier", '{"tier":"Normal"}'),
-            ("y dispatch", "dispatch", ""),
-            ("spec-check", "spec", ""),
-            ("y finish", "finish", ""),
-            ("snapshot-issues", "issues", ""),
-        ]
+        tbl = [("rev-parse", "rev", f"{TA}\n"), ("y stop", "stop", ""), ("spec-check", "spec", "")]
+        tbl += [("--numstat", "num", "5\t2\tdata/snapshots/ca-dmv.md\n-\t-\ta.bin\n\n")]
+        tbl += [("pick-review-tier", "tier", '{"tier":"Normal"}'), ("y dispatch", "dispatch", "")]
+        tbl += [("y finish", "finish", ""), ("snapshot-issues", "issues", "")]
 
         def runner(cmd, cwd, env, inp=None):
             calls.append((list(cmd), Path(cwd), dict(env), inp))
-            joined = " ".join(cmd)
             for pat, k, d in tbl:
-                if pat in joined:
+                if pat in " ".join(cmd):
                     rc = ov.get(f"{k}_rc", 0)
                     err = ov.get(f"{k}_err", "err") if rc else ""
                     return cp(cmd, rc, ov.get(f"{k}_out", d), err)
@@ -64,10 +49,9 @@ class FinishRunUnitTests(unittest.TestCase):
     def test_parse_pr_number_and_default_runner(self) -> None:
         self.assertEqual((PARSE_PR("https://e/pr/7"), PARSE_PR(" https://e/pr/45/ ")), (7, 45))
         for bad in ("", "bad", "https://e/0", "https://e/pr/-1", "https://e/pr/7/files"):
-            with self.assertRaisesRegex(ERR, r"^cannot parse pull request number"):
-                PARSE_PR(bad)
-        cmd = [sys.executable, "-c", "import sys;print(sys.stdin.read())"]
-        res = DEF_RUNNER(cmd, self.root, ENV, "ok")
+            self.assertRaisesRegex(ERR, r"^cannot parse pull request number", PARSE_PR, bad)
+        c = [sys.executable, "-c", "import sys;print(sys.stdin.read())"]
+        res = DEF_RUNNER(c, self.root, ENV, "ok")
         self.assertEqual((res.returncode, res.stdout.strip()), (0, "ok"))
 
     def test_unclosed_dispatch_cases(self) -> None:
@@ -78,15 +62,12 @@ class FinishRunUnitTests(unittest.TestCase):
             df.write_text(raw, "utf-8")
             self.assertIsNone(UNCLOSED(df, rl))
         df.write_text("{bad", "utf-8")
-        with self.assertRaisesRegex(ERR, r"^invalid dispatch file "):
-            UNCLOSED(df, rl)
+        self.assertRaisesRegex(ERR, r"^invalid dispatch file ", UNCLOSED, df, rl)
         df.write_text('{"dispatch":"prev-nolog"}', "utf-8")
         self.assertEqual(UNCLOSED(df, rl), "prev-nolog")
         rl.write_text("{bad\n", "utf-8")
-        with self.assertRaisesRegex(ERR, r"^invalid run log "):
-            UNCLOSED(df, rl)
-        lines = ["", "[]", '{"event":"finish","dispatch":"other"}', '{"dispatch":"prev-nolog"}']
-        rl.write_text("\n".join(lines) + "\n", "utf-8")
+        self.assertRaisesRegex(ERR, r"^invalid run log ", UNCLOSED, df, rl)
+        rl.write_text('\n[]\n{"event":"finish","dispatch":"o"}\n{"dispatch":"prev-nolog"}\n')
         self.assertEqual(UNCLOSED(df, rl), "prev-nolog")
         for ev in ("finish", "stop"):
             rl.write_text(f'{{"event":"{ev}","dispatch":"prev-nolog"}}\n', "utf-8")
@@ -107,92 +88,111 @@ class FinishRunUnitTests(unittest.TestCase):
         rp2 = WRITE_REPORT(self.co, "d-2", ["data/snapshots/a.md"], "https://e/pr/2", TB, "ok")
         self.assertGreater(rp2.stat().st_mtime_ns, df.stat().st_mtime_ns)
         cmd = [sys.executable, str(SPEC), str(rp2), "--kind", "report"]
-        sc = subprocess.run(cmd, capture_output=True, text=True, check=False)  # nosec B603
-        self.assertEqual(sc.returncode, 0, sc.stdout + sc.stderr)
+        self.assertEqual(subprocess.run(cmd, check=False).returncode, 0)  # nosec B603
 
     def test_finish_snapshot_run_happy_and_prior_dispatch(self) -> None:
         runner, calls = self.make_runner()
         did = self.call(self.co, "https://e/pr/7/", runner, "1 ok")
         self.assertEqual(did, f"snapshot-pr-7-{TA[:12].lower()}")
-        cmds = [" ".join(c[0]) for c in calls]
-        self.assertEqual(len(calls), 7)
-        self.assertEqual(calls[0][0], ["git", "-C", str(self.wt), "rev-parse", "--verify", REF])
-        self.assertIn("--lines 7 --files data/snapshots/ca-dmv.md a.bin", cmds[2])
-        self.assertIn(f"--pr 7 --worktree {self.co} --branch chore/snapshots-version-day", cmds[3])
-        self.assertIn(f"--dispatch {did} --agent refresh-official-snapshots", cmds[3])
-        self.assertIn(f"--outcome succeeded --verdict NOT REVIEWED --reviewed-commit {TA}", cmds[5])
-        sf, st = str(self.wt / "data/sources.yaml"), str(self.wt / "data/snapshots/status.json")
-        self.assertEqual(calls[6][0][2:], [st, "--sources-file", sf])
-        self.assertTrue(all("GH_TOKEN" not in c[2] for c in calls[:6]))
-        self.assertEqual(calls[6][2].get("GH_TOKEN"), "tok-val")
-        ar = self.co / ".agent-runs"
-        (ar / "dispatch.json").write_text('{"dispatch":"prev-1"}', "utf-8")
-        (ar / "run-log.jsonl").write_text('{"event":"dispatch","dispatch":"prev-1"}\n', "utf-8")
+        g, py, br = ["git", "-C", str(self.wt)], sys.executable, "chore/snapshots-version-day"
+        c, w, ar = self.co, self.wt, self.co / ".agent-runs"
+        df, rl, rp = ar / "dispatch.json", ar / "run-log.jsonl", ar / "report.md"
+        pt, rec = str(SPEC.with_name("pick-review-tier.py")), str(SPEC.with_name("record-run.py"))
+        sf, st = w / "data/sources.yaml", w / "data/snapshots/status.json"
+        c0 = [*g, "rev-parse", "--verify", REF]
+        c1 = [*g, "diff", "--no-renames", "--numstat", f"origin/develop...{REF}"]
+        c2 = [py, pt, "--stage", "pr", "--author", "antigravity", "--lines", "7", "--files"]
+        c2 += ["data/snapshots/ca-dmv.md", "a.bin", "--business-rule", "no"]
+        c3 = [py, rec, *f"dispatch --run-log {rl} --pr 7 --worktree {c}".split()]
+        c3 += ["--branch", br, "--dispatch", did, "--agent", "refresh-official-snapshots"]
+        c3 += ["--model", "none", "--tier", "Normal"]
+        c4 = [py, str(SPEC), str(rp), "--kind", "report"]
+        c5 = [py, rec, *f"finish --run-log {rl} --pr 7 --dispatch {did}".split()]
+        c5 += ["--outcome", "succeeded", "--verdict", "NOT REVIEWED", "--reviewed-commit", TA]
+        c6 = [py, str(S / "snapshot-issues.py"), str(st), "--sources-file", str(sf)]
+        exp = [(c0, w, ENV), (c1, w, ENV), (c2, w, ENV), (c3, c, ENV), (c4, c, ENV), (c5, c, ENV)]
+        self.assertEqual([(x[0], x[1], x[2]) for x in calls], [*exp, (c6, w, GH_ENV)])
+        df.write_text('{"dispatch":"prev-1"}', "utf-8")
+        rl.write_text('{"event":"dispatch","dispatch":"prev-1"}\n', "utf-8")
         r_stop, c_stop = self.make_runner()
-        self.call(self.co, "https://e/8", r_stop, "ok")
-        self.assertIn("--dispatch prev-1 --reason interrupted earlier run", " ".join(c_stop[1][0]))
+        self.call(c, "https://e/8", r_stop, "ok")
+        s_e = [py, rec, *f"stop --run-log {rl} --dispatch prev-1 --reason".split()]
+        s_e += ["interrupted earlier run"]
+        self.assertEqual((c_stop[1][0], c_stop[1][1], c_stop[1][2]), (s_e, c, ENV))
+        df.write_text('{"dispatch":"prev-done"}', "utf-8")
         for ev in ("finish", "stop"):
-            (ar / "dispatch.json").write_text('{"dispatch":"prev-done"}', "utf-8")
-            (ar / "run-log.jsonl").write_text(f'{{"event":"{ev}","dispatch":"prev-done"}}\n')
+            rl.write_text(f'{{"event":"{ev}","dispatch":"prev-done"}}\n')
             r_no, c_no = self.make_runner()
-            self.call(self.co, "https://e/8", r_no, "ok")
+            self.call(c, "https://e/8", r_no, "ok")
             self.assertFalse(any(" stop " in " ".join(x[0]) for x in c_no))
 
     def test_finish_uses_snapshot_branch_when_head_detached(self) -> None:
-        (self.wt / "data/snapshots").mkdir(parents=True)
-        (self.wt / "data/snapshots/ca-dmv.md").write_text("v1\n", "utf-8")
-        c1 = ["init -b develop", "config user.name T", "config user.email t@e", "add ."]
-        c2 = ["commit -m base", "update-ref refs/remotes/origin/develop HEAD"]
-        [git(self.wt, *c.split()) for c in c1 + c2]
-        head_a = git(self.wt, "rev-parse", "HEAD")
-        git(self.wt, "checkout", "-b", "chore/snapshots-version-day")
-        (self.wt / "data/snapshots/ca-dmv.md").write_text("v1\nv2\n", "utf-8")
-        [git(self.wt, *c.split()) for c in ("add .", "commit -m snap")]
-        branch_b = git(self.wt, "rev-parse", "HEAD")
-        git(self.wt, "checkout", "--detach", head_a)
-        stub, calls = self.make_runner()
+        def git(cwd: Path, *args: str) -> str:
+            res = subprocess.run(  # nosec B603
+                [*GC, *args], cwd=cwd, capture_output=True, text=True, timeout=15, check=True
+            )
+            return res.stdout.strip()
 
-        def runner(cmd, cwd, env, inp=None):
-            if cmd[0] == "git":
-                calls.append((list(cmd), Path(cwd), dict(env), inp))
-                return subprocess.CompletedProcess(cmd, 0, git(cwd, *cmd[3:]), "")
-            return stub(cmd, cwd, env, inp)
+        (w := self.wt).joinpath("data/snapshots").mkdir(parents=True)
+        (f := w / "data/snapshots/ca-dmv.md").write_text("v1\n", "utf-8")
+        (sf := w / "data/sources.yaml").write_text("sources: []\n", "utf-8")
+        (st := w / "data/snapshots/status.json").write_text("{}\n", "utf-8")
+        s1 = "init -b develop|config user.name T|config user.email t@e|add .|commit -m base"
+        s2 = "update-ref refs/remotes/origin/develop HEAD|checkout -b chore/snapshots-version-day"
+        [git(w, *x.split()) for x in f"{s1}|{s2}".split("|")]
+        f.write_text("v1\nv2\n", "utf-8")
+        s3 = "add .|commit -m snap|checkout --detach origin/develop"
+        [git(w, *x.split()) for x in s3.split("|")]
+        head_a, branch_b = git(w, "rev-parse", "HEAD"), git(w, "rev-parse", REF)
+        calls: list[tuple[list[str], Path]] = []
 
-        did = self.call(self.co, "https://e/pr/9", runner, "1 ok")
-        self.assertEqual(did, f"snapshot-pr-9-{branch_b[:12]}")
-        rpt = (self.co / ".agent-runs" / "report.md").read_text("utf-8")
-        self.assertTrue(branch_b in rpt and head_a not in rpt)
-        fin = next(" ".join(c[0]) for c in calls if " finish " in " ".join(c[0]))
-        self.assertIn(f"--reviewed-commit {branch_b}", fin)
+        def wrap(cmd, cwd, env, inp=None):
+            calls.append((list(cmd), Path(cwd)))
+            if "snapshot-issues" in cmd[1]:
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+            return DEF_RUNNER(cmd, cwd, env, inp)
 
-    def test_rejection_cases_isolated_with_exact_errors_and_no_downstream_calls(self) -> None:
-        u = "https://e/7"
+        kw = {"gh_env": GH_ENV, "clean_env": ENV, "runner": wrap}
+        with contextlib.chdir(self.root):
+            res_ds = DIFF_STATS(Path("wt"), "origin/develop", DEF_RUNNER, ENV)
+            self.assertEqual(res_ds, (1, ["data/snapshots/ca-dmv.md"]))
+            did = FINISH(Path("co"), Path("wt"), "https://e/pr/9", "1 ok", **kw)
+        c, rp, rev = self.co, self.co / ".agent-runs/report.md", f"origin/develop...{REF}"
+        self.assertEqual((did, calls[6][0][4]), (f"snapshot-pr-9-{branch_b[:12]}", str(sf)))
+        self.assertTrue(all(cwd in (c, w) for _, cwd in calls) and str(c) in calls[3][0])
+        self.assertEqual([calls[i][0][2] for i in (0, 4, 6)], [str(w), str(rp), str(st)])
+        d_cmd = ["git", "-C", str(w), "diff", "--no-renames", "--numstat", rev]
+        self.assertEqual(calls[1][0], d_cmd)
+        t_cmd, rpt = " ".join(calls[2][0]), rp.read_text("utf-8")
+        self.assertIn("--lines 1 --files data/snapshots/ca-dmv.md --business-rule no", t_cmd)
+        self.assertTrue(branch_b in rpt and head_a not in rpt and "status.json" not in t_cmd)
+        self.assertTrue("- data/snapshots/ca-dmv.md" in rpt and "status.json" not in rpt)
+        self.assertIn(f"--reviewed-commit {branch_b}", " ".join(calls[5][0]))
+
+    def test_rejection_cases_isolated(self) -> None:
         cases: list[tuple[str, dict[str, int | str], str, str | None, str | None, str, int]] = [
             ("bad-url", {}, "bad", None, None, r"^cannot parse pull request number", 0),
-            ("rev-fail", {"rev_rc": 1}, u, None, None, r"^git rev-parse .* failed", 1),
-            ("rev-bad", {"rev_out": "b"}, u, None, None, r"^invalid head commit", 1),
-            ("bad-disp", {}, u, "{bad", None, r"^invalid dispatch file ", 1),
-            ("bad-log", {}, u, '{"dispatch":"p1"}', "{bad", r"^invalid run log ", 1),
-            ("stop-fail", {"stop_rc": 1}, u, '{"dispatch":"p1"}', "", r"^record-run stop", 2),
-            ("num-fail", {"num_rc": 1}, u, None, None, r"^git diff numstat failed", 2),
-            ("tier-fail", {"tier_rc": 1}, u, None, None, r"^pick-review-tier failed", 3),
-            ("tier-bad", {"tier_out": "b"}, u, None, None, r"^invalid pick-review-tier", 3),
-            ("tier-empty", {"tier_out": "{}"}, u, None, None, r"^invalid pick-review", 3),
-            ("disp-fail", {"dispatch_rc": 1}, u, None, None, r"^record-run dispatch", 4),
-            ("spec-fail", {"spec_rc": 1}, u, None, None, r"^spec-check failed", 5),
-            ("fin-fail", {"finish_rc": 1}, u, None, None, r"^record-run finish failed", 6),
-            ("iss-fail", {"issues_rc": 1}, u, None, None, r"^snapshot-issues failed", 7),
+            ("rev-fail", {"rev_rc": 1}, U, None, None, r"^git rev-parse .* failed", 1),
+            ("rev-bad", {"rev_out": "b"}, U, None, None, r"^invalid head commit", 1),
+            ("bad-disp", {}, U, "{bad", None, r"^invalid dispatch file ", 1),
+            ("bad-log", {}, U, '{"dispatch":"p1"}', "{bad", r"^invalid run log ", 1),
+            ("stop-fail", {"stop_rc": 1}, U, '{"dispatch":"p1"}', "", r"^record-run stop", 2),
+            ("num-fail", {"num_rc": 1}, U, None, None, r"^git diff numstat failed", 2),
+            ("tier-fail", {"tier_rc": 1}, U, None, None, r"^pick-review-tier failed", 3),
+            ("tier-bad", {"tier_out": "b"}, U, None, None, r"^invalid pick-review-tier", 3),
+            ("tier-empty", {"tier_out": "{}"}, U, None, None, r"^invalid pick-review", 3),
+            ("disp-fail", {"dispatch_rc": 1}, U, None, None, r"^record-run dispatch", 4),
+            ("spec-fail", {"spec_rc": 1}, U, None, None, r"^spec-check failed", 5),
+            ("fin-fail", {"finish_rc": 1}, U, None, None, r"^record-run finish failed", 6),
+            ("iss-fail", {"issues_rc": 1}, U, None, None, r"^snapshot-issues failed", 7),
         ]
         for name, kw, url, djson, rlog, pat, max_calls in cases:
-            with self.subTest(name=name):
-                (ar := self.root / f"c-{name}" / ".agent-runs").mkdir(parents=True)
-                (ar / "dispatch.json").write_text(djson, "utf-8") if djson is not None else None
-                (ar / "run-log.jsonl").write_text(rlog, "utf-8") if rlog is not None else None
-                runner, calls = self.make_runner(**kw)
-                with self.assertRaisesRegex(ERR, pat):
-                    self.call(ar.parent, url, runner)
-                self.assertEqual(len(calls), max_calls)
-                self.assertEqual(ar.joinpath("report.md").exists(), max_calls >= 5)
+            (ar := self.root / f"c-{name}" / ".agent-runs").mkdir(parents=True)
+            (ar / "dispatch.json").write_text(djson, "utf-8") if djson is not None else None
+            (ar / "run-log.jsonl").write_text(rlog, "utf-8") if rlog is not None else None
+            runner, calls = self.make_runner(**kw)
+            self.assertRaisesRegex(ERR, pat, self.call, ar.parent, url, runner)
+            self.assertEqual((len(calls), (ar / "report.md").exists()), (max_calls, max_calls >= 5))
 
 
 if __name__ == "__main__":
