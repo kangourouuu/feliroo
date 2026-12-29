@@ -80,12 +80,17 @@ class PrProvenanceTests(unittest.TestCase):
             out = rep.get(cmd[2], "[]" if "reviews" in cmd[2] else "")
             return subprocess.CompletedProcess(cmd, 0, out, "")
 
-        with (
-            mock.patch.object(subprocess, "run", side_effect=run_cmd),
-            contextlib.redirect_stdout(io.StringIO()) as out,
+        for state, code, msg in (
+            ("OPEN", 1, "FAIL 9. provenance: cited PR #5 is not merged (state: OPEN)"),
+            ("MERGED", 0, "PASS 9. provenance: verified #5"),
         ):
-            code = self.gates["main"](["10"], run_log=FIX / "run-log.jsonl")
-        self.assertEqual((code, "FAIL 9. provenance:" in out.getvalue()), (1, True))
+            rep["5"] = json.dumps({"number": 5, "state": state})
+            with (
+                mock.patch.object(subprocess, "run", side_effect=run_cmd),
+                contextlib.redirect_stdout(io.StringIO()) as out,
+            ):
+                got = self.gates["main"](["10"], run_log=FIX / "run-log.jsonl")
+            self.assertEqual((got, msg in out.getvalue()), (code, True), out.getvalue())
 
 
 if __name__ == "__main__":

@@ -22,6 +22,8 @@ class ReviewCommentFormatTests(unittest.TestCase):
         cases = [
             (p(OPUS, f"\nReviewed commit: {HEAD}\n\nNo findings."), ""),
             (p(f"{NEON}\n{FB}", f"\nReviewed commit {HEAD}"), ""),
+            (p(OPUS, f"\nReviewed commit: {HEAD}\n\n{FB}"), ""),
+            (p(OPUS, f"\n```\n{FB}\n```\nReviewed commit: {HEAD}"), ""),
             ("", "no verdict"),
             (f"\n{p(OPUS)}", "line 1"),
             (f"PASS \n{OPUS}\n\nReviewed commit: {HEAD}", "line 1"),
@@ -30,11 +32,14 @@ class ReviewCommentFormatTests(unittest.TestCase):
             (p("Reviewer: Claude Opus 5.6"), "Reviewer"),
             (p(NEON), "Fallback"),
             (p(f"{NEON}\nFallback: quota"), "Fallback"),
-            (p(f"{OPUS}\n{FB}"), "Fallback"),
             (p(OPUS, f"\nReviewed commit: {OLD}\nNow {HEAD}"), HEAD),
             (f"{cn}{f}1. `scripts/a.py:33-39`.", "CHANGES NEEDED"),
             (cn, "## Findings"),
         ]
+        bad_fb = (FB, f"\n{FB}", f"<!-- -->{FB}", f"<!-- note\n-->\n{FB}")
+        cases += [(p(f"{OPUS}\n{t}"), "Fallback") for t in bad_fb]
+        cn_fb = f"CHANGES NEEDED\n{OPUS}\n\n{FB}\nReviewed commit: {OLD}{f}1. `a.py:1`."
+        cases.append((cn_fb, "Fallback"))
         rc = f"Reviewed commit: {HEAD}"
         bad_c = ("No commit.", "Reviewed commit: ab12ab1", f"```\n{rc}\n```")
         bad_c += (f"<!-- {rc} -->", f"  {rc}")
