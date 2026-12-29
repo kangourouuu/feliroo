@@ -42,6 +42,8 @@ GUARDED_HARNESS = [
     "run-log-path.py",
     "cleanup-pr-branches.py",
     "cleanup-inputs.py",
+    "cleanup-preserve.py",
+    "rule-spec.py",
     "protected-paths.py",
     "finding-parser.py",
     "install-git-hooks.py",
