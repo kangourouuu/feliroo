@@ -33,7 +33,8 @@ class EvidenceTests(unittest.TestCase):
 
     def test_accepts_head_commit_forms_and_proof_variants(self):
         lbls = [f"{p} `{HEAD}`" for p in ("Head commit:", "- Head commit:", "- **Head commit:**")]
-        prfs = ("```sh\npython3 -m unittest\n```\n52314287394", "    pytest\n52314287394")
+        p1, p2 = "```sh\npython3\n```\n52314287394", "    pytest\n52314287394"
+        prfs = (p1, p2, "unittest discover\n52314287394")
         for b in [body_of(a, f"{p} 52314287400") for a in lbls for p in prfs]:
             self.assertTrue(self.mod.check_evidence({"headRefOid": HEAD, "body": b}, CHECKS)[0])
 
@@ -54,13 +55,10 @@ class EvidenceTests(unittest.TestCase):
         bad += [(body + s, "52314287400") for s in ("\n<!-- 52314287400 -->", "\n9523142874001")]
         bad_in = [({"headRefOid": HEAD, "body": b}, CHECKS, exp) for b, exp in bad]
         bad_in += [({"headRefOid": HEAD, "body": b0}, c, "list of") for c in ("bad", ["bad"])]
-        bad_in += [
-            ("x", CHECKS, "JSON"),
-            ({"body": None}, CHECKS, "PR body"),
-            ({"body": b0}, CHECKS, "PR headRefOid"),
-            ({"body": b0, "headRefOid": 123}, CHECKS, "PR headRefOid"),
-            ({"headRefOid": "s", "body": b0}, CHECKS, "40-character"),
-        ]
+        pr1 = [("x", "JSON"), ({"body": None}, "PR body"), ({"body": b0}, "PR headRefOid")]
+        pr2 = [({"body": b0, "headRefOid": 123}, "PR headRefOid")]
+        bad_in += [(p, CHECKS, e) for p, e in pr1 + pr2]
+        bad_in.append(({"headRefOid": "s", "body": b0}, CHECKS, "40-character"))
         for pr, row, exp in bad_in:
             ok, d = self.mod.check_evidence(pr, row)
             self.assertEqual((ok, exp in d), (False, True), d)
@@ -103,13 +101,14 @@ class EvidenceTests(unittest.TestCase):
     def test_cli_check_update_read_gh_and_errors(self):
         ok_p = (0, json.dumps({"headRefOid": HEAD, "body": body_of()}), "")
         st_p = (0, ok_p[1].replace(f"`{HEAD}`", f"`{OLD}`"), "")
-        ok_chk, calls = (0, json.dumps(CHECKS), ""), []
-        pr_r, chk_r = ok_p, ok_chk
+        ok_chk, calls, pr_r, chk_r = (0, json.dumps(CHECKS), ""), [], ok_p, ok_p
 
         def fake_run(cmd: list[str], **kw: object) -> subprocess.CompletedProcess:
             calls.append((cmd, kw.get("input")))
-            r = pr_r if cmd[2] == "view" else chk_r if cmd[2] == "checks" else (0, "", "")
-            return subprocess.CompletedProcess(cmd, *r)
+            res: dict[tuple[str, ...], tuple[int, str, str]] = {("gh", "pr", "view", "10"): pr_r}
+            res[("gh", "pr", "checks", "10")], res[("gh", "pr", "edit", "10")] = chk_r, (0, "", "")
+            self.assertIn(tuple(cmd[:4]), res)
+            return subprocess.CompletedProcess(cmd, *res[tuple(cmd[:4])])
 
         def run_cli(argv: list[str]) -> tuple[int, str, str]:
             out, err = io.StringIO(), io.StringIO()
@@ -133,8 +132,8 @@ class EvidenceTests(unittest.TestCase):
             for pr_r, chk_r, argv, want_c, want_o, want_e in cases:
                 code, out, err = run_cli(argv)
                 self.assertEqual((code, want_o in out, want_e in err), (want_c, True, True), err)
-            edits = [(c, inp) for c, inp in calls if c[:3] == ["gh", "pr", "edit"]]
-            self.assertEqual((len(edits), HEAD in edits[0][1]), (1, True))
+            edits = [inp for c, inp in calls if tuple(c[:4]) == ("gh", "pr", "edit", "10")]
+            self.assertEqual((len(edits), HEAD in edits[0]), (1, True))
         with mock.patch.object(subprocess, "run", side_effect=OSError("gh missing")):
             code, _, err = run_cli(["check", "10"])
             self.assertEqual((code, "gh missing" in err), (1, True))
