@@ -34,11 +34,14 @@ def check_verdict(verdict: str, head: str) -> tuple[bool, str]:
     header_end = 3 if lines[1] == NEON else 2
     if lines[1] == NEON and (len(lines) < 3 or lines[2] != FALLBACK):
         return False, f"line 3 must be '{FALLBACK}' for gemini-4-neon"
-    if lines[1] == OPUS and len(lines) >= 3 and lines[2].lstrip().lower().startswith("fallback:"):
-        return False, "Fallback line is not allowed on line 3 for claude-opus-5-6"
     rest = "\n".join(lines[header_end:])
     tagged = visible_lines(rest)
     tag = "Reviewed commit"
+    for ln, f in tagged:
+        if not f and ln.startswith(tag) and COMMIT_RE.search(ln):
+            break
+        if lines[1] == OPUS and not f and ln.lstrip().lower().startswith("fallback:"):
+            return False, "Fallback line is not allowed for claude-opus-5-6"
     commits = [x for x, f in tagged if not f and x.startswith(tag) and COMMIT_RE.search(x)]
     if not commits:
         return False, "missing a visible 'Reviewed commit' line with a 40-character commit hash"

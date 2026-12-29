@@ -24,22 +24,12 @@ class PrProvenanceTests(unittest.TestCase):
 
     def test_provenance_validation_and_cited_pr_states(self):
         st = {5: {"state": "MERGED"}, 6: {"state": "OPEN"}, 8: {"state": "MERGED"}}
-        cases = [
-            (f"{pair('none', 'None')}\n\nCloses #46.", ""),
-            (pair("#5"), ""),
-            (pair("#5, #8", "#5"), ""),
-            ("", "Corrects"),
-            (f"{C} none", "Reverts PR"),
-            (f"{C}\n{R} none", "Corrects"),
-            (f"{C} none\n{pair('#5')}", "duplicate"),
-            (pair("PR 5"), "none or #"),
-            (pair("#10"), "#10"),
-            (f"{C} none\n  stray words\n{R} none", "stray"),
-            (f"{C} #5\n\n  - #14\n{R} none", "stray"),
-            (pair("#999"), "not found"),
-            (pair("#6"), "OPEN"),
-            (pair("none", "#6"), "OPEN"),
-        ]
+        cases = [(b, "") for b in (f"{pair('none', 'None')}\n\nCloses #46.", pair("#5"))]
+        cases += [(pair("#5, #8", "#5"), ""), ("", "Corrects"), (f"{C} none", "Reverts PR")]
+        cases += [(f"{C}\n{R} none", "Corrects"), (f"{C} none\n{pair('#5')}", "duplicate")]
+        cases += [(pair("PR 5"), "none or #"), (pair("#10"), "#10"), (pair("#999"), "not found")]
+        cases += [(f"{C} none\n  stray words\n{R} none", "stray"), (pair("#6"), "OPEN")]
+        cases += [(f"{C} #5\n\n  - #14\n{R} none", "stray"), (pair("none", "#6"), "OPEN")]
         cases += [(pair(x), "unique positive") for x in ("#5, #5", "#0")]
         for body, err in cases:
             with self.subTest(err=err):
@@ -60,10 +50,7 @@ class PrProvenanceTests(unittest.TestCase):
         res = fn({"number": 10, "body": pair("#5", "#99")}, fake_gh)
         self.assertEqual((res, len(calls)), ({5: {"number": 5, "state": "MERGED"}, 99: None}, 2))
         with self.assertRaises(ValueError):
-            fn(
-                {"number": 10, "body": pair("#5")},
-                lambda *_: (_ for _ in ()).throw(ValueError("502")),
-            )
+            fn({"number": 10, "body": pair("#5")}, mock.Mock(side_effect=ValueError("502")))
 
     def test_gate_nine_in_evaluate_gates_and_cli_without_mutating_facts(self):
         pr = json.loads((FIX / "pr-view.json").read_text(encoding="utf-8"))
@@ -73,22 +60,23 @@ class PrProvenanceTests(unittest.TestCase):
         before = copy.deepcopy(facts)
         self.assertTrue(self.gates["evaluate_gates"](facts)["provenance"][0])
         self.assertEqual(facts, before)
-        chk = (FIX / "pr-checks.json").read_text(encoding="utf-8")
-        rep = {"view": json.dumps(pr), "checks": chk, "5": '{"state":"OPEN"}'}
+        rep = {
+            ("gh", "pr", "view", "10"): json.dumps(pr),
+            ("gh", "pr", "checks", "10"): (FIX / "pr-checks.json").read_text(encoding="utf-8"),
+        }
 
         def run_cmd(cmd: list[str], **_: object) -> subprocess.CompletedProcess:
-            out = rep.get(cmd[2], "[]" if "reviews" in cmd[2] else "")
+            dflt = "[]" if "reviews" in cmd[2] else ""
+            out = next((v for k, v in rep.items() if tuple(cmd[: len(k)]) == k), dflt)
             return subprocess.CompletedProcess(cmd, 0, out, "")
 
         for state, code, msg in (
             ("OPEN", 1, "FAIL 9. provenance: cited PR #5 is not merged (state: OPEN)"),
             ("MERGED", 0, "PASS 9. provenance: verified #5"),
         ):
-            rep["5"] = json.dumps({"number": 5, "state": state})
-            with (
-                mock.patch.object(subprocess, "run", side_effect=run_cmd),
-                contextlib.redirect_stdout(io.StringIO()) as out,
-            ):
+            rep[("gh", "pr", "view", "5")] = json.dumps({"number": 5, "state": state})
+            out, patch = io.StringIO(), mock.patch.object(subprocess, "run", side_effect=run_cmd)
+            with patch, contextlib.redirect_stdout(out):
                 got = self.gates["main"](["10"], run_log=FIX / "run-log.jsonl")
             self.assertEqual((got, msg in out.getvalue()), (code, True), out.getvalue())
 

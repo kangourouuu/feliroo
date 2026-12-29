@@ -19,23 +19,18 @@ class ReviewCommentFormatTests(unittest.TestCase):
 
         cn = f"CHANGES NEEDED\n{OPUS}\n\nReviewed commit: {OLD}"
         f = "\n\n## Findings\n\n"
-        cases = [
-            (p(OPUS, f"\nReviewed commit: {HEAD}\n\nNo findings."), ""),
-            (p(f"{NEON}\n{FB}", f"\nReviewed commit {HEAD}"), ""),
-            (p(OPUS, f"\nReviewed commit: {HEAD}\n\n{FB}"), ""),
-            (p(OPUS, f"\n```\n{FB}\n```\nReviewed commit: {HEAD}"), ""),
-            ("", "no verdict"),
-            (f"\n{p(OPUS)}", "line 1"),
-            (f"PASS \n{OPUS}\n\nReviewed commit: {HEAD}", "line 1"),
-            (f"PASS\n\nReviewed commit: {HEAD}", "Reviewer"),
-            (p("Reviewer: claude-sonnet-5-5"), "Reviewer"),
-            (p("Reviewer: Claude Opus 5.6"), "Reviewer"),
-            (p(NEON), "Fallback"),
-            (p(f"{NEON}\nFallback: quota"), "Fallback"),
-            (p(OPUS, f"\nReviewed commit: {OLD}\nNow {HEAD}"), HEAD),
-            (f"{cn}{f}1. `scripts/a.py:33-39`.", "CHANGES NEEDED"),
-            (cn, "## Findings"),
-        ]
+        cases = [(p(OPUS, f"\nReviewed commit: {HEAD}\n\nNo findings."), "")]
+        cases += [(p(f"{NEON}\n{FB}", f"\nReviewed commit {HEAD}"), ""), ("", "no verdict")]
+        cases += [(p(OPUS, f"\nReviewed commit: {HEAD}\n\n{FB}"), ""), (cn, "## Findings")]
+        cases += [(p(OPUS, f"\n```\n{FB}\n```\nReviewed commit: {HEAD}"), "")]
+        cases += [(f"\n{p(OPUS)}", "line 1")]
+        cases += [(f"PASS \n{OPUS}\n\nReviewed commit: {HEAD}", "line 1")]
+        cases += [(f"PASS\n\nReviewed commit: {HEAD}", "Reviewer"), (p(NEON), "Fallback")]
+        bad_rev = ("claude-sonnet-5-5", "Claude Opus 5.6")
+        cases += [(p(f"Reviewer: {r}"), "Reviewer") for r in bad_rev]
+        cases += [(p(f"{NEON}\nFallback: quota"), "Fallback")]
+        cases += [(p(OPUS, f"\nReviewed commit: {OLD}\nNow {HEAD}"), HEAD)]
+        cases += [(f"{cn}{f}1. `scripts/a.py:33-39`.", "CHANGES NEEDED")]
         bad_fb = (FB, f"\n{FB}", f"<!-- -->{FB}", f"<!-- note\n-->\n{FB}")
         cases += [(p(f"{OPUS}\n{t}"), "Fallback") for t in bad_fb]
         cn_fb = f"CHANGES NEEDED\n{OPUS}\n\n{FB}\nReviewed commit: {OLD}{f}1. `a.py:1`."
