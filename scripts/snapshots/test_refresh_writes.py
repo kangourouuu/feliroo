@@ -31,7 +31,7 @@ def fake_git(tip=TIP_A, ref="refs/heads/develop", code=0, stderr=""):
 
     def runner(cmd, cwd):
         calls.append((list(cmd), Path(cwd)))
-        out = f"{tip}\t{ref}\n" if tip and code == 0 else ""
+        out = f"{tip}\t{ref}\n" if tip else ""
         return subprocess.CompletedProcess(cmd, code, stdout=out, stderr=stderr)
 
     return runner, calls
@@ -108,9 +108,12 @@ class RefreshWritesTests(unittest.TestCase):
 
     def test_refuses_parent_path_names(self):
         before, bad_sources = self.snapshot_bytes(), self.root / "bad-sources.yaml"
+        sf = self.output / "status.json"
+        row = json.loads(sf.read_text(encoding="utf-8"))["missing-src"]
         for bad_id in ("../escape", "..", "sub/page", r"sub\page"):
             bad_sources.write_text(yaml.safe_dump({"sources": [{"id": bad_id}]}), encoding="utf-8")
-            self.assert_fails("id", sources=bad_sources)
+            sf.write_text(json.dumps({bad_id: row}), encoding="utf-8")
+            self.assert_fails("unsafe source id", sources=bad_sources)
         parent_sources = self.repo / "data" / ".." / "data" / "sources.yaml"
         self.assert_fails("parent path", snaps=self.snaps / ".." / "snapshots")
         self.assert_fails("parent path", sources=parent_sources)
@@ -142,8 +145,14 @@ class RefreshWritesTests(unittest.TestCase):
 
     def test_publish_refused_when_branch_tip_moved(self):
         before = self.snapshot_bytes()
-        for tip, code, stderr in ((TIP_B, 0, ""), ("", 0, ""), ("", 1, "remote failed")):
-            self.assert_fails("", runner=fake_git(tip=tip, code=code, stderr=stderr)[0])
+        cases = (
+            (TIP_B, 0, "", "branch tip moved"),
+            ("", 0, "", "missing or ambiguous"),
+            (TIP_A, 1, "remote failed", "remote failed"),
+            (TIP_A, 1, "", "git ls-remote failed"),
+        )
+        for tip, code, stderr, needle in cases:
+            self.assert_fails(needle, runner=fake_git(tip=tip, code=code, stderr=stderr)[0])
         self.assert_fails("recorded tip", tip="  ")
         self.assertEqual(before, self.snapshot_bytes())
 
