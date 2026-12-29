@@ -137,9 +137,9 @@ class SnapshotCliAndCleanupTests(unittest.TestCase):
             ("gh", "api", "repos/{owner}/{repo}/pulls/10/files?per_page=100"): "b1 x\n",
             ("gh", "api", "repos/{owner}/{repo}/git/blobs/b1"): "e30K\n",
         }
-        if tuple(cmd[:3]) not in replies:
+        if len(cmd) < 3 or (key := (cmd[0], cmd[1], cmd[2])) not in replies:
             raise AssertionError(f"unexpected command: {cmd}")
-        return subprocess.CompletedProcess(cmd, 0, replies[tuple(cmd[:3])], "")
+        return subprocess.CompletedProcess(cmd, 0, replies[key], "")
 
     def run_cli(self) -> tuple[int, str]:
         out = io.StringIO()
