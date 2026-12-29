@@ -167,7 +167,7 @@ class FinishRunUnitTests(unittest.TestCase):
 
     def test_rejection_cases_isolated_with_exact_errors_and_no_downstream_calls(self) -> None:
         u = "https://e/7"
-        cases = [
+        cases: list[tuple[str, dict[str, int | str], str, str | None, str | None, str, int]] = [
             ("bad-url", {}, "bad", None, None, r"^cannot parse pull request number", 0),
             ("rev-fail", {"rev_rc": 1}, u, None, None, r"^git rev-parse .* failed", 1),
             ("rev-bad", {"rev_out": "b"}, u, None, None, r"^invalid head commit", 1),
