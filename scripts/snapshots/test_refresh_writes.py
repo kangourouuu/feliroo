@@ -59,119 +59,129 @@ class RefreshWritesTests(unittest.TestCase):
         )
         argv = [part for flag, val in pairs for part in (f"--{flag}", str(val))]
         with contextlib.redirect_stderr(err):
-            code = mod.main(argv, runner=runner)
-        return code, err.getvalue()
+            return mod.main(argv, runner=runner), err.getvalue()
+
+    def assert_fails(self, needle, **kw):
+        code, err = self.run_cli(kw.pop("runner", fake_git()[0]), **kw)
+        self.assertEqual((1, True), (code, needle in err if needle else bool(err.strip())))
 
     def snapshot_bytes(self):
         return {p.name: p.read_bytes() for p in sorted(self.snaps.iterdir())}
 
     def test_full_run_writes_only_official_names(self):
         runner, calls = fake_git()
-        code, err = self.run_cli(runner)
-        self.assertEqual((0, ""), (code, err))
-        self.assertEqual(
-            (["git", "ls-remote", "origin", "refs/heads/develop"], self.repo), calls[0]
-        )
-        self.assertEqual(
-            ["failed-kept-src.md", "saved-src.md", "status.json"],
-            sorted(p.name for p in self.snaps.iterdir()),
-        )
+        self.assertEqual((0, ""), self.run_cli(runner))
+        cmd = ["git", "ls-remote", "origin", "refs/heads/develop"]
+        self.assertEqual((cmd, self.repo), calls[0])
+        names = sorted(p.name for p in self.snaps.iterdir())
+        self.assertEqual(["failed-kept-src.md", "saved-src.md", "status.json"], names)
         self.assertTrue(all(p.is_file() and not p.is_symlink() for p in self.snaps.iterdir()))
-        self.assertEqual(
-            (self.output / "saved-src.md").read_bytes(), (self.snaps / "saved-src.md").read_bytes()
-        )
+        want_md = (self.output / "saved-src.md").read_bytes()
+        self.assertEqual(want_md, (self.snaps / "saved-src.md").read_bytes())
         status = json.loads((self.snaps / "status.json").read_text(encoding="utf-8"))
         self.assertEqual(["failed-kept-src", "missing-src", "saved-src"], list(status))
 
     def test_failed_source_keeps_old_file_and_reason(self):
         old_kept = (FIXTURES / "old-snapshots" / "failed-kept-src.md").read_bytes()
         fresh_snaps = self.root / "fresh-snaps"
-        code, _ = self.run_cli(fake_git()[0], snaps=fresh_snaps)
-        self.assertEqual(0, code)
+        self.assertEqual(0, self.run_cli(fake_git()[0], snaps=fresh_snaps)[0])
         self.assertEqual(old_kept, (fresh_snaps / "failed-kept-src.md").read_bytes())
         status = json.loads((fresh_snaps / "status.json").read_text(encoding="utf-8"))
-        keys = ("origin", "captured_on", "last_checked", "result", "reason")
-        want = dict(
-            zip(keys, ("live", "2026-12-10", "2026-12-20", "kept", "HTTP 503"), strict=True)
-        )
-        self.assertEqual(want, status["failed-kept-src"])
+        want = {"origin": "live", "captured_on": "2026-12-10", "last_checked": "2026-12-20"}
+        self.assertEqual(want | {"result": "kept", "reason": "HTTP 503"}, status["failed-kept-src"])
         missing = status["missing-src"]
         self.assertEqual(("no-file", "HTTP 403"), (missing["result"], missing["reason"]))
 
     def test_deletes_removed_source_file(self):
         self.assertTrue((self.snaps / "removed-src.md").is_file())
         self.assertTrue((self.snaps / "ref-src.md").is_file())
-        code, _ = self.run_cli(fake_git()[0])
-        self.assertEqual(0, code)
+        self.assertEqual(0, self.run_cli(fake_git()[0])[0])
         self.assertFalse((self.snaps / "removed-src.md").exists())
         self.assertFalse((self.snaps / "ref-src.md").exists())
 
     def test_status_json_written_last(self):
-        mod = load_writer()
+        mod, runner = load_writer(), fake_git()[0]
         atomic = mod._store.atomic_write_bytes
         with mock.patch.object(mod._store, "atomic_write_bytes", wraps=atomic) as writes:
-            mod.publish_snapshots(
-                self.output, self.snaps, self.sources, self.repo, TIP_A, runner=fake_git()[0]
-            )
-        self.assertEqual(
-            ["failed-kept-src.md", "saved-src.md", "status.json"],
-            [call.args[0].name for call in writes.call_args_list],
-        )
+            args = (self.output, self.snaps, self.sources, self.repo, TIP_A)
+            mod.publish_snapshots(*args, runner=runner)
+        names = [call.args[0].name for call in writes.call_args_list]
+        self.assertEqual(["failed-kept-src.md", "saved-src.md", "status.json"], names)
 
     def test_refuses_parent_path_names(self):
-        before, runner = self.snapshot_bytes(), fake_git()[0]
-        bad_sources = self.root / "bad-sources.yaml"
-        for bad_id in ("../escape", "..", "sub/page"):
+        before, bad_sources = self.snapshot_bytes(), self.root / "bad-sources.yaml"
+        for bad_id in ("../escape", "..", "sub/page", r"sub\page"):
             bad_sources.write_text(yaml.safe_dump({"sources": [{"id": bad_id}]}), encoding="utf-8")
-            code, err = self.run_cli(runner, sources=bad_sources)
-            self.assertEqual((1, True), (code, "id" in err))
-            self.assertEqual(before, self.snapshot_bytes())
-        for kw in (
-            {"snaps": self.snaps / ".." / "snapshots"},
-            {"sources": self.repo / ".." / "sources.yaml"},
-            {"out": self.root / "missing-output"},
-        ):
-            code, err = self.run_cli(runner, **kw)
-            self.assertEqual((1, True), (code, bool(err.strip())))
-            self.assertEqual(before, self.snapshot_bytes())
+            self.assert_fails("id", sources=bad_sources)
+        parent_sources = self.repo / "data" / ".." / "data" / "sources.yaml"
+        self.assert_fails("parent path", snaps=self.snaps / ".." / "snapshots")
+        self.assert_fails("parent path", sources=parent_sources)
+        self.assert_fails("does not exist", out=self.root / "missing-output")
+        self.assertEqual(before, self.snapshot_bytes())
 
     def test_refuses_symlink_in_snapshot_folder(self):
         outside = self.root / "outside.md"
         outside.write_text("outside", encoding="utf-8")
         (self.snaps / "saved-src.md").symlink_to(outside)
         before_names = sorted(p.name for p in self.snaps.iterdir())
-        code, err = self.run_cli(fake_git()[0])
-        self.assertEqual((1, True), (code, "symlink" in err))
+        self.assert_fails("symlink in snapshots")
         self.assertEqual(before_names, sorted(p.name for p in self.snaps.iterdir()))
         self.assertEqual("outside", outside.read_text(encoding="utf-8"))
-        link_dir = self.root / "link-snaps"
+        (self.snaps / "saved-src.md").unlink()
+        before, link_dir = self.snapshot_bytes(), self.root / "link-snaps"
         link_dir.symlink_to(self.snaps)
-        code, err = self.run_cli(fake_git()[0], snaps=link_dir)
-        self.assertEqual((1, True), (code, "symlink" in err))
+        self.assert_fails("is a symlink", snaps=link_dir)
+        self.assertEqual(before, self.snapshot_bytes())
 
     def test_refuses_subfolder(self):
         (self.snaps / "nested").mkdir()
         before_names = sorted(p.name for p in self.snaps.iterdir())
-        code, err = self.run_cli(fake_git()[0])
-        self.assertEqual((1, True), (code, "subfolder" in err))
+        self.assert_fails("subfolder")
         self.assertEqual(before_names, sorted(p.name for p in self.snaps.iterdir()))
         (self.snaps / "nested").rmdir()
         (self.output / "sub").mkdir()
-        code, err = self.run_cli(fake_git()[0])
-        self.assertEqual((1, True), (code, "subfolder" in err))
+        self.assert_fails("subfolder")
 
     def test_publish_refused_when_branch_tip_moved(self):
         before = self.snapshot_bytes()
-        for runner, _ in (
-            fake_git(tip=TIP_B),
-            fake_git(tip="", code=0),
-            fake_git(tip="", code=1, stderr="remote failed"),
+        for tip, code, stderr in ((TIP_B, 0, ""), ("", 0, ""), ("", 1, "remote failed")):
+            self.assert_fails("", runner=fake_git(tip=tip, code=code, stderr=stderr)[0])
+        self.assert_fails("recorded tip", tip="  ")
+        self.assertEqual(before, self.snapshot_bytes())
+
+    def test_refuses_non_mapping_source_entries(self):
+        before, bad_sources = self.snapshot_bytes(), self.root / "bad-sources.yaml"
+        cases = (({"sources": ["bad"]}, "invalid source entry"), ({"sources": "bad"}, "catalog"))
+        for payload, needle in cases:
+            bad_sources.write_text(yaml.safe_dump(payload), encoding="utf-8")
+            self.assert_fails(needle, sources=bad_sources)
+        self.assertEqual(before, self.snapshot_bytes())
+
+    def test_refuses_unexpected_no_file_markdown(self):
+        before = self.snapshot_bytes()
+        (self.output / "missing-src.md").write_text("unexpected\n", encoding="utf-8")
+        self.assert_fails("unexpected markdown file")
+        self.assertEqual(before, self.snapshot_bytes())
+
+    def test_refuses_invalid_status_outputs(self):
+        before, sf = self.snapshot_bytes(), self.output / "status.json"
+        base = json.loads(sf.read_text(encoding="utf-8"))
+        s, m = base["saved-src"], base["missing-src"]
+        for payload, needle in (
+            ({k: v for k, v in base.items() if k != "saved-src"}, "invalid status row"),
+            (base | {"saved-src": "bad"}, "invalid status row"),
+            (base | {"saved-src": {k: "x" for k in s if k != "reason"}}, "invalid status row"),
+            (base | {"saved-src": s | {"result": ["saved"]}}, "invalid status result"),
+            (base | {"saved-src": s | {"result": {}}}, "invalid status result"),
+            (base | {"saved-src": s | {"result": "bogus"}}, "invalid status result"),
+            (base | {"missing-src": m | {"result": "saved"}}, "missing markdown file"),
+            (base | {"missing-src": m | {"result": "unchanged"}}, "missing markdown file"),
+            (base | {"missing-src": m | {"result": "kept"}}, "missing markdown file"),
+            ([], "JSON object"),
+            (None, "missing status.json"),
         ):
-            code, err = self.run_cli(runner)
-            self.assertEqual((1, True), (code, bool(err.strip())))
-            self.assertEqual(before, self.snapshot_bytes())
-        code, err = self.run_cli(fake_git()[0], tip="  ")
-        self.assertEqual((1, True), (code, "recorded tip" in err))
+            sf.unlink() if payload is None else sf.write_text(json.dumps(payload), encoding="utf-8")
+            self.assert_fails(needle)
         self.assertEqual(before, self.snapshot_bytes())
 
 
