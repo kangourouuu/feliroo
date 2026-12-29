@@ -183,7 +183,8 @@ class RefreshPublishWorktreeTests(unittest.TestCase):
 
     def test_prepare_resolves_relative_worktree_from_separate_cwd(self) -> None:
         (state_dir := self.root / "state").mkdir()
-        wt, calls, fn = (state_dir / "publish-wt").resolve(), [], self.mod.prepare_publish_worktree
+        wt, fn = (state_dir / "publish-wt").resolve(), self.mod.prepare_publish_worktree
+        calls: list[list[str]] = []
         with contextlib.chdir(state_dir):
             res = fn(self.checkout, Path("publish-wt"), runner=make_spy(calls))
         cmd = ["git", "-C", str(self.checkout.resolve()), "worktree", "add"]
