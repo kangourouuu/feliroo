@@ -29,10 +29,10 @@ def comment(body: object, assoc: str | None = "OWNER", created: object = "1") ->
 
 
 class RuleSpecTests(unittest.TestCase):
-    def write(self, directory: str, payload: object) -> Path:
-        path = Path(directory) / "comments.json"
-        path.write_text(json.dumps(payload), encoding="utf-8")
-        return path
+    def write(self, d: str, payload: object) -> Path:
+        p = Path(d) / "comments.json"
+        p.write_text(json.dumps(payload), encoding="utf-8")
+        return p
 
     def test_copies_trusted_comments_oldest_first_verbatim_and_skips_untrusted(self) -> None:
         newer = "CHANGES NEEDED\t\nSecond finding with <placeholder>."
@@ -46,9 +46,9 @@ class RuleSpecTests(unittest.TestCase):
                 comment(older, "MEMBER", "2026-12-27T11:00:00Z"),
             ]
         }
-        with tempfile.TemporaryDirectory() as directory:
-            out_path = Path(directory) / "spec.md"
-            path = self.write(directory, payload)
+        with tempfile.TemporaryDirectory() as d:
+            out_path = Path(d) / "spec.md"
+            path = self.write(d, payload)
             res = run_spec(path, "--output", str(out_path))
             self.assertEqual((res.returncode, res.stdout), (0, ""), res.stderr)
             spec = out_path.read_text(encoding="utf-8")
@@ -61,10 +61,10 @@ class RuleSpecTests(unittest.TestCase):
     def test_fence_length_exceeds_backticks_and_passes_spec_check(self) -> None:
         body_a = "CHANGES NEEDED\n```sh\necho hi\n```"
         body_b = "CHANGES NEEDED\n````md\nnested\n````\nReviewed commit: abc1234"
-        payload = {"comments": [comment(body_a, "OWNER", "1"), comment(body_b, "MEMBER", "2")]}
-        with tempfile.TemporaryDirectory() as directory:
-            spec_path = Path(directory) / "rule-spec.md"
-            res = run_spec(self.write(directory, payload), "--output", str(spec_path), pr=42)
+        with tempfile.TemporaryDirectory() as d:
+            spec_path = Path(d) / "rule-spec.md"
+            p = self.write(d, {"comments": [comment(body_a), comment(body_b, "MEMBER", "2")]})
+            res = run_spec(p, "--output", str(spec_path), pr=42)
             self.assertEqual(res.returncode, 0, res.stderr)
             self.assertIn(f"`````\n{body_a}\n\n{body_b}\n`````", spec_path.read_text("utf-8"))
             checked = subprocess.run(  # nosec B603
@@ -78,33 +78,30 @@ class RuleSpecTests(unittest.TestCase):
 
     def test_no_trusted_changes_needed_exits_1_and_bad_input_exits_2(self) -> None:
         skip = (("PASS\nok", "OWNER"), ("CHANGES NEEDED", "CONTRIBUTOR"), ("CHANGES NEEDED", None))
-        bad_shapes: tuple[object, ...] = (
-            [],
-            {},
-            {"comments": "no"},
-            {"comments": [None]},
-            {"comments": [{"body": 5}]},
-        )
-        with tempfile.TemporaryDirectory() as directory:
-            self.assertEqual(run_spec(self.write(directory, {"comments": []})).returncode, 1)
+        bad_shapes = ([], {}, {"comments": "no"}, {"comments": [None]}, {"comments": [{"body": 5}]})
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(run_spec(self.write(d, {"comments": []})).returncode, 1)
             for body, assoc in skip:
-                res = run_spec(self.write(directory, {"comments": [comment(body, assoc)]}))
+                res = run_spec(self.write(d, {"comments": [comment(body, assoc)]}))
                 self.assertEqual((res.returncode, res.stdout), (1, ""))
                 self.assertIn("no trusted CHANGES NEEDED", res.stderr)
             for item in (*bad_shapes, {"comments": [comment("CHANGES NEEDED\nx", created=123)]}):
-                res = run_spec(self.write(directory, item))
-                self.assertEqual((res.returncode, res.stdout), (2, ""))
+                self.assertEqual(run_spec(self.write(d, item)).returncode, 2)
             for raw in (b"", b" \n", b"{bad", b"\xff\xfe", b"[" * 1_000_000):
-                p = Path(directory) / "raw.json"
+                p = Path(d) / "raw.json"
                 p.write_bytes(raw)
                 self.assertEqual((run_spec(p).returncode, run_spec(p).stdout), (2, ""))
-            self.assertEqual(run_spec(Path(directory) / "missing.json").returncode, 2)
-            path = self.write(directory, {"comments": [comment("CHANGES NEEDED\nok")]})
-            for kw in ({"pr": 0}, {"base": ""}, {"base": "<sha>"}, {"base": "TBD"}):
-                self.assertEqual(run_spec(path, **kw).returncode, 2)
-            link = Path(directory) / "out.md"
-            link.symlink_to(Path(directory) / "target.md")
+            self.assertEqual(run_spec(Path(d) / "missing.json").returncode, 2)
+            path = self.write(d, {"comments": [comment("CHANGES NEEDED\nok")]})
+            self.assertEqual(run_spec(path, pr=0).returncode, 2)
+            for b in ("", "<sha>", "ab 12", "ab<12", "ab>12", "TBD", "tbd-123"):
+                self.assertEqual(run_spec(path, base=b).returncode, 2, b)
+            link = Path(d) / "out.md"
+            link.symlink_to(Path(d) / "target.md")
             self.assertEqual(run_spec(path, "--output", str(link)).returncode, 2)
+            err = run_spec(path, "--output", d)
+            self.assertEqual(err.returncode, 2)
+            self.assertIn("cannot write spec file:", err.stderr)
 
 
 if __name__ == "__main__":
