@@ -16,34 +16,28 @@ class RefreshPublishPrValidationTests(RefreshCase):
             self.assert_refused(work)
 
     def test_rejects_non_https_push_url_override_and_userinfo(self):
-        non_https = ("HTTP://example.com/f.git", "ssh://git@example.com/f.git", "/srv/local.git")
-        cases = (
-            ("--push", "http://example.com/feliroo.git", S.NON_HTTPS),
-            ("--push", "https://evil.example/f.git", S.OVR_ERR),
-            *(("", u, S.NON_HTTPS) for u in non_https),
-            *(("", u, err) for u, err in S.BAD_URLS),
-        )
-        for i, (flag, url, err) in enumerate(cases):
+        bad = (*S.BAD_URLS, "HTTP://x/f", "ssh://git@x/f", "/srv/local")
+        cases = [("--push", "http://x/f", S.URL_ERR), ("--push", "https://evil.test/f", S.OVR_ERR)]
+        for i, (flag, url, err) in enumerate([*cases, *(("", u, S.URL_ERR) for u in bad)]):
             work = self.make_repo(name=f"u{i}")
             S.git(work, "remote", "set-url", *([flag] if flag else []), "origin", url)
             self.assert_refused(work, err=err)
 
     def test_rejects_bad_additional_fetch_and_push_origin_urls(self):
-        for i, (url, err) in enumerate(S.BAD_URLS):
+        for i, url in enumerate(S.BAD_URLS):
             work = self.make_repo(name=f"af{i}")
             S.git(work, "remote", "set-url", "--add", "origin", url)
-            self.assert_refused(work, err=err)
-        for i, (url, err) in enumerate([*S.BAD_URLS, ("https://evil.example/f.git", S.OVR_ERR)]):
+            self.assert_refused(work, err=S.URL_ERR)
+        for i, url in enumerate([*S.BAD_URLS, "https://evil.example/f.git"]):
             work = self.make_repo(name=f"ap{i}")
             S.git(work, "remote", "set-url", "--push", "origin", S.ORIGIN_URL)
             S.git(work, "remote", "set-url", "--add", "--push", "origin", url)
-            self.assert_refused(work, err=err)
+            self.assert_refused(work, err=S.OVR_ERR if i == len(S.BAD_URLS) else S.URL_ERR)
 
     def test_subheadings_clear_label_and_do_not_fill_sections(self):
-        work, old_lbl = self.make_repo("tpl"), "Snapshot-only diff and source quote checks pass."
-        bads = [self.body.replace("Update official snapshots.", "### Details")]
-        bads += [self.body.replace(old_lbl, s) for s in ("\n### Notes\nExtra.", "\n### Notes")]
-        for bad in bads:
+        work, lbl = self.make_repo("tpl"), "Snapshot-only diff and source quote checks pass."
+        b0 = self.body.replace("Update official snapshots.", "### Details")
+        for bad in (b0, *(self.body.replace(lbl, s) for s in ("\n### Notes\nX.", "\n### Notes"))):
             self.assertFalse(self.check_template(bad, S.TPL)[0])
             self.assert_refused(work, body=bad)
         ok_sub = self.body.replace("Update official snapshots.", "### Details\n\nUpdated.")

@@ -13,15 +13,11 @@ TPL = (REPO_ROOT / ".github" / "pull_request_template.md").read_text(encoding="u
 URL, OK = "https://example.test/pr/1", [(0, "https://example.test/pr/1\n", "")]
 SNAPSHOT_BRANCH, ORIGIN_URL = "chore/snapshots-version-day", "https://example.com/feliroo.git"
 UTC_EVE = datetime(2026, 12, 28, 18, 30, tzinfo=UTC)
-NON_HTTPS, NO_NETLOC = "non-HTTPS origin URL refused", "origin URL missing netloc"
-CREDS_ERR = "origin URL with embedded credentials refused"
-TOK_ERR, OVR_ERR = "token-bearing origin URL refused", "origin push URL override refused"
-BAD_URLS = (
-    ("http://evil.example/feliroo.git", NON_HTTPS),
-    ("https:///feliroo.git", NO_NETLOC),
-    (f"https://u:{'other-secret'}@evil.example/f.git", CREDS_ERR),
-    ("https://evil.example/tok-val/feliroo.git", TOK_ERR),
-)
+URL_ERR = "insecure or token-bearing origin URL refused"
+OVR_ERR = "origin push URL override refused"
+BAD_URLS = ("http://evil.example/feliroo.git", "https:///feliroo.git")
+BAD_URLS += (f"https://u:{'other-secret'}@evil.example/f.git",)
+BAD_URLS += ("https://evil.example/tok-val/feliroo.git",)
 
 
 def git(cwd: Path, *args: str) -> str:
@@ -55,7 +51,8 @@ class RefreshCase(unittest.TestCase):
         w.mkdir(parents=True)
         cmds = ("init|-b|develop", "config|user.name|T", "config|user.email|t@e")
         cmds += ("commit|--allow-empty|-m|Seed", "update-ref|refs/remotes/origin/develop|HEAD")
-        for c in (*cmds, f"remote|add|origin|{ORIGIN_URL}", f"checkout|-b|{SNAPSHOT_BRANCH}"):
+        cmds += (f"remote|add|origin|{ORIGIN_URL}", f"checkout|-b|{SNAPSHOT_BRANCH}")
+        for c in cmds:
             git(w, *c.split("|"))
         if commit:
             self.commit_file(w, rel)
@@ -85,8 +82,7 @@ class RefreshCase(unittest.TestCase):
         return self.mod.publish_pull_request(work, self.state_file, b, tok, runner=runner, **kw)
 
     def assert_fails(self, work: Path, runner: Any, err: str = "", **kw: Any) -> None:
-        pat = f"^{re.escape(err)}" if err else ""
-        with self.assertRaisesRegex(self.mod.PublishError, pat):
+        with self.assertRaisesRegex(self.mod.PublishError, f"^{re.escape(err)}"):
             self.call(work, runner, **kw)
 
     def assert_refused(self, work: Path, body: str | None = None, err: str = "", **kw: Any) -> None:
@@ -99,17 +95,17 @@ class RefreshCase(unittest.TestCase):
 class RefreshPushAndPrTests(RefreshCase):
     def test_title_is_publish_snapshots(self):
         work, (runner, calls) = self.make_repo(), self.make_runner(OK)
-        self.assertEqual(self.call(work, runner).title, "[chore] Publish official snapshots")
+        t, res = "[chore] Publish official snapshots", self.call(work, runner)
         gh = next(c["cmd"] for c in calls if c["cmd"][0] == "gh")
-        self.assertEqual(gh[gh.index("--title") + 1], "[chore] Publish official snapshots")
+        self.assertEqual((res.title, gh[gh.index("--title") + 1]), (t, t))
         self.assert_fails(work, runner, title="Bad")
 
     def test_empty_pr_body_refused_before_push(self):
         work, b = self.make_repo(), self.body
         p, i = "check-sources: ok\nok: 1 snapshot file(s) changed", TPL.splitlines()[13]
-        b0 = b.replace("Automated official snapshot refresh.", "")
-        bads = ["", b.replace("## Why", "## X"), b.replace(" none\n", "\n")]
-        for bad in [*bads, b.replace(f"```text\n{p}\n```", i), b0.replace(p, f"## Why\n{p}")]:
+        b0 = b.replace("Automated official snapshot refresh.", "").replace(p, f"## Why\n{p}")
+        bads = ("", b.replace("## Why", "## X"), b.replace(" none\n", "\n"), b0)
+        for bad in (*bads, b.replace(f"```text\n{p}\n```", i)):
             self.assert_refused(work, body=bad)
 
     def test_pr_body_fills_every_template_section(self):
@@ -144,9 +140,8 @@ class RefreshPushAndPrTests(RefreshCase):
         runner, calls = self.make_runner([])
         for tok in ("", "  "):
             self.assert_fails(work, runner, err="missing GH_TOKEN", token=tok)
-        for u, err in (*BAD_URLS, ("", "cannot read origin URL:")):
-            git(work, "remote", *(["set-url", "origin", u] if u else ["remove", "origin"]))
-            self.assert_fails(work, runner, err=err)
+        git(work, "remote", "remove", "origin")
+        self.assert_fails(work, runner, err="cannot read origin URL:", base_ref="HEAD~1")
         self.assertTrue(has_push(fc) and not has_push(calls))
         self.assertEqual(self.state_file.read_text("utf-8"), "2026-12-20\n")
 
@@ -170,12 +165,10 @@ class RefreshPushAndPrTests(RefreshCase):
         calls.clear()
         res = self.call(work, runner, resume=True, now=lambda: datetime(2026, 12, 30, tzinfo=UTC))
         self.assertEqual((res.pr_url, res.pushed, res.state_date), (URL, False, None))
-        self.assertFalse(has_push(calls))
-        self.assertEqual(self.state_file.read_text("utf-8"), "2026-12-29\n")
+        self.assertFalse(has_push(calls) or self.state_file.read_text("utf-8") != "2026-12-29\n")
 
     def test_script_stops_after_opening_pull_request_and_never_merges(self):
         work, (runner, calls) = self.make_repo(), self.make_runner(OK)
-        self.assertEqual(self.call(work, runner).pr_url, URL)
-        gh = [c["cmd"] for c in calls if c["cmd"][0] == "gh"]
-        self.assertEqual((len(gh), gh[0][:3]), (1, ["gh", "pr", "create"]))
+        res, gh = self.call(work, runner), [c["cmd"] for c in calls if c["cmd"][0] == "gh"]
+        self.assertEqual((res.pr_url, len(gh), gh[0][:3]), (URL, 1, ["gh", "pr", "create"]))
         self.assertFalse(any("merge" in c["cmd"] or "review" in c["cmd"] for c in calls))

@@ -79,8 +79,7 @@ def _template_sections(text: str) -> Iterator[tuple[str, str, str]]:
             fence = m[1]
             continue
         if m := HEADING_RE.match(line):
-            heading = content if len(m[1]) <= 2 else heading
-            label = content = ""
+            heading, label, content = (content if len(m[1]) <= 2 else heading), "", ""
         elif m := LABEL_RE.match(line):
             label, content = m.group(), line[m.end() :].strip()
         yield heading, label, content
@@ -94,8 +93,8 @@ def validate_pr_body(body: str, template_text: str) -> None:
     for heading, label, content in _template_sections(body):
         if content not in instr and re.search(r"\w", content):
             filled.update({(heading, ""), (heading, label)})
-    req = {(h, lbl) for h, lbl, _ in expected}
-    if missing := sorted((lbl or h).strip("#-*: ") for h, lbl in req - filled):
+    req = {(h, lbl) for h, lbl, _ in expected} - filled
+    if missing := sorted((lbl or h).strip("#-*: ") for h, lbl in req):
         raise PublishError(f"PR body missing or empty template sections: {missing}")
 
 
@@ -149,17 +148,18 @@ def publish_pull_request(
         raise PublishError(f"unexpected PR title: {title}")
     check_pull_request_diff(worktree, base_ref, runner)
     validate_pr_body(pr_body, DEFAULT_TEMPLATE.read_text(encoding="utf-8"))
-    fetch = runner(["git", "remote", "get-url", "origin"], worktree, _env(), None)
-    if fetch.returncode != 0:
-        raise PublishError(f"cannot read origin URL: {fetch.stderr.strip()}")
-    fetch_url = fetch.stdout.strip()
-    push_r = runner(["git", "remote", "get-url", "--push", "origin"], worktree, _env(), None)
-    push_url = push_r.stdout.strip() if push_r.returncode == 0 else ""
-    for url in (fetch_url, push_url or fetch_url):
+    groups = []
+    for extra in ((), ("--push",)):
+        cmd = ["git", "remote", "get-url", "--all", *extra, "origin"]
+        res = runner(cmd, worktree, _env(), None)
+        if res.returncode != 0:
+            raise PublishError(f"cannot read origin URL: {res.stderr.strip()}")
+        groups.append([line.strip() for line in res.stdout.splitlines() if line.strip()])
+    for url in (*groups[0], *groups[1]):
         p = urlsplit(url)
         if p.scheme.lower() != "https" or not p.netloc or "@" in p.netloc or clean_token in url:
             raise PublishError("insecure or token-bearing origin URL refused")
-    if push_url and push_url != fetch_url:
+    if groups[1] != groups[0]:
         raise PublishError("origin push URL override refused")
     state_date: date | None = None
     if not resume:
