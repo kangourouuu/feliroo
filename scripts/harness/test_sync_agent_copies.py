@@ -12,7 +12,14 @@ write_tree = SUPPORT["write_tree"]
 SKILLS_DIR = REPO_ROOT / ".agents" / "skills"
 
 
-EXPECTED_SKILLS = {"write-dispatch-spec", "write-handoff-report", "blind-review"}
+EXPECTED_SKILLS = {
+    "write-dispatch-spec",
+    "write-handoff-report",
+    "blind-review",
+    "orchestrate-pr",
+    "merge-approved-pr",
+    "fix-review-findings",
+}
 REQUIRED_GITIGNORE_LINES = [
     ".coverage",
     ".agent-runs/",
