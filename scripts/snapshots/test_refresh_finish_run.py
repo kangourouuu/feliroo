@@ -20,15 +20,21 @@ GC = ["git", "-c", "gc.auto=0", "-c", "maintenance.auto=false"]
 
 
 def git(cwd: Path, *args: str) -> str:
-    kw = {"cwd": cwd, "capture_output": True, "text": True, "timeout": 15}
-    return subprocess.run([*GC, *args], check=True, **kw).stdout.strip()  # nosec B603
+    res = subprocess.run(  # nosec B603
+        [*GC, *args], cwd=cwd, capture_output=True, text=True, timeout=15, check=True
+    )
+    return res.stdout.strip()
 
 
 class FinishRunUnitTests(unittest.TestCase):
     def setUp(self) -> None:
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.co, self.wt = self.root / "co", self.root / "wt"
-        [d.mkdir() for d in (self.co, self.wt)]
+        self.co.mkdir()
+        self.wt.mkdir()
+
+    def call(self, co: Path, url: str, runner, proof: str = "1") -> str:
+        return FINISH(co, self.wt, url, proof, gh_env=GH_ENV, clean_env=ENV, runner=runner)
 
     def make_runner(self, *, rev_ref: str = TA, **ov):
         calls, cp = [], subprocess.CompletedProcess
@@ -106,8 +112,7 @@ class FinishRunUnitTests(unittest.TestCase):
 
     def test_finish_snapshot_run_happy_and_prior_dispatch(self) -> None:
         runner, calls = self.make_runner()
-        kw = {"gh_env": GH_ENV, "clean_env": ENV, "runner": runner}
-        did = FINISH(self.co, self.wt, "https://e/pr/7/", "1 ok", **kw)
+        did = self.call(self.co, "https://e/pr/7/", runner, "1 ok")
         self.assertEqual(did, f"snapshot-pr-7-{TA[:12].lower()}")
         cmds = [" ".join(c[0]) for c in calls]
         self.assertEqual(len(calls), 7)
@@ -124,13 +129,13 @@ class FinishRunUnitTests(unittest.TestCase):
         (ar / "dispatch.json").write_text('{"dispatch":"prev-1"}', "utf-8")
         (ar / "run-log.jsonl").write_text('{"event":"dispatch","dispatch":"prev-1"}\n', "utf-8")
         r_stop, c_stop = self.make_runner()
-        FINISH(self.co, self.wt, "https://e/8", "ok", gh_env=GH_ENV, clean_env=ENV, runner=r_stop)
+        self.call(self.co, "https://e/8", r_stop, "ok")
         self.assertIn("--dispatch prev-1 --reason interrupted earlier run", " ".join(c_stop[1][0]))
         for ev in ("finish", "stop"):
             (ar / "dispatch.json").write_text('{"dispatch":"prev-done"}', "utf-8")
             (ar / "run-log.jsonl").write_text(f'{{"event":"{ev}","dispatch":"prev-done"}}\n')
             r_no, c_no = self.make_runner()
-            FINISH(self.co, self.wt, "https://e/8", "ok", gh_env=GH_ENV, clean_env=ENV, runner=r_no)
+            self.call(self.co, "https://e/8", r_no, "ok")
             self.assertFalse(any(" stop " in " ".join(x[0]) for x in c_no))
 
     def test_finish_uses_snapshot_branch_when_head_detached(self) -> None:
@@ -153,8 +158,7 @@ class FinishRunUnitTests(unittest.TestCase):
                 return subprocess.CompletedProcess(cmd, 0, git(cwd, *cmd[3:]), "")
             return stub(cmd, cwd, env, inp)
 
-        kw = {"gh_env": GH_ENV, "clean_env": ENV, "runner": runner}
-        did = FINISH(self.co, self.wt, "https://e/pr/9", "1 ok", **kw)
+        did = self.call(self.co, "https://e/pr/9", runner, "1 ok")
         self.assertEqual(did, f"snapshot-pr-9-{branch_b[:12]}")
         rpt = (self.co / ".agent-runs" / "report.md").read_text("utf-8")
         self.assertTrue(branch_b in rpt and head_a not in rpt)
@@ -185,9 +189,8 @@ class FinishRunUnitTests(unittest.TestCase):
                 (ar / "dispatch.json").write_text(djson, "utf-8") if djson is not None else None
                 (ar / "run-log.jsonl").write_text(rlog, "utf-8") if rlog is not None else None
                 runner, calls = self.make_runner(**kw)
-                kw_r = {"gh_env": GH_ENV, "clean_env": ENV, "runner": runner}
                 with self.assertRaisesRegex(ERR, pat):
-                    FINISH(ar.parent, self.wt, url, "1", **kw_r)
+                    self.call(ar.parent, url, runner)
                 self.assertEqual(len(calls), max_calls)
                 self.assertEqual(ar.joinpath("report.md").exists(), max_calls >= 5)
 
