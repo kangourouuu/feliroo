@@ -83,7 +83,7 @@ class RefreshPublishWorktreeTests(unittest.TestCase):
         got = run_git(res.worktree, "rev-parse", "--abbrev-ref", "HEAD", env=self.git_env)
         self.assertEqual((b, b), (res.branch, got))
         self.assertTrue(res.snapshots_dir.is_dir())
-        self.assertEqual(self.worktree / "data" / "snapshots", res.snapshots_dir)
+        self.assertEqual(self.worktree.resolve() / "data" / "snapshots", res.snapshots_dir)
 
     def test_branch_created_from_origin_develop_after_fetch(self) -> None:
         newer = self.push_branch_commit("develop", "data/sources.yaml", "sources: []\n", "update")

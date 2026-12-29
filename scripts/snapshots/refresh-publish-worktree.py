@@ -58,10 +58,11 @@ def _run_git(
     return done
 
 
-def _validate_worktree_path(repo: Path, worktree: Path) -> None:
+def _validate_worktree_path(repo: Path, worktree: Path) -> tuple[Path, Path]:
     repo_path, worktree_path = repo.resolve(), worktree.resolve()
     if worktree_path.is_relative_to(repo_path) or repo_path.is_relative_to(worktree_path):
         raise ValueError("worktree must be separate from repo")
+    return repo_path, worktree_path
 
 
 def remove_publish_worktree(
@@ -71,7 +72,7 @@ def remove_publish_worktree(
     env: Mapping[str, str] | None = None,
     runner: Runner | None = None,
 ) -> None:
-    _validate_worktree_path(repo, worktree)
+    repo, worktree = _validate_worktree_path(repo, worktree)
     if worktree.exists():
         shutil.rmtree(worktree)
     _run_git(repo, ["worktree", "prune"], env=env, runner=runner)
@@ -115,7 +116,7 @@ def prepare_publish_worktree(
         raise ValueError(f"unknown worktree mode: {mode}")
     if mode == "resume" and not remote_tip:
         raise ValueError("resume mode requires remote_tip")
-    _validate_worktree_path(repo, worktree)
+    repo, worktree = _validate_worktree_path(repo, worktree)
     _run_git(repo, ["fetch", "origin"], env=env, runner=runner)
     remove_publish_worktree(repo, worktree, env=env, runner=runner)
     if mode == "leftover":
