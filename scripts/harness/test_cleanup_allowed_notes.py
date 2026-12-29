@@ -1,5 +1,7 @@
+import os
 import runpy
 import shlex
+import shutil
 import unittest
 from pathlib import Path
 from typing import Any
@@ -46,6 +48,7 @@ class AllowedNotesTests(CleanupTestCase):
         before = self.state()
         code, output = self.run_cleanup()
         self.assertEqual((code, self.state()), (0, before), output)
+        self.assertFalse(self.archive_root.exists())
         for line in (
             f"orca worktree rm --worktree {shlex.quote(f'path:{self.author}')}",
             f"git push origin --delete {HEAD}",
@@ -53,14 +56,93 @@ class AllowedNotesTests(CleanupTestCase):
         ):
             self.assertIn(line, output)
 
-    def test_apply_removes_the_worktree_with_allowed_files_present(self):
-        put(self.author, ".agent-runs/notes.md")
-        put(self.author, ".agent-runs/pr-body.md")
+    def test_apply_removes_worktree_and_preserves_flat_and_nested_notes(self):
+        put(self.author, ".agent-runs/notes.md", "note\n")
+        put(self.author, ".agent-runs/pr-body.md", "body\n")
+        put(self.reviewer, ".agent-runs/sub/deep/note.bin", "nested\n")
         put(self.author, ".ruff_cache/.gitignore", "*\n")
         code, output = self.run_cleanup("--apply")
         self.assertEqual(code, 0, output)
         self.assertFalse(self.author.exists())
         self.assertEqual(self.branches(self.repo), {"main", "develop", "user/other"})
+        notes = {"notes.md": "note\n", "pr-body.md": "body\n", "sub/deep/note.bin": "nested\n"}
+        for rel, body in notes.items():
+            dest = self.archive_root / rel
+            self.assertIn(f"preserved: {dest}", output)
+            self.assertEqual(dest.read_text(encoding="utf-8"), body)
+
+    def symlink(self, path: Path, target: Path) -> None:
+        try:
+            path.symlink_to(target)
+        except OSError as err:
+            if getattr(err, "winerror", None) == 1314:
+                self.skipTest("symlink privilege unavailable on Windows")
+            raise
+
+    def test_apply_rejects_symlinks_and_conflicts_and_keeps_worktree(self):
+        put(self.root, "secret.txt", "secret\n")
+        self.symlink(self.author / ".agent-runs" / "link.md", self.root / "secret.txt")
+        self.assert_stops("symlink")
+        (self.author / ".agent-runs" / "link.md").unlink()
+        put(self.author, ".agent-runs/shared.md", "one\n")
+        put(self.reviewer, ".agent-runs/shared.md", "two\n")
+        self.assert_stops("archive conflict")
+        put(self.reviewer, ".agent-runs/shared.md", "one\n")
+        put(self.archive_root, "shared.md", "other\n")
+        self.assert_stops("archive conflict")
+        self.assertEqual((self.archive_root / "shared.md").read_text(encoding="utf-8"), "other\n")
+        put(self.archive_root, "shared.md", "one\n")
+        self.assertEqual((self.run_cleanup("--apply")[0], self.author.exists()), (0, False))
+
+    def test_apply_rejects_ancestor_descendant_collisions_without_partial_write(self):
+        put(self.author, ".agent-runs/keep.md", "k\n")
+        put(self.author, ".agent-runs/sub/note.md", "n\n")
+        put(self.reviewer, ".agent-runs/sub", "f\n")
+        self.assert_stops("archive conflict")
+        shutil.rmtree(self.author / ".agent-runs" / "sub")
+        (self.reviewer / ".agent-runs" / "sub").unlink()
+        put(self.author, ".agent-runs/sub", "f\n")
+        put(self.reviewer, ".agent-runs/sub/note.md", "n\n")
+        self.assert_stops("archive conflict")
+
+    def test_preserve_helper_guards_and_default_root(self):
+        preserve = runpy.run_path(str(Path(__file__).with_name("cleanup-preserve.py")))
+        fn, stop = preserve["preserve_notes"], self.mod.StopCleanup
+        want = Path(os.path.join(os.sep, "tmp", "feliroo-pr17-cleanup-artifacts", "notes"))
+        self.assertEqual(preserve["default_archive_root"](17), want)
+        put(self.author, ".agent-runs/notes.md")
+        put(self.author, ".agent-runs/sub/note.md", "sub\n")
+        put(self.author, "other.md", "bad\n")
+        put(self.root, "escape.md")
+        bad = (
+            "other.md .agent-runs/../escape.md .agent-runs/./notes.md "
+            ".agent-runs/. .agent-runs/sub//note.md .agent-runs/"
+        )
+        for rel in bad.split():
+            with self.assertRaises(stop, msg=rel) as caught:
+                fn({str(self.author): [rel]}, 12, stop, self.archive_root)
+            self.assertIn("invalid note path", str(caught.exception))
+
+        def deny(wt: Path, note: str, root: Path = self.archive_root) -> None:
+            self.assertRaises(stop, fn, {str(wt): [note]}, 12, stop, root)
+
+        deny(self.author, ".agent-runs/missing.md")
+        shutil.rmtree(self.reviewer / ".agent-runs")
+        self.symlink(self.reviewer / ".agent-runs", self.author / ".agent-runs")
+        deny(self.reviewer, ".agent-runs/notes.md")
+        real_dir = self.author / ".agent-runs" / "sub"
+        self.symlink(link_arch := self.root / "link_arch", real_dir)
+        deny(self.author, ".agent-runs/notes.md", link_arch)
+        put(self.archive_root, "sub", "not-dir\n")
+        deny(self.author, ".agent-runs/sub/note.md")
+        (self.archive_root / "sub").unlink()
+        self.symlink(self.archive_root / "sub", real_dir)
+        deny(self.author, ".agent-runs/sub/note.md")
+        self.symlink(self.archive_root / "notes.md", self.root / "escape.md")
+        deny(self.author, ".agent-runs/notes.md")
+        (self.archive_root / "notes.md").unlink()
+        (self.archive_root / "notes.md").mkdir()
+        deny(self.author, ".agent-runs/notes.md")
 
 
 if __name__ == "__main__":

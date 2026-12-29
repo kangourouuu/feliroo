@@ -76,6 +76,7 @@ class CleanupTestCase(unittest.TestCase):
             "mergeCommit": {"oid": git(self.repo, "rev-parse", "HEAD")},
         }
         self.edit_orca, self.calls, self.fail_removal = (lambda data: data), [], False
+        self.archive_root = self.root / "cleanup-notes"
 
     def add_worktree(self, name: str, branch: str, start: str = "develop") -> Path:
         git(self.repo, "worktree", "add", "-b", branch, str(self.root / name), start)
@@ -138,7 +139,12 @@ class CleanupTestCase(unittest.TestCase):
         )
         output = io.StringIO()
         with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
-            code = self.mod.main([str(PR), *flags], external=self.external, cwd=cwd or self.repo)
+            code = self.mod.main(
+                [str(PR), *flags],
+                external=self.external,
+                cwd=cwd or self.repo,
+                archive_root=self.archive_root,
+            )
         return code, output.getvalue()
 
     def assert_stops(self, expected: str, cwd: Path | None = None) -> None:
