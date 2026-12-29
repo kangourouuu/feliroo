@@ -1,3 +1,4 @@
+import contextlib
 import importlib.util
 import os
 import subprocess  # nosec B404
@@ -179,3 +180,14 @@ class RefreshPublishWorktreeTests(unittest.TestCase):
         self.assertTrue(any(c[-3:] == rm_cmd for c in calls))
         self.assertEqual("", run_git(self.checkout, "ls-remote", "--heads", "origin", h))
         self.assertNotEqual("", run_git(self.checkout, "ls-remote", "--heads", "origin", bk))
+
+    def test_prepare_resolves_relative_worktree_from_separate_cwd(self) -> None:
+        (state_dir := self.root / "state").mkdir()
+        wt, calls, fn = (state_dir / "publish-wt").resolve(), [], self.mod.prepare_publish_worktree
+        with contextlib.chdir(state_dir):
+            res = fn(self.checkout, Path("publish-wt"), runner=make_spy(calls))
+        cmd = ["git", "-C", str(self.checkout.resolve()), "worktree", "add"]
+        self.assertEqual(wt, res.worktree)
+        self.assertTrue((wt / ".git").exists() and not (self.checkout / "publish-wt").exists())
+        self.assertIn([*cmd, "-B", self.mod.SNAPSHOT_BRANCH, str(wt), "origin/develop"], calls)
+        self.assertIn(["git", "-C", str(wt), "rev-parse", "HEAD"], calls)
