@@ -114,6 +114,12 @@ def wait_for_merge_gates(
 
 
 def update_local_develop(runner: Runner, cwd: Path) -> None:
+    cmd = ["git", "symbolic-ref", "--quiet", "--short", "HEAD"]
+    head = run_checked(runner, cmd, cwd, check=False)
+    branch = head.stdout.strip() if head.returncode == 0 else ""
+    if branch != "develop":
+        where = f"branch {branch!r}" if branch else (head.stderr.strip() or "detached HEAD")
+        raise MergeError(f"expected local 'develop' checked out in {cwd}, found {where}")
     run_checked(runner, ["git", "fetch", "origin", "--prune"], cwd)
     run_checked(runner, ["git", "merge", "--ff-only", "origin/develop"], cwd)
 
@@ -123,5 +129,11 @@ def run_initial_gates(runner: Runner, gates: list[str], cwd: Path) -> None:
     if result.returncode == 0:
         return
     fails = [line for line in result.stdout.splitlines() if line.startswith("FAIL ")]
-    if not (len(fails) == 1 and fails[0].startswith("FAIL 5. checks:") and MERGE_GATES in fails[0]):
+    pr_arg = gates[-1] if gates else ""
+    if not (len(fails) == 1 and fails[0].startswith("FAIL 5. checks:") and pr_arg.isdigit()):
         raise MergeError(f"{shlex.join(gates)} failed (exit {result.returncode})")
+    checks = latest_checks(read_pr_checks(int(pr_arg), runner, cwd))
+    bad = [c for c in checks if c.get("bucket") not in ("pass", "skipping")]
+    if not bad or any(c.get("name") != MERGE_GATES for c in bad):
+        names = ", ".join(str(c.get("name") or "unknown") for c in bad) or "none"
+        raise MergeError(f"{shlex.join(gates)} failed with non-green checks: {names}")

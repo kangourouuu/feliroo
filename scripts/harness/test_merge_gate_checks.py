@@ -64,12 +64,8 @@ class MergeGateChecksTests(unittest.TestCase):
         calls, runner = MR([(self.cwd, "develop")])
         update(runner, self.cwd)
         self.assertIn(["git", "merge", "--ff-only", "origin/develop"], calls)
-        for branch, kw, msg in (
-            ("develop", {"fetch_code": 1}, "git fetch"),
-            ("develop", {"ff_code": 1}, "ff-only"),
-            ("main", {}, "develop"),
-            ("", {}, "detached HEAD"),
-        ):
+        c = [("develop", {"fetch_code": 1}, "fetch"), ("develop", {"ff_code": 1}, "ff-only")]
+        for branch, kw, msg in [*c, ("main", {}, "develop"), ("", {}, "detached HEAD")]:
             bc, br = MR([(self.cwd, branch)], **kw)
             with self.assertRaisesRegex(ERR, msg):
                 update(br, self.cwd)
@@ -85,7 +81,8 @@ class MergeGateChecksTests(unittest.TestCase):
                 MOD["run_initial_gates"](r, ["py", "check-merge-gates.py", "12"], self.cwd)
             c, _, mc = self.merge_out(gate_codes=[1], gate_first_stdout=g5, checks_seq=[rows])
             self.assertTrue(c != 0 and not [x for x in mc if x[:3] == ["gh", "run", "rerun"]])
-        seq = [[row(MG, F, "F", "99")], [row(MG, S, "S", "99")]]
+        ok_seq = [[row(HC, S, "S", "1"), row(CE, S, "S", "2"), row(MG, F, "F", "99")]]
+        seq = ok_seq + [[row(MG, F, "F", "99")], [row(MG, S, "S", "99")]]
         opts = {"gate_codes": [1, 0], "gate_first_stdout": "FAIL 5. checks: merge-gates\n"}
         for args, ok in ((opts | {"checks_seq": seq}, True), ({"ff_code": 1}, False)):
             c, out, mc = self.merge_out(**args)
