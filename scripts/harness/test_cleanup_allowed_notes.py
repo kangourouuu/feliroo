@@ -65,11 +65,8 @@ class AllowedNotesTests(CleanupTestCase):
         self.assertEqual(code, 0, output)
         self.assertFalse(self.author.exists())
         self.assertEqual(self.branches(self.repo), {"main", "develop", "user/other"})
-        for rel, body in (
-            ("notes.md", "note\n"),
-            ("pr-body.md", "body\n"),
-            ("sub/deep/note.bin", "nested\n"),
-        ):
+        notes = {"notes.md": "note\n", "pr-body.md": "body\n", "sub/deep/note.bin": "nested\n"}
+        for rel, body in notes.items():
             dest = self.archive_root / rel
             self.assertIn(f"preserved: {dest}", output)
             self.assertEqual(dest.read_text(encoding="utf-8"), body)
@@ -83,22 +80,18 @@ class AllowedNotesTests(CleanupTestCase):
             raise
 
     def test_apply_rejects_symlinks_and_conflicts_and_keeps_worktree(self):
-        target = self.root / "secret.txt"
-        target.write_text("secret\n", encoding="utf-8")
-        self.symlink(self.author / ".agent-runs" / "link.md", target)
-        code, output = self.run_cleanup("--apply")
-        self.assertEqual((code, self.author.exists(), self.archive_root.exists()), (1, True, False))
-        self.assertIn("symlink", output.lower())
+        put(self.root, "secret.txt", "secret\n")
+        self.symlink(self.author / ".agent-runs" / "link.md", self.root / "secret.txt")
+        self.assert_stops("symlink")
         (self.author / ".agent-runs" / "link.md").unlink()
         put(self.author, ".agent-runs/shared.md", "one\n")
         put(self.reviewer, ".agent-runs/shared.md", "two\n")
-        self.assertEqual((self.run_cleanup("--apply")[0], self.archive_root.exists()), (1, False))
+        self.assert_stops("archive conflict")
         put(self.reviewer, ".agent-runs/shared.md", "one\n")
-        self.archive_root.mkdir(parents=True)
-        (self.archive_root / "shared.md").write_text("other\n", encoding="utf-8")
-        self.assertEqual(self.run_cleanup("--apply")[0], 1)
+        put(self.archive_root, "shared.md", "other\n")
+        self.assert_stops("archive conflict")
         self.assertEqual((self.archive_root / "shared.md").read_text(encoding="utf-8"), "other\n")
-        (self.archive_root / "shared.md").write_text("one\n", encoding="utf-8")
+        put(self.archive_root, "shared.md", "one\n")
         self.assertEqual((self.run_cleanup("--apply")[0], self.author.exists()), (0, False))
 
     def test_apply_rejects_ancestor_descendant_collisions_without_partial_write(self):
@@ -117,10 +110,10 @@ class AllowedNotesTests(CleanupTestCase):
         fn, stop = preserve["preserve_notes"], self.mod.StopCleanup
         want = Path(os.path.join(os.sep, "tmp", "feliroo-pr17-cleanup-artifacts", "notes"))
         self.assertEqual(preserve["default_archive_root"](17), want)
-        put(self.author, ".agent-runs/notes.md", "note\n")
+        put(self.author, ".agent-runs/notes.md")
         put(self.author, ".agent-runs/sub/note.md", "sub\n")
         put(self.author, "other.md", "bad\n")
-        (self.root / "escape.md").write_text("bad\n", encoding="utf-8")
+        put(self.root, "escape.md")
         bad = (
             "other.md .agent-runs/../escape.md .agent-runs/./notes.md "
             ".agent-runs/. .agent-runs/sub//note.md .agent-runs/"
@@ -131,31 +124,24 @@ class AllowedNotesTests(CleanupTestCase):
             self.assertIn("invalid note path", str(caught.exception))
 
         def deny(wt: Path, note: str, root: Path = self.archive_root) -> None:
-            with self.assertRaises(stop):
-                fn({str(wt): [note]}, 12, stop, root)
+            self.assertRaises(stop, fn, {str(wt): [note]}, 12, stop, root)
 
         deny(self.author, ".agent-runs/missing.md")
-        real_runs = self.root / "real_runs"
-        put(real_runs, "notes.md", "note\n")
         shutil.rmtree(self.reviewer / ".agent-runs")
-        self.symlink(self.reviewer / ".agent-runs", real_runs)
+        self.symlink(self.reviewer / ".agent-runs", self.author / ".agent-runs")
         deny(self.reviewer, ".agent-runs/notes.md")
-        real_arch, link_arch = self.root / "real_arch", self.root / "link_arch"
-        real_arch.mkdir()
-        self.symlink(link_arch, real_arch)
+        real_dir = self.author / ".agent-runs" / "sub"
+        self.symlink(link_arch := self.root / "link_arch", real_dir)
         deny(self.author, ".agent-runs/notes.md", link_arch)
-        self.archive_root.mkdir()
-        (self.archive_root / "sub").write_text("not-dir\n", encoding="utf-8")
+        put(self.archive_root, "sub", "not-dir\n")
         deny(self.author, ".agent-runs/sub/note.md")
         (self.archive_root / "sub").unlink()
-        self.symlink(self.archive_root / "sub", real_arch)
+        self.symlink(self.archive_root / "sub", real_dir)
         deny(self.author, ".agent-runs/sub/note.md")
-        (self.archive_root / "dir_dest").mkdir()
-        put(self.author, ".agent-runs/dir_dest", "f\n")
-        deny(self.author, ".agent-runs/dir_dest")
-        target = self.root / "same.md"
-        target.write_text("note\n", encoding="utf-8")
-        self.symlink(self.archive_root / "notes.md", target)
+        self.symlink(self.archive_root / "notes.md", self.root / "escape.md")
+        deny(self.author, ".agent-runs/notes.md")
+        (self.archive_root / "notes.md").unlink()
+        (self.archive_root / "notes.md").mkdir()
         deny(self.author, ".agent-runs/notes.md")
 
 

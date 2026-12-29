@@ -6,9 +6,9 @@ import sys
 from pathlib import Path
 from typing import Any, NoReturn
 
-TRUSTED: tuple[str, ...] = runpy.run_path(
-    str(Path(__file__).resolve().with_name("review-checks.py"))
-)["TRUSTED_ASSOCIATIONS"]
+HERE = Path(__file__).resolve().parent
+TRUSTED: tuple[str, ...] = runpy.run_path(str(HERE / "review-checks.py"))["TRUSTED_ASSOCIATIONS"]
+TBD_RE: re.Pattern[str] = runpy.run_path(str(HERE / "spec-placeholder-rules.py"))["TBD_RE"]
 MALFORMED = "comments file is malformed"
 SPEC_TEMPLATE = """**Status:** READY
 
@@ -59,18 +59,16 @@ def fail(code: int, message: str) -> NoReturn:
 
 def load_selected_comments(path: Path) -> list[dict[str, Any]]:
     try:
-        text = path.read_text(encoding="utf-8")
+        data = json.loads(path.read_text(encoding="utf-8"))
     except OSError, UnicodeDecodeError:
         fail(2, "cannot read comments file")
-    try:
-        data = json.loads(text)
     except ValueError, RecursionError:
         fail(2, MALFORMED)
     comments = data.get("comments") if isinstance(data, dict) else None
     if not isinstance(comments, list) or any(
         not isinstance(c, dict)
         or not isinstance(c.get("body"), str)
-        or ("createdAt" in c and not isinstance(c["createdAt"], str))
+        or not isinstance(c.get("createdAt", ""), str)
         for c in comments
     ):
         fail(2, MALFORMED)
@@ -86,24 +84,23 @@ def load_selected_comments(path: Path) -> list[dict[str, Any]]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="rule-spec.py")
-    parser.add_argument("comments_file")
-    parser.add_argument("--pr", type=int, required=True)
-    parser.add_argument("--base-commit", required=True)
-    parser.add_argument("--output", "-o", default=None)
-    args = parser.parse_args(argv)
+    p = argparse.ArgumentParser(prog="rule-spec.py")
+    p.add_argument("comments_file")
+    p.add_argument("--pr", type=int, required=True)
+    p.add_argument("--base-commit", required=True)
+    p.add_argument("--output", "-o", default=None)
+    args = p.parse_args(argv)
     base = args.base_commit.strip()
     bad = not base or any(c.isspace() for c in base) or "<" in base or ">" in base
-    if args.pr <= 0 or bad or base.casefold() == "tbd":
+    if args.pr <= 0 or bad or TBD_RE.search(base):
         fail(2, "invalid --pr or --base-commit")
     batch = "\n\n".join(c["body"] for c in load_selected_comments(Path(args.comments_file)))
     fence = "`" * max(4, max((len(r) for r in re.findall(r"`+", batch)), default=0) + 1)
     spec = SPEC_TEMPLATE.format(pr=args.pr, base=base, fence=fence, batch=batch)
-    if args.output is None:
+    if (out_arg := args.output) is None:
         sys.stdout.write(spec)
         return 0
-    out = Path(args.output)
-    if out.is_symlink():
+    if (out := Path(out_arg)).is_symlink():
         fail(2, f"refusing symlink output path: {out}")
     try:
         out.write_text(spec, encoding="utf-8")
