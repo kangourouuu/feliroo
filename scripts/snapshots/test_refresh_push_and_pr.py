@@ -15,9 +15,9 @@ SNAPSHOT_BRANCH, ORIGIN_URL = "chore/snapshots-version-day", "https://example.co
 UTC_EVE = datetime(2026, 12, 28, 18, 30, tzinfo=UTC)
 URL_ERR = "insecure or token-bearing origin URL refused"
 OVR_ERR = "origin push URL override refused"
-BAD_URLS = ("http://evil.example/feliroo.git", "https:///feliroo.git")
-BAD_URLS += (f"https://u:{'other-secret'}@evil.example/f.git",)
-BAD_URLS += ("https://evil.example/tok-val/feliroo.git",)
+BAD_URLS = ["http://evil.example/feliroo.git", "https:///feliroo.git"]
+BAD_URLS += [f"https://u:{'other-secret'}@evil.example/f.git"]
+BAD_URLS += ["https://evil.example/tok-val/feliroo.git"]
 
 
 def git(cwd: Path, *args: str) -> str:
@@ -49,9 +49,9 @@ class RefreshCase(unittest.TestCase):
     def make_repo(self, name="r", rel="data/snapshots/ca-dmv.md", commit=True) -> Path:
         w = self.root / name / "worktree"
         w.mkdir(parents=True)
-        cmds = ("init|-b|develop", "config|user.name|T", "config|user.email|t@e")
-        cmds += ("commit|--allow-empty|-m|Seed", "update-ref|refs/remotes/origin/develop|HEAD")
-        cmds += (f"remote|add|origin|{ORIGIN_URL}", f"checkout|-b|{SNAPSHOT_BRANCH}")
+        cmds = ["init|-b|develop", "config|user.name|T", "config|user.email|t@e"]
+        cmds += ["commit|--allow-empty|-m|Seed", "update-ref|refs/remotes/origin/develop|HEAD"]
+        cmds += [f"remote|add|origin|{ORIGIN_URL}", f"checkout|-b|{SNAPSHOT_BRANCH}"]
         for c in cmds:
             git(w, *c.split("|"))
         if commit:
