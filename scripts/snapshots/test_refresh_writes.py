@@ -49,15 +49,13 @@ class RefreshWritesTests(unittest.TestCase):
 
     def run_cli(self, runner, tip=TIP_A, branch="develop", **paths):
         mod, err = load_writer(), io.StringIO()
-        pairs = (
-            ("output-dir", paths.get("out", self.output)),
-            ("snapshots-dir", paths.get("snaps", self.snaps)),
-            ("sources-file", paths.get("sources", self.sources)),
-            ("repo-dir", self.repo),
-            ("recorded-tip", tip),
-            ("branch", branch),
-        )
-        argv = [part for flag, val in pairs for part in (f"--{flag}", str(val))]
+        argv = ["--repo-dir", str(self.repo), "--recorded-tip", tip, "--branch", branch]
+        for flag, key, default in (
+            ("--output-dir", "out", self.output),
+            ("--snapshots-dir", "snaps", self.snaps),
+            ("--sources-file", "sources", self.sources),
+        ):
+            argv.extend((flag, str(paths.get(key, default))))
         with contextlib.redirect_stderr(err):
             return mod.main(argv, runner=runner), err.getvalue()
 
@@ -167,19 +165,18 @@ class RefreshWritesTests(unittest.TestCase):
         before, sf = self.snapshot_bytes(), self.output / "status.json"
         base = json.loads(sf.read_text(encoding="utf-8"))
         s, m = base["saved-src"], base["missing-src"]
-        for payload, needle in (
+        cases = [
             ({k: v for k, v in base.items() if k != "saved-src"}, "invalid status row"),
             (base | {"saved-src": "bad"}, "invalid status row"),
             (base | {"saved-src": {k: "x" for k in s if k != "reason"}}, "invalid status row"),
-            (base | {"saved-src": s | {"result": ["saved"]}}, "invalid status result"),
-            (base | {"saved-src": s | {"result": {}}}, "invalid status result"),
-            (base | {"saved-src": s | {"result": "bogus"}}, "invalid status result"),
-            (base | {"missing-src": m | {"result": "saved"}}, "missing markdown file"),
-            (base | {"missing-src": m | {"result": "unchanged"}}, "missing markdown file"),
-            (base | {"missing-src": m | {"result": "kept"}}, "missing markdown file"),
             ([], "JSON object"),
             (None, "missing status.json"),
-        ):
+        ]
+        for r in (["saved"], {}, "bogus"):
+            cases.append((base | {"saved-src": s | {"result": r}}, "invalid status result"))
+        for r in ("saved", "unchanged", "kept"):
+            cases.append((base | {"missing-src": m | {"result": r}}, "missing markdown file"))
+        for payload, needle in cases:
             sf.unlink() if payload is None else sf.write_text(json.dumps(payload), encoding="utf-8")
             self.assert_fails(needle)
         self.assertEqual(before, self.snapshot_bytes())

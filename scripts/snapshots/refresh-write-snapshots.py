@@ -74,11 +74,13 @@ def _load_status(output_dir: Path, official_ids: Sequence[str]) -> dict[str, dic
         row = data.get(sid)
         if type(row) is not dict or set(row) != set(_store.STATUS_KEYS):
             raise SnapshotWriteError(f"invalid status row for {sid}")
-        if row["result"] not in VALID_RESULTS:
+        if type(row["result"]) is not str or row["result"] not in VALID_RESULTS:
             raise SnapshotWriteError(f"invalid status result for {sid}")
-        need_md = row["result"] in ("saved", "unchanged", "kept")
-        if need_md and not (output_dir / f"{sid}.md").is_file():
+        md_exists = (output_dir / f"{sid}.md").is_file()
+        if row["result"] in ("saved", "unchanged", "kept") and not md_exists:
             raise SnapshotWriteError(f"missing markdown file for {sid}")
+        if row["result"] == "no-file" and md_exists:
+            raise SnapshotWriteError(f"unexpected markdown file for {sid}")
     return data
 
 
@@ -114,6 +116,8 @@ def publish_snapshots(
         raise SnapshotWriteError(f"sources file contains parent path: {sources_file}")
     sources = _sources.load_sources(sources_file)
     for source in sources:
+        if type(source) is not dict:
+            raise SnapshotWriteError(f"invalid source entry: {source!r}")
         validate_source_id(source.get("id"))
     official_ids = sorted(str(s["id"]) for s in _sources.official_sources(sources))
     status_data = _load_status(output_dir, official_ids)
