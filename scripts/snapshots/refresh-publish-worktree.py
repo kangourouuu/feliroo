@@ -58,6 +58,12 @@ def _run_git(
     return done
 
 
+def _validate_worktree_path(repo: Path, worktree: Path) -> None:
+    repo_path, worktree_path = repo.resolve(), worktree.resolve()
+    if worktree_path.is_relative_to(repo_path) or repo_path.is_relative_to(worktree_path):
+        raise ValueError("worktree must be separate from repo")
+
+
 def remove_publish_worktree(
     repo: Path,
     worktree: Path,
@@ -65,8 +71,7 @@ def remove_publish_worktree(
     env: Mapping[str, str] | None = None,
     runner: Runner | None = None,
 ) -> None:
-    if worktree.resolve() == repo.resolve():
-        raise ValueError("worktree must differ from repo")
+    _validate_worktree_path(repo, worktree)
     if worktree.exists():
         shutil.rmtree(worktree)
     _run_git(repo, ["worktree", "prune"], env=env, runner=runner)
@@ -79,18 +84,20 @@ def delete_snapshot_branch(
     env: Mapping[str, str] | None = None,
     runner: Runner | None = None,
 ) -> None:
-    remote = _run_git(repo, ["ls-remote", "--heads", "origin", branch], env=env, runner=runner)
+    short = branch.removeprefix("refs/heads/")
+    ref = f"refs/heads/{short}"
+    remote = _run_git(repo, ["ls-remote", "--heads", "origin", ref], env=env, runner=runner)
     if remote.stdout.strip():
-        _run_git(repo, ["push", "origin", "--delete", branch], env=env, runner=runner)
+        _run_git(repo, ["push", "origin", "--delete", ref], env=env, runner=runner)
     local = _run_git(
         repo,
-        ["show-ref", "--verify", "--quiet", f"refs/heads/{branch}"],
+        ["show-ref", "--verify", "--quiet", ref],
         env=env,
         runner=runner,
         check=False,
     )
     if local.returncode == 0:
-        _run_git(repo, ["branch", "-D", branch], env=env, runner=runner)
+        _run_git(repo, ["branch", "-D", short], env=env, runner=runner)
 
 
 def prepare_publish_worktree(
@@ -108,6 +115,7 @@ def prepare_publish_worktree(
         raise ValueError(f"unknown worktree mode: {mode}")
     if mode == "resume" and not remote_tip:
         raise ValueError("resume mode requires remote_tip")
+    _validate_worktree_path(repo, worktree)
     _run_git(repo, ["fetch", "origin"], env=env, runner=runner)
     remove_publish_worktree(repo, worktree, env=env, runner=runner)
     if mode == "leftover":
