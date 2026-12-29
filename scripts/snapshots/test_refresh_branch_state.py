@@ -180,6 +180,7 @@ class RefreshBranchStateTests(BranchStateCase):
         self.assertEqual(gh.calls, [])
         bad_outputs = (
             "a\nb\n",
+            f"{'a' * 40}\trefs/heads/{BRANCH}\n{'b' * 40}\trefs/heads/{BRANCH}\n",
             f"{'a' * 40} refs/heads/{BRANCH}\n",
             f"{'z' * 40}\trefs/heads/{BRANCH}\n",
             f"{'a' * 40}\trefs/heads/develop\n",

@@ -34,3 +34,13 @@ class RefreshBranchStateEdgeTests(TestCase):
         self.assertEqual((code, json.loads(out.getvalue())["action"]), (0, "new_cycle"))
         kw = {"cwd": repo, "capture_output": True, "text": True, "check": False}
         run.assert_called_once_with(["gh", *MOD.PR_LIST_COMMAND], **kw)
+
+    def test_merged_pr_rejects_non_strict_int_number(self):
+        tip = "a" * 40
+        git_out = f"{tip}\t{MOD.REMOTE_REF}\n"
+        for bad_number in (True, "bad"):
+            payload = json.dumps([{"number": bad_number, "state": "MERGED", "headRefOid": tip}])
+            with self.assertRaises(MOD.BranchStateError):
+                MOD.inspect_branch_state(
+                    Path("."), gh=lambda _a, p=payload: p, git_runner=lambda _r, _a: git_out
+                )
