@@ -57,10 +57,11 @@ def _unclosed_dispatch(dispatch_file: Path, run_log: Path) -> str | None:
 
 
 def _diff_stats(worktree: Path, base_ref: str, runner: Runner, env: Env) -> tuple[int, list[str]]:
+    wt = worktree.resolve()
     rev = f"{base_ref}...refs/heads/{BRANCH}"
-    cmd = ["git", "-C", str(worktree), "diff", "--no-renames", "--numstat", rev]
+    cmd = ["git", "-C", str(wt), "diff", "--no-renames", "--numstat", rev]
     total, files = 0, []
-    for line in _run(runner, cmd, worktree, env, "git diff numstat").splitlines():
+    for line in _run(runner, cmd, wt, env, "git diff numstat").splitlines():
         if line.strip():
             add, dele, path = line.split("\t", 2)
             total += (int(add) if add.isdigit() else 0) + (int(dele) if dele.isdigit() else 0)
@@ -114,6 +115,7 @@ def finish_snapshot_run(
     runner: Runner = default_runner,
 ) -> str:
     pr_num = parse_pr_number(pr_url)
+    checkout_dir, worktree = checkout_dir.resolve(), worktree.resolve()
     ref = f"refs/heads/{BRANCH}"
     rev_cmd = ["git", "-C", str(worktree), "rev-parse", "--verify", ref]
     head_sha = _run(runner, rev_cmd, worktree, clean_env, f"git rev-parse {ref}").strip()
