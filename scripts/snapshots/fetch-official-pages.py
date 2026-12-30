@@ -3,7 +3,7 @@ import importlib
 import importlib.util
 import sys
 import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -27,12 +27,15 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     p.add_argument(
         "--from-file", action="append", nargs=3, default=[], metavar=("ID", "PATH", "SAVED_ON")
     )
+    p.add_argument("--accept-shrink", action="extend", nargs="+", default=[], metavar="ID")
     args = p.parse_args(argv)
     if args.check_only:
         if args.output_dir is not None:
             p.error("--output-dir cannot be used with --check-only")
         if args.from_file:
             p.error("--from-file cannot be used with --check-only")
+        if args.accept_shrink:
+            p.error("--accept-shrink cannot be used with --check-only")
     elif args.snapshots_dir is None or args.output_dir is None:
         p.error("--snapshots-dir and --output-dir are required")
     if args.snapshots_dir is not None and not args.snapshots_dir.is_dir():
@@ -74,6 +77,7 @@ def _collect(
     mods: tuple[Any, ...],
     snaps: Path | None,
     day: date,
+    accept_shrink_ids: Collection[str] = (),
 ) -> list[Any]:
     req_m, run_m, store_m = mods
     prep = [(s, *_old_state(store_m, snaps, str(s["id"]))) for s in official]
@@ -90,7 +94,11 @@ def _collect(
                 run_m.SourceOutcome(str(s["id"]), "skipped", why, None, None, day, None, None)
             )
         else:
-            out.append(run_m.fetch_source_outcome(sess, s, titles, err, old, day))
+            out.append(
+                run_m.fetch_source_outcome(
+                    sess, s, titles, err, old, day, accept_shrink_ids=accept_shrink_ids
+                )
+            )
     return out
 
 
@@ -126,22 +134,26 @@ def main(
             return 2
         sources = src_m.load_sources(args.sources_file or sources_path)
         day, off = man_m.los_angeles_today(now), src_m.official_sources(sources)
-        if args.from_file:
-            try:
+        try:
+            shrink_ids = man_m.validate_accept_shrink_ids(args.accept_shrink, sources)
+            if args.from_file:
                 outcomes = man_m.collect_from_file(
                     args.from_file,
                     sources,
                     off,
                     lambda sid: _old_state(store_m, args.snapshots_dir, sid)[1],
                     day,
+                    accept_shrink_ids=shrink_ids,
                 )
-            except man_m.ManualSaveError as exc:
-                print(exc, file=sys.stderr)
-                return 2
-        else:
+        except man_m.ManualSaveError as exc:
+            print(exc, file=sys.stderr)
+            return 2
+        if not args.from_file:
             op = req_m.build_opener() if opener is None else opener
             sess = req_m.RequestSession(opener=op, clock=clock, sleep=sleep)
-            outcomes = _collect(off, sess, (req_m, run_m, store_m), args.snapshots_dir, day)
+            outcomes = _collect(
+                off, sess, (req_m, run_m, store_m), args.snapshots_dir, day, shrink_ids
+            )
         if args.check_only:
             return _report_check_only(outcomes)
         out_m.write_output(args.output_dir, args.snapshots_dir, sources, outcomes, day)

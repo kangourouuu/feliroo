@@ -67,6 +67,12 @@ def validate_official_ids(ids: Sequence[str], sources: Sequence[Mapping[str, Any
     return [_check_official_id(str(sid), by_id, seen) for sid in ids]
 
 
+def validate_accept_shrink_ids(
+    ids: Sequence[str], sources: Sequence[Mapping[str, Any]]
+) -> frozenset[str]:
+    return frozenset(validate_official_ids(ids, sources))
+
+
 def _validate_path(sid: str, raw_path: str) -> Path:
     if not raw_path.strip():
         raise ManualSaveError(f"{sid}: missing file path")
@@ -170,10 +176,14 @@ def collect_from_file(
     official: Sequence[Mapping[str, Any]],
     read_old_text: Callable[[str], str | None],
     run_date: date,
+    *,
+    accept_shrink_ids: Collection[str] = (),
 ) -> list[Any]:
     entries = validate_from_file_entries(raw_entries, sources, run_date)
     old_texts = {e.source_id: read_old_text(e.source_id) for e in entries}
-    built = build_manual_outcomes(entries, official, old_texts, run_date)
+    built = build_manual_outcomes(
+        entries, official, old_texts, run_date, accept_shrink_ids=accept_shrink_ids
+    )
     by_id = {o.source_id: o for o in built}
     return [
         by_id.get(
