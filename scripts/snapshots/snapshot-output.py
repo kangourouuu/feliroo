@@ -51,12 +51,14 @@ def _publish_one(
         source, outcome, old_file, has_old_entry=sid in old_entries
     )
     if action == "write":
-        ecfr = getattr(outcome, "ecfr_date", None)
+        origin = str(getattr(outcome, "origin", None) or "live")
+        captured = _rules._date_str(getattr(outcome, "captured_on", None)) or day
+        ecfr = None if origin == "archive" else getattr(outcome, "ecfr_date", None)
         _store.write_snapshot(
             target,
             sid,
-            "live",
-            day,
+            origin,
+            captured,
             str(source["url"]),
             str(outcome.fetched_url),
             str(outcome.text),
