@@ -133,6 +133,13 @@ def extract_ecfr_xml(raw: bytes) -> str:
     return " ".join("".join(root.itertext()).split())
 
 
+def extract_by_bytes(raw: bytes) -> str:
+    if choose_extractor(raw) == "pdf":
+        return extract_pdf(raw)
+    check_document_title(raw, reject_missing=True)
+    return extract_html(raw)
+
+
 def extract_content(
     raw: bytes,
     fetch_url: str = "",
