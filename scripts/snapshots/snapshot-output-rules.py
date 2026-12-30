@@ -73,9 +73,9 @@ def _set_old_meta(old_entries: dict[str, dict[str, Any]], sid: str, old_file: Pa
 def _entry_for(sid: str, outcome: Any, old: Mapping[str, Any] | None, day: str) -> dict[str, Any]:
     result = str(outcome.result)
     if result == "saved":
-        origin = str(getattr(outcome, "origin", None) or "live")
-        captured = _date_str(getattr(outcome, "captured_on", None)) or day
-        return _row(origin, captured, day, "saved", "")
+        saved_origin = str(getattr(outcome, "origin", None) or "live")
+        saved_captured = _date_str(getattr(outcome, "captured_on", None)) or day
+        return _row(saved_origin, saved_captured, day, "saved", "")
     if result == "no-file":
         return _row(None, None, day, "no-file", str(outcome.reason))
     if result == "skipped" and old is not None and all(key in old for key in STATUS_KEYS):
