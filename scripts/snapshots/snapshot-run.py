@@ -1,6 +1,6 @@
 import importlib.util
 import sys
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -71,6 +71,8 @@ def _attempt_live(
     titles_error: str | None,
     old_text: str | None,
     day: date,
+    *,
+    accept_shrink_ids: Collection[str] = (),
 ) -> tuple[SourceOutcome | None, str, bool]:
     sid, res = str(source["id"]), "kept" if old_text is not None else "no-file"
     url_in = str(source.get("fetch_url") or source["url"])
@@ -81,7 +83,8 @@ def _attempt_live(
             raw, url, lambda u: _ok(session.fetch(u, source_id=sid))
         )
         final = body_url if body_url != url else req_url
-        problem = _checks.check_text(text, old_text, str(source.get("must_contain", "")))
+        old = None if sid in accept_shrink_ids else old_text
+        problem = _checks.check_text(text, old, str(source.get("must_contain", "")))
         if problem is None:
             return SourceOutcome(sid, "saved", "", "live", day, day, text, final, ecfr), "", False
         if problem == "shrink":
@@ -100,6 +103,8 @@ def _attempt_archive(
     old_text: str | None,
     day: date,
     live_reason: str,
+    *,
+    accept_shrink_ids: Collection[str] = (),
 ) -> SourceOutcome:
     sid, res = str(source["id"]), "kept" if old_text is not None else "no-file"
     try:
@@ -110,7 +115,8 @@ def _attempt_archive(
         except ValueError as err:
             raise _FetchFailure(str(err)) from None
         text, _ = _extractors.extract_content(raw, arch_url)
-        problem = _checks.check_text(text, old_text, str(source.get("must_contain", "")))
+        old = None if sid in accept_shrink_ids else old_text
+        problem = _checks.check_text(text, old, str(source.get("must_contain", "")))
         if problem is not None:
             return _fail(sid, res, problem, day, phrase=problem == "must_contain")
         return SourceOutcome(
@@ -130,6 +136,8 @@ def fetch_source_outcome(
     titles_error: str | None,
     old_text: str | None,
     run_date: date,
+    *,
+    accept_shrink_ids: Collection[str] = (),
 ) -> SourceOutcome:
     sid, res = str(source["id"]), "kept" if old_text is not None else "no-file"
     if source.get("official", True) is False:
@@ -137,11 +145,25 @@ def fetch_source_outcome(
     if source.get("refresh") == "manual":
         return SourceOutcome(sid, "skipped", "refresh: manual", None, None, run_date, None, None)
     outcome, live_reason, phrase_failed = _attempt_live(
-        session, source, titles, titles_error, old_text, run_date
+        session,
+        source,
+        titles,
+        titles_error,
+        old_text,
+        run_date,
+        accept_shrink_ids=accept_shrink_ids,
     )
     if outcome is not None:
         return outcome
     archive_copy = source.get("archive_copy")
     if archive_copy is None:
         return _fail(sid, res, live_reason, run_date, phrase=phrase_failed)
-    return _attempt_archive(session, source, archive_copy, old_text, run_date, live_reason)
+    return _attempt_archive(
+        session,
+        source,
+        archive_copy,
+        old_text,
+        run_date,
+        live_reason,
+        accept_shrink_ids=accept_shrink_ids,
+    )
