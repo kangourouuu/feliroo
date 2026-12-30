@@ -123,7 +123,7 @@ def publish_decision(
                 why = str(getattr(outcome, "live_reason", None) or "archive copy not used")
                 return "copy", True, SimpleNamespace(source_id=sid, result="kept", reason=why)
             return "write", False, outcome
-        if old_origin == "manual":
+        if old_origin == "manual" and not getattr(outcome, "replace_manual", False):
             next_out = SimpleNamespace(source_id=sid, result="kept", reason="manual file kept")
             return "copy", True, next_out
         url, fetched = str(source["url"]), str(outcome.fetched_url)

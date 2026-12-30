@@ -73,6 +73,7 @@ def _attempt_live(
     day: date,
     *,
     accept_shrink_ids: Collection[str] = (),
+    replace_manual: bool = False,
 ) -> tuple[SourceOutcome | None, str, bool]:
     sid, res = str(source["id"]), "kept" if old_text is not None else "no-file"
     url_in = str(source.get("fetch_url") or source["url"])
@@ -86,7 +87,22 @@ def _attempt_live(
         old = None if sid in accept_shrink_ids else old_text
         problem = _checks.check_text(text, old, str(source.get("must_contain", "")))
         if problem is None:
-            return SourceOutcome(sid, "saved", "", "live", day, day, text, final, ecfr), "", False
+            return (
+                SourceOutcome(
+                    sid,
+                    "saved",
+                    "",
+                    "live",
+                    day,
+                    day,
+                    text,
+                    final,
+                    ecfr,
+                    replace_manual=replace_manual,
+                ),
+                "",
+                False,
+            )
         if problem == "shrink":
             return _fail(sid, res, "shrink", day), "", False
         return None, problem, problem == "must_contain"
@@ -138,11 +154,13 @@ def fetch_source_outcome(
     run_date: date,
     *,
     accept_shrink_ids: Collection[str] = (),
+    retry_manual_ids: Collection[str] = (),
 ) -> SourceOutcome:
     sid, res = str(source["id"]), "kept" if old_text is not None else "no-file"
     if source.get("official", True) is False:
         return SourceOutcome(sid, "skipped", "not official", None, None, run_date, None, None)
-    if source.get("refresh") == "manual":
+    retry = sid in retry_manual_ids
+    if source.get("refresh") == "manual" and not retry:
         return SourceOutcome(sid, "skipped", "refresh: manual", None, None, run_date, None, None)
     outcome, live_reason, phrase_failed = _attempt_live(
         session,
@@ -152,11 +170,12 @@ def fetch_source_outcome(
         old_text,
         run_date,
         accept_shrink_ids=accept_shrink_ids,
+        replace_manual=retry,
     )
     if outcome is not None:
         return outcome
     archive_copy = source.get("archive_copy")
-    if archive_copy is None:
+    if archive_copy is None or retry:
         return _fail(sid, res, live_reason, run_date, phrase=phrase_failed)
     return _attempt_archive(
         session,

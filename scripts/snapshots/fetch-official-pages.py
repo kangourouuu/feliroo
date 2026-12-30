@@ -28,6 +28,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--from-file", action="append", nargs=3, default=[], metavar=("ID", "PATH", "SAVED_ON")
     )
     p.add_argument("--accept-shrink", action="extend", nargs="+", default=[], metavar="ID")
+    p.add_argument("--retry-manual", action="extend", nargs="+", default=[], metavar="ID")
     args = p.parse_args(argv)
     if args.check_only:
         if args.output_dir is not None:
@@ -36,8 +37,12 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
             p.error("--from-file cannot be used with --check-only")
         if args.accept_shrink:
             p.error("--accept-shrink cannot be used with --check-only")
+        if args.retry_manual:
+            p.error("--retry-manual cannot be used with --check-only")
     elif args.snapshots_dir is None or args.output_dir is None:
         p.error("--snapshots-dir and --output-dir are required")
+    if args.from_file and args.retry_manual:
+        p.error("--retry-manual cannot be used with --from-file")
     if args.snapshots_dir is not None and not args.snapshots_dir.is_dir():
         p.error(f"snapshots directory does not exist: {args.snapshots_dir}")
     return args
@@ -65,7 +70,11 @@ def _old_state(store: Any, snaps: Path | None, sid: str) -> tuple[str | None, st
     return (str(o) if (o := meta.get("origin")) is not None else None), body
 
 
-def _skip(src: Mapping[str, Any], origin: str | None) -> str | None:
+def _skip(
+    src: Mapping[str, Any], origin: str | None, retry_manual_ids: Collection[str] = ()
+) -> str | None:
+    if retry_manual_ids:
+        return None if str(src["id"]) in retry_manual_ids else "not in this run"
     if src.get("refresh") == "manual":
         return "refresh: manual"
     return "origin: manual" if origin == "manual" else None
@@ -78,25 +87,33 @@ def _collect(
     snaps: Path | None,
     day: date,
     accept_shrink_ids: Collection[str] = (),
+    retry_manual_ids: Collection[str] = (),
 ) -> list[Any]:
     req_m, run_m, store_m = mods
     prep = [(s, *_old_state(store_m, snaps, str(s["id"]))) for s in official]
     need_t = any(
-        _skip(s, o) is None
+        _skip(s, o, retry_manual_ids) is None
         and str(s.get("fetch_url") or s["url"]).startswith(req_m.ECFR_API_PREFIX)
         for s, o, _ in prep
     )
     titles, err = req_m.fetch_ecfr_titles(sess) if need_t else (None, None)
     out: list[Any] = []
     for s, o, old in prep:
-        if (why := _skip(s, o)) is not None:
+        if (why := _skip(s, o, retry_manual_ids)) is not None:
             out.append(
                 run_m.SourceOutcome(str(s["id"]), "skipped", why, None, None, day, None, None)
             )
         else:
             out.append(
                 run_m.fetch_source_outcome(
-                    sess, s, titles, err, old, day, accept_shrink_ids=accept_shrink_ids
+                    sess,
+                    s,
+                    titles,
+                    err,
+                    old,
+                    day,
+                    accept_shrink_ids=accept_shrink_ids,
+                    retry_manual_ids=retry_manual_ids,
                 )
             )
     return out
@@ -136,6 +153,7 @@ def main(
         day, off = man_m.los_angeles_today(now), src_m.official_sources(sources)
         try:
             shrink_ids = man_m.validate_accept_shrink_ids(args.accept_shrink, sources)
+            retry_ids = frozenset(man_m.validate_official_ids(args.retry_manual, sources))
             if args.from_file:
                 outcomes = man_m.collect_from_file(
                     args.from_file,
@@ -152,7 +170,13 @@ def main(
             op = req_m.build_opener() if opener is None else opener
             sess = req_m.RequestSession(opener=op, clock=clock, sleep=sleep)
             outcomes = _collect(
-                off, sess, (req_m, run_m, store_m), args.snapshots_dir, day, shrink_ids
+                off,
+                sess,
+                (req_m, run_m, store_m),
+                args.snapshots_dir,
+                day,
+                shrink_ids,
+                retry_ids,
             )
         if args.check_only:
             return _report_check_only(outcomes)
