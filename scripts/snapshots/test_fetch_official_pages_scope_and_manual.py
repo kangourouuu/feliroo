@@ -71,17 +71,25 @@ class ScopeAndManualCliTests(unittest.TestCase):
     def status(self) -> dict[str, dict[str, object]]:
         return json.loads((self.out / "status.json").read_text(encoding="utf-8"))
 
-    def test_from_file_saves_fr_fixture_and_pdf_as_manual_without_requests(self) -> None:
-        fr_id, pdf_id = "fr-public-charge-2026", "coveredca-benefits-table-2027"
-        self.write_src([self.by_id[fr_id], self.by_id[pdf_id]])
+    def test_from_file_saves_browser_fixtures_and_pdf_as_manual_without_requests(self) -> None:
+        fr_id, ec_id, pdf_id = (
+            "fr-public-charge-2026",
+            "ecfr-8-265-1",
+            "coveredca-benefits-table-2027",
+        )
+        self.write_src([self.by_id[fr_id], self.by_id[ec_id], self.by_id[pdf_id]])
         fr_fn = "fr-public-charge-2026-browser-page.html"
+        ec_fn = "ecfr-8-265-1-browser-page.html"
         fr_p = self.page(fr_fn, (H.FIXTURES / fr_fn).read_bytes())
+        ec_p = self.page(ec_fn, (H.FIXTURES / ec_fn).read_bytes())
         pdf_raw = (H.FIXTURES / "price-table-2027-drug-tiers.pdf").read_bytes()
         pdf_p = self.page("guide.bin", pdf_raw)
         f1 = ["--from-file", fr_id, str(fr_p), "2026-12-30"]
-        f2 = ["--from-file", pdf_id, str(pdf_p), "2026-12-10"]
-        self.assertEqual((0, []), self.run_cli([*f1, *f2]))
+        f2 = ["--from-file", ec_id, str(ec_p), "2026-12-30"]
+        f3 = ["--from-file", pdf_id, str(pdf_p), "2026-12-10"]
+        self.assertEqual((0, []), self.run_cli([*f1, *f2, *f3]))
         fm, fb = self.store_m.read_snapshot(self.out / f"{fr_id}.md")
+        em, eb = self.store_m.read_snapshot(self.out / f"{ec_id}.md")
         pm, pb = self.store_m.read_snapshot(self.out / f"{pdf_id}.md")
         self.assertEqual(
             ("manual", "2026-12-30", fr_fn, False),
@@ -90,12 +98,18 @@ class ScopeAndManualCliTests(unittest.TestCase):
         self.assertIn("Public Charge Ground of Inadmissibility", fb)
         self.assertNotIn("body_html_url", fb)
         self.assertEqual(
+            ("manual", "2026-12-30", ec_fn, False),
+            (em["origin"], em["captured_on"], em["fetched_url"], "ecfr_date" in em),
+        )
+        self.assertIn("within 10 days of such change", eb)
+        self.assertEqual(
             ("manual", "2026-12-10", "guide.bin", False),
             (pm["origin"], pm["captured_on"], pm["fetched_url"], "ecfr_date" in pm),
         )
         self.assertIn("Patient-Centered Benefit Designs", pb)
         st = self.status()
         self.assertEqual(row("manual", "2026-12-30", RUN_DAY, "saved", ""), st[fr_id])
+        self.assertEqual(row("manual", "2026-12-30", RUN_DAY, "saved", ""), st[ec_id])
         self.assertEqual(row("manual", "2026-12-10", RUN_DAY, "saved", ""), st[pdf_id])
 
     def test_from_file_scope_copies_other_files_and_handles_missing_old_status(self) -> None:
