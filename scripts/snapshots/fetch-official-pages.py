@@ -99,7 +99,7 @@ def _report_check_only(outcomes: Sequence[Any]) -> int:
     for outcome in outcomes:
         suffix = f" ({outcome.reason})" if outcome.reason else ""
         print(f"{outcome.source_id}: {outcome.result}{suffix}")
-    return 1 if any(o.reason == "must_contain" for o in outcomes) else 0
+    return 1 if any(o.phrase_failed for o in outcomes) else 0
 
 
 def main(

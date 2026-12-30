@@ -73,7 +73,9 @@ def _set_old_meta(old_entries: dict[str, dict[str, Any]], sid: str, old_file: Pa
 def _entry_for(sid: str, outcome: Any, old: Mapping[str, Any] | None, day: str) -> dict[str, Any]:
     result = str(outcome.result)
     if result == "saved":
-        return _row("live", day, day, "saved", "")
+        origin = str(getattr(outcome, "origin", None) or "live")
+        captured = _date_str(getattr(outcome, "captured_on", None)) or day
+        return _row(origin, captured, day, "saved", "")
     if result == "no-file":
         return _row(None, None, day, "no-file", str(outcome.reason))
     if result == "skipped" and old is not None and all(key in old for key in STATUS_KEYS):
@@ -111,6 +113,17 @@ def publish_decision(
     if result == "saved":
         if outcome.text is None or outcome.fetched_url is None:
             raise ValueError(f"{sid}: saved outcome requires text and fetched_url")
+        new_origin = str(getattr(outcome, "origin", None) or "live")
+        old_meta = _read_old_meta(old_file) if old_file.is_file() else None
+        old_origin = old_meta.get("origin") if old_meta is not None else None
+        if new_origin == "archive":
+            if old_origin in ("live", "manual"):
+                why = str(getattr(outcome, "live_reason", None) or "archive copy not used")
+                return "copy", True, SimpleNamespace(source_id=sid, result="kept", reason=why)
+            return "write", False, outcome
+        if old_origin == "manual":
+            next_out = SimpleNamespace(source_id=sid, result="kept", reason="manual file kept")
+            return "copy", True, next_out
         url, fetched = str(source["url"]), str(outcome.fetched_url)
         text, ecfr = str(outcome.text), getattr(outcome, "ecfr_date", None)
         if _store.unchanged_meta(old_file, url, fetched, ecfr, text) is None:
