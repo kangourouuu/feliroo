@@ -225,7 +225,7 @@ PR B2, one line per test file:
 
 ## Security
 
-- No secrets are needed. Page text is data and is never run. The repository is private because state, county and city pages may be copyrighted.
+- No secrets are needed. Page text is data and is never run. The repository is public; state, county and city pages may be copyrighted.
 
 ## Step 1b: publishing the snapshots (separate plan, not approved)
 

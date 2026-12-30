@@ -178,7 +178,7 @@ Estimated ~2,600 changed lines across nine High-trust PRs (`git diff --shortstat
 ## Security
 
 - No secret is in the repository. The token stays in a root-owned host file (`/etc/feliroo/snapshot-token`), never mounted for `--check-only`, passed only as `GH_TOKEN`, never stored by `gh` or git, and used for clone/fetch/push only via a one-shot credential helper (no SSH key in the container).
-- Page text is data and is never executed (`AGENTS.md` section 9). The repository is private because state, county and city pages may be copyrighted (`MVP phase-01`).
+- Page text is data and is never executed (`AGENTS.md` section 9). The repository is public; state, county and city pages may be copyrighted (`MVP phase-01`).
 - No bypass token is added. Explicit commit author avoids guessing personal addresses (open item 9).
 
 ## Decisions for the owner
