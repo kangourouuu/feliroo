@@ -162,3 +162,25 @@ def build_manual_outcomes(
         )
         for e in entries
     ]
+
+
+def collect_from_file(
+    raw_entries: Sequence[Sequence[str]],
+    sources: Sequence[Mapping[str, Any]],
+    official: Sequence[Mapping[str, Any]],
+    read_old_text: Callable[[str], str | None],
+    run_date: date,
+) -> list[Any]:
+    entries = validate_from_file_entries(raw_entries, sources, run_date)
+    old_texts = {e.source_id: read_old_text(e.source_id) for e in entries}
+    built = build_manual_outcomes(entries, official, old_texts, run_date)
+    by_id = {o.source_id: o for o in built}
+    return [
+        by_id.get(
+            str(s["id"]),
+            _run.SourceOutcome(
+                str(s["id"]), "skipped", "not in this run", None, None, run_date, None, None
+            ),
+        )
+        for s in official
+    ]

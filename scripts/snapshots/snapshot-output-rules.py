@@ -114,6 +114,8 @@ def publish_decision(
         if outcome.text is None or outcome.fetched_url is None:
             raise ValueError(f"{sid}: saved outcome requires text and fetched_url")
         new_origin = str(getattr(outcome, "origin", None) or "live")
+        if new_origin == "manual":
+            return "write", False, outcome
         old_meta = _read_old_meta(old_file) if old_file.is_file() else None
         old_origin = old_meta.get("origin") if old_meta is not None else None
         if new_origin == "archive":
