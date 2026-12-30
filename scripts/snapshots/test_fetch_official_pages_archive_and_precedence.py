@@ -1,6 +1,5 @@
-import importlib.util
 import json
-import sys
+import runpy
 import tempfile
 import unittest
 from datetime import date
@@ -13,18 +12,13 @@ ARCH_DAY, RUN_DAY = date(2025, 8, 27), date(2026, 12, 18)
 WEB, EG = "https://web.archive.org/web", "https://example.gov"
 OK_H = b"<html><head><title>P</title></head><body><main><p>ok</p></main></body></html>"
 BAD_H = b"<html><head><title>P</title></head><body><main><p>wrong</p></main></body></html>"
+H = SimpleNamespace(
+    **runpy.run_path(str(DIR / "test_fetch_official_pages_fetch_url_and_references.py"))
+)
 
 
-def load_mod(name: str, filename: str) -> Any:
-    spec: Any = importlib.util.spec_from_file_location(name, DIR / filename)
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[name] = mod
-    spec.loader.exec_module(mod)
-    return mod
-
-
-def make_ua(h: Any, req_m: Any, routes: dict[str, Any]) -> tuple[Any, Any]:
-    sess, op = h.make_session(req_m, routes)
+def make_ua(req_m: Any, routes: dict[str, Any]) -> tuple[Any, Any]:
+    sess, op = H.make_session(req_m, routes)
     calls, orig = list[tuple[str, str | None]](), op.open
 
     def rec(req: Any, timeout: float | None = None) -> Any:
@@ -36,25 +30,16 @@ def make_ua(h: Any, req_m: Any, routes: dict[str, Any]) -> tuple[Any, Any]:
 
 
 class ArchiveAndPrecedenceTests(unittest.TestCase):
-    h: Any
-    req_m: Any
-    run_m: Any
-    out_m: Any
-    store_m: Any
-
-    @classmethod
-    def setUpClass(cls) -> None:
-        cls.h = load_mod("_arch_h", "test_fetch_official_pages_fetch_url_and_references.py")
-        cls.req_m = load_mod("snapshot_requests", "snapshot-requests.py")
-        cls.run_m = load_mod("snapshot_run", "snapshot-run.py")
-        cls.out_m = load_mod("snapshot_output", "snapshot-output.py")
-        cls.store_m = cls.out_m._store
+    req_m = H.load_mod("snapshot_requests", "snapshot-requests.py")
+    run_m = H.load_mod("snapshot_run", "snapshot-run.py")
+    out_m = H.load_mod("snapshot_output", "snapshot-output.py")
+    store_m = out_m._store
 
     def run_one(self, sess, src, old=None):
         return self.run_m.fetch_source_outcome(sess, src, None, None, old, RUN_DAY)
 
     def test_live_refusals_fall_back_to_archive_using_cited_url_and_ua(self) -> None:
-        he, rob = self.h.http_err, "https://web.archive.org/robots.txt"
+        he, rob = H.http_err, "https://web.archive.org/robots.txt"
         u, dis, dm = (
             "https://a.gov/p",
             b"User-agent: *\nDisallow: /p\n",
@@ -81,61 +66,57 @@ class ArchiveAndPrecedenceTests(unittest.TestCase):
             cited = "https://a.gov/0" if name == "hops" else u
             au, fu = f"{WEB}/20250827id_/{cited}", f"{WEB}/20250827123456id_/{cited}"
             rt = dict(base_rt) | {rob: he(rob, 404), au: he(au, 302, fu), fu: OK_H}
-            sess, op = make_ua(self.h, self.req_m, rt)
+            sess, op = make_ua(self.req_m, rt)
             kw = {"fetch_url": "https://a.gov/alt"} if name == "phr" else {}
             copy = "2025-08-27" if name == "phr" else ARCH_DAY
-            o = self.run_one(sess, self.h.mk("s1", cited, "ok", archive_copy=copy, **kw))
+            o = self.run_one(sess, H.mk("s1", cited, "ok", archive_copy=copy, **kw))
             got = (o.result, o.reason, o.origin, o.captured_on)
             self.assertEqual(("saved", "", "archive", ARCH_DAY), got, name)
-            got2 = (o.live_reason, o.phrase_failed, o.fetched_url, o.ecfr_date)
-            self.assertEqual((want, False, fu, None), got2, name)
+            g2 = (o.live_reason, o.phrase_failed, o.fetched_url, o.ecfr_date)
+            self.assertEqual((want, False, fu, None), g2, name)
             self.assertLess(op.urls.index(rob), op.urls.index(au), name)
             self.assertTrue(all(ua == "feliroo" for x, ua in op.calls if "web.archive.org" in x))
 
     def test_archive_pdf_allowed_redirect_and_shrink_skip(self) -> None:
-        h, fr = self.h, "https://www.federalregister.gov/api/v1/documents/1.json"
+        fr = "https://www.federalregister.gov/api/v1/documents/1.json"
         cited, u = "https://www.federalregister.gov/d", "https://a.gov/p"
         au, fu = f"{WEB}/20250827id_/{cited}", f"{WEB}/20250827123456id_/{cited}"
-        pdf = (h.FIXTURES / "price-table-2027-drug-tiers.pdf").read_bytes()
-        sess, _ = make_ua(
-            h, self.req_m, {fr: h.http_err(fr, 503), au: h.http_err(au, 302, fu), fu: pdf}
-        )
-        o = self.run_one(
-            sess, h.mk("fr", cited, "Patient-Centered", fetch_url=fr, archive_copy=ARCH_DAY)
-        )
+        pdf = (H.FIXTURES / "price-table-2027-drug-tiers.pdf").read_bytes()
+        rt = {fr: H.http_err(fr, 503), au: H.http_err(au, 302, fu), fu: pdf}
+        src = H.mk("fr", cited, "Patient-Centered", fetch_url=fr, archive_copy=ARCH_DAY)
+        o = self.run_one(make_ua(self.req_m, rt)[0], src)
         self.assertEqual(
             ("saved", "archive", None, fu), (o.result, o.origin, o.ecfr_date, o.fetched_url)
         )
         self.assertIn("Patient-Centered Benefit Designs", o.text)
         ls, lop = make_ua(
-            h, self.req_m, {u: h.http_err(u, 302, "https://b.gov/q"), "https://b.gov/q": OK_H}
+            self.req_m, {u: H.http_err(u, 302, "https://b.gov/q"), "https://b.gov/q": OK_H}
         )
-        lo = self.run_one(ls, h.mk("l1", u, "ok", archive_copy=ARCH_DAY))
+        lo = self.run_one(ls, H.mk("l1", u, "ok", archive_copy=ARCH_DAY))
         self.assertEqual(
             ("saved", "live", "https://b.gov/q"), (lo.result, lo.origin, lo.fetched_url)
         )
-        ss, sop = make_ua(h, self.req_m, {u: OK_H})
-        so = self.run_one(ss, h.mk("sh", u, "ok", archive_copy=ARCH_DAY), old="ok " * 100)
+        ss, sop = make_ua(self.req_m, {u: OK_H})
+        so = self.run_one(ss, H.mk("sh", u, "ok", archive_copy=ARCH_DAY), old="ok " * 100)
         self.assertEqual(
             ("kept", "shrink", False, None), (so.result, so.reason, so.phrase_failed, so.origin)
         )
         self.assertFalse(any("web.archive.org" in x for x in lop.urls + sop.urls))
 
     def test_archive_rejects_bad_timestamps_and_tracks_phrase_failed(self) -> None:
-        he, u = self.h.http_err, "https://a.gov/p"
+        he, u = H.http_err, "https://a.gov/p"
         au, bad = f"{WEB}/20250827id_/{u}", f"{WEB}/20250901000000id_/{u}"
         fu, f4 = f"{WEB}/20250827123456id_/{u}", he(u, 403)
-        s1 = self.h.mk("s1", u, "ok", archive_copy=ARCH_DAY)
+        s1 = H.mk("s1", u, "ok", archive_copy=ARCH_DAY)
         cases = (
             ({u: f4, au: he(au, 302, bad), bad: OK_H}, s1, "old", "kept", "differs from", False),
             ({u: f4, au: OK_H}, s1, None, "no-file", "missing 14-digit", False),
             ({u: BAD_H, au: he(au, 503)}, s1, None, "no-file", "HTTP 503", False),
             ({u: f4, au: he(au, 302, fu), fu: BAD_H}, s1, None, "no-file", "must_contain", True),
-            ({u: BAD_H}, self.h.mk("s5", u, "ok"), None, "no-file", "must_contain", True),
+            ({u: BAD_H}, H.mk("s5", u, "ok"), None, "no-file", "must_contain", True),
         )
         for rt, src, old, w_res, w_sub, w_pf in cases:
-            sess, _ = make_ua(self.h, self.req_m, rt)
-            o = self.run_one(sess, src, old=old)
+            o = self.run_one(make_ua(self.req_m, rt)[0], src, old=old)
             self.assertEqual((w_res, w_pf), (o.result, o.phrase_failed))
             self.assertIn(w_sub, o.reason)
 
@@ -188,4 +169,4 @@ class ArchiveAndPrecedenceTests(unittest.TestCase):
         self.assertEqual(("archive", "2025-08-27", False), gn)
         self.assertNotEqual(olds["a-arch"], (out / "a-arch.md").read_bytes())
         ga = (am["origin"], str(am["captured_on"]), am["fetched_url"], "ecfr_date" in am)
-        self.assertEqual(("archive", "2025-09-01", af, False), ga)
+        self.assertEqual(("archive", a2, af, False), ga)
