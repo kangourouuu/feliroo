@@ -30,8 +30,15 @@ class SnapshotChecksTests(unittest.TestCase):
     def test_bold_markdown_matches_plain_phrase(self):
         self.assertTrue(self.checks.must_contain("within **10 days** of", "within 10 days"))
 
-    def test_non_breaking_space_matches_regular_space(self):
-        self.assertTrue(self.checks.must_contain("within\u00a010\u00a0days of", "within 10 days"))
+    def test_italic_and_combined_markup_match_plain_phrase(self):
+        self.assertTrue(
+            self.checks.must_contain("Report [**within** _10_ days](url)\\.", "within 10 days.")
+        )
+
+    def test_double_space_and_non_breaking_space_do_not_match_single_space(self):
+        self.assertFalse(self.checks.must_contain("within  10 days of", "within 10 days"))
+        self.assertFalse(self.checks.must_contain("within 10 days of", "within  10 days"))
+        self.assertFalse(self.checks.must_contain("within\u00a010\u00a0days of", "within 10 days"))
 
     def test_markdown_link_matches_plain_phrase(self):
         self.assertTrue(self.checks.must_contain("within [10 days](url) of", "within 10 days of"))
@@ -40,31 +47,35 @@ class SnapshotChecksTests(unittest.TestCase):
         self.assertTrue(self.checks.must_contain("snake\\_case", "snake_case"))
         self.assertTrue(self.checks.must_contain("snake\\_case", "snakecase"))
 
-    def test_typographic_single_quotes_match_straight_apostrophe(self):
+    def test_typographic_single_quotes_do_not_match_straight_apostrophe(self):
         for q in "\u2018\u2019\u201a\u201b\u2032":
-            self.assertTrue(self.checks.must_contain(f"alien{q}s address", "alien's address"))
+            self.assertFalse(self.checks.must_contain(f"alien{q}s address", "alien's address"))
+        self.assertTrue(self.checks.must_contain("alien\u2019s address", "alien\u2019s address"))
 
-    def test_typographic_double_quotes_match_straight_quote(self):
+    def test_typographic_double_quotes_do_not_match_straight_quote(self):
         for q in "\u201c\u201d\u201e\u2033":
-            self.assertTrue(self.checks.must_contain(f"{q}Form AR-11{q}", '"Form AR-11"'))
+            self.assertFalse(self.checks.must_contain(f"{q}Form AR-11{q}", '"Form AR-11"'))
 
-    def test_en_dash_and_typographic_dashes_match_hyphen(self):
+    def test_en_dash_and_typographic_dashes_do_not_match_hyphen(self):
         for dash in "\u2010\u2011\u2012\u2013\u2014\u2015\u2212":
-            self.assertTrue(self.checks.must_contain(f"Form I{dash}751", "Form I-751"))
+            self.assertFalse(self.checks.must_contain(f"Form I{dash}751", "Form I-751"))
 
-    def test_soft_hyphen_and_zero_width_space_inside_word_match(self):
-        self.assertTrue(self.checks.must_contain("immi\u00adgration", "immigration"))
-        self.assertTrue(self.checks.must_contain("immi\u200bgration", "immigration"))
+    def test_soft_hyphen_and_zero_width_space_do_not_match_plain_word(self):
+        self.assertFalse(self.checks.must_contain("immi\u00adgration", "immigration"))
+        self.assertFalse(self.checks.must_contain("immi\u200bgration", "immigration"))
 
-    def test_case_is_ignored_and_changed_number_or_empty_phrase_rejected(self):
-        self.assertTrue(self.checks.must_contain("WITHIN 10 DAYS", "within 10 days"))
+    def test_case_difference_and_changed_number_or_empty_phrase_rejected(self):
+        self.assertFalse(self.checks.must_contain("WITHIN 10 DAYS", "within 10 days"))
+        self.assertFalse(self.checks.must_contain("Within 10 days", "within 10 days"))
+        self.assertTrue(self.checks.must_contain("within 10 days", "within 10 days"))
         self.assertFalse(self.checks.must_contain("within **10 days**", "within 11 days"))
         self.assertFalse(self.checks.must_contain("within 10 days", "   "))
         self.assertFalse(self.checks.must_contain("within 10 days", "**"))
 
-    def test_original_text_keeps_typographic_apostrophe(self):
+    def test_check_text_requires_exact_typographic_apostrophe(self):
         saved = "The alien\u2019s address within 10 days."
-        self.assertIsNone(self.checks.check_text(saved, None, "alien's address"))
+        self.assertEqual("must_contain", self.checks.check_text(saved, None, "alien's address"))
+        self.assertIsNone(self.checks.check_text(saved, None, "alien\u2019s address"))
         self.assertIn("\u2019", saved)
 
     def test_markup_fixture_pairs_and_must_fail_cases(self):

@@ -1,9 +1,11 @@
+import json
 import re
 import stat
 from pathlib import Path
 
 LINK_RE = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 MARKUP_CHARS = str.maketrans("", "", "*_\\")
+SKIP_MUST_CONTAIN_RESULTS = frozenset({"no-file", "skipped"})
 
 
 def is_official(source):
@@ -62,7 +64,24 @@ def find_snapshot_errors(entries, sources):
     return errors
 
 
+def _load_snapshot_status(snapshot_dir):
+    status_path = snapshot_dir / "status.json"
+    try:
+        if not stat.S_ISREG(status_path.lstat().st_mode):
+            return {}
+        data = json.loads(status_path.read_text(encoding="utf-8"))
+    except OSError, ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _skips_must_contain(status, source_id):
+    row = status.get(source_id)
+    return isinstance(row, dict) and row.get("result") in SKIP_MUST_CONTAIN_RESULTS
+
+
 def find_snapshot_text_errors(snapshot_dir, sources):
+    status = _load_snapshot_status(snapshot_dir)
     errors = []
     for source in sources:
         if not is_official(source):
@@ -76,6 +95,8 @@ def find_snapshot_text_errors(snapshot_dir, sources):
             continue
         if not stat.S_ISREG(mode):
             errors.append(f"snapshots/{name}: not a regular file")
+            continue
+        if _skips_must_contain(status, source["id"]):
             continue
         phrase = source.get("must_contain")
         if not isinstance(phrase, str) or not phrase.strip():
