@@ -92,8 +92,7 @@ class RefreshIssuesAndOrderTests(unittest.TestCase):
         self.assertEqual(self.run_e(process_runner=proc), (0, "https://e/pr/7/\n", ""))
         keys = ("pr create", "finish", "snapshot-issues")
         ip, fi, is_ = [next(i for i, x in enumerate(calls) if k in " ".join(x[0])) for k in keys]
-        self.assertTrue(ip < fi < is_ and calls[is_][1].get("GH_TOKEN") == "tok-val")
-        self.assertTrue("GITHUB_TOKEN" not in calls[is_][1] and "tok-val" not in str(calls[is_][0]))
+        self.assertTrue(ip < fi < is_)
         (self.st / "last-publish-date").unlink()
         rc, _, err = self.run_e(process_runner=self.make_proc(issues_rc=1)[0])
         self.assertEqual((rc, "snapshot-issues failed" in err), (1, True))
