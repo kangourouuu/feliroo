@@ -48,6 +48,11 @@ class NoNetworkTests(unittest.TestCase):
         _, op = h.make_session(req_m, routes)
         argv = ["--snapshots-dir", str(snaps), "--output-dir", str(out)]
         kw = {"sources_path": src, "opener": op, "clock": lambda: op.now, "sleep": op.sleep}
+        out_ff = r / "o_ff"
+        page = r / "p.html"
+        page.write_bytes(b"<title>P</title><main><p>ok</p></main>")
+        ff = ["--from-file", "p", str(page), "2026-12-10"]
+        argv_ff = ["--snapshots-dir", str(snaps), "--output-dir", str(out_ff), *ff]
         with (
             patch("urllib.request.urlopen", side_effect=AssertionError("urlopen")) as um,
             patch("socket.socket", side_effect=AssertionError("socket")) as sm,
@@ -56,6 +61,11 @@ class NoNetworkTests(unittest.TestCase):
         ):
             c1 = cli.main(argv, **kw)
             c2 = cli.main(["--check-only"], **kw)
+            c3 = cli.main(argv_ff, **kw)
         st = json.loads((out / "status.json").read_text(encoding="utf-8"))
-        self.assertEqual((0, 0, "archive"), (c1, c2, st["a"]["origin"]))
+        st_ff = json.loads((out_ff / "status.json").read_text(encoding="utf-8"))
+        self.assertEqual((0, 0, 0), (c1, c2, c3))
+        self.assertEqual(("archive", "manual"), (st["a"]["origin"], st_ff["p"]["origin"]))
+        self.assertEqual("2026-12-10", st_ff["p"]["captured_on"])
+        self.assertEqual("skipped", st_ff["a"]["result"])
         self.assertFalse(um.called or sm.called)

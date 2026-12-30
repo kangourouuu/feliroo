@@ -3,9 +3,8 @@ import importlib
 import importlib.util
 import sys
 import time
-import zoneinfo
 from collections.abc import Callable, Mapping, Sequence
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -25,10 +24,15 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     p.add_argument("--output-dir", type=_dir_path, default=None)
     p.add_argument("--sources-file", type=Path, default=None)
     p.add_argument("--check-only", action="store_true")
+    p.add_argument(
+        "--from-file", action="append", nargs=3, default=[], metavar=("ID", "PATH", "SAVED_ON")
+    )
     args = p.parse_args(argv)
     if args.check_only:
         if args.output_dir is not None:
             p.error("--output-dir cannot be used with --check-only")
+        if args.from_file:
+            p.error("--from-file cannot be used with --check-only")
     elif args.snapshots_dir is None or args.output_dir is None:
         p.error("--snapshots-dir and --output-dir are required")
     if args.snapshots_dir is not None and not args.snapshots_dir.is_dir():
@@ -46,11 +50,6 @@ def _load(name: str, filename: str) -> Any:
     sys.modules[name] = mod
     spec.loader.exec_module(mod)
     return mod
-
-
-def _run_date(now: Callable[[], datetime] | None) -> date:
-    dt = datetime.now(UTC) if now is None else now()
-    return dt.astimezone(zoneinfo.ZoneInfo("America/Los_Angeles")).date()
 
 
 def _old_state(store: Any, snaps: Path | None, sid: str) -> tuple[str | None, str | None]:
@@ -115,9 +114,9 @@ def main(
     try:
         for pkg in REQUIRED_PACKAGES:
             importlib.import_module(pkg)
-        src_m, req_m, run_m, out_m, store_m = (
-            _load(f"snapshot_{k}", f"snapshot-{k}.py")
-            for k in ("sources", "requests", "run", "output", "store")
+        mods = ("sources", "requests", "run", "output", "store", "manual-save")
+        src_m, req_m, run_m, out_m, store_m, man_m = (
+            _load(f"snapshot_{k.replace('-', '_')}", f"snapshot-{k}.py") for k in mods
         )
         prob = (
             None if args.check_only else out_m.check_output_dir(args.output_dir, args.snapshots_dir)
@@ -125,11 +124,24 @@ def main(
         if prob:
             print(prob, file=sys.stderr)
             return 2
-        sources, day = src_m.load_sources(args.sources_file or sources_path), _run_date(now)
-        op = req_m.build_opener() if opener is None else opener
-        sess = req_m.RequestSession(opener=op, clock=clock, sleep=sleep)
-        off = src_m.official_sources(sources)
-        outcomes = _collect(off, sess, (req_m, run_m, store_m), args.snapshots_dir, day)
+        sources = src_m.load_sources(args.sources_file or sources_path)
+        day, off = man_m.los_angeles_today(now), src_m.official_sources(sources)
+        if args.from_file:
+            try:
+                outcomes = man_m.collect_from_file(
+                    args.from_file,
+                    sources,
+                    off,
+                    lambda sid: _old_state(store_m, args.snapshots_dir, sid)[1],
+                    day,
+                )
+            except man_m.ManualSaveError as exc:
+                print(exc, file=sys.stderr)
+                return 2
+        else:
+            op = req_m.build_opener() if opener is None else opener
+            sess = req_m.RequestSession(opener=op, clock=clock, sleep=sleep)
+            outcomes = _collect(off, sess, (req_m, run_m, store_m), args.snapshots_dir, day)
         if args.check_only:
             return _report_check_only(outcomes)
         out_m.write_output(args.output_dir, args.snapshots_dir, sources, outcomes, day)
