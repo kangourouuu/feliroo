@@ -77,7 +77,15 @@ def _load_snapshot_status(snapshot_dir):
 
 def _skips_must_contain(status, source_id):
     row = status.get(source_id)
-    return isinstance(row, dict) and row.get("result") in SKIP_MUST_CONTAIN_RESULTS
+    if not isinstance(row, dict):
+        return False
+    result, reason = row.get("result"), row.get("reason")
+    return (
+        type(result) is str
+        and result in SKIP_MUST_CONTAIN_RESULTS
+        and type(reason) is str
+        and bool(reason.strip())
+    )
 
 
 def find_snapshot_text_errors(snapshot_dir, sources):

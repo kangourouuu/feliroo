@@ -69,8 +69,12 @@ class SnapshotChecksTests(unittest.TestCase):
         self.assertFalse(self.checks.must_contain("Within 10 days", "within 10 days"))
         self.assertTrue(self.checks.must_contain("within 10 days", "within 10 days"))
         self.assertFalse(self.checks.must_contain("within **10 days**", "within 11 days"))
-        self.assertFalse(self.checks.must_contain("within 10 days", "   "))
-        self.assertFalse(self.checks.must_contain("within 10 days", "**"))
+        for blank in ("", " ", "   ", "\t", "**", "** **"):
+            self.assertFalse(self.checks.must_contain("within   10\t days", blank))
+            self.assertEqual(
+                "must_contain",
+                self.checks.check_text("within   10\t days", None, blank),
+            )
 
     def test_check_text_requires_exact_typographic_apostrophe(self):
         saved = "The alien\u2019s address within 10 days."

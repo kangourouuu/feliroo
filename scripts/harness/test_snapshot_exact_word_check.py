@@ -47,21 +47,21 @@ class SnapshotExactWordCheckTests(unittest.TestCase):
                 )
 
     def test_skips_must_contain_when_status_is_no_file_or_skipped(self):
-        for result in ("no-file", "skipped"):
+        for result, reason in (("no-file", "HTTP 403"), ("skipped", "refresh: manual")):
             with self.subTest(result=result):
                 self.write_snapshot("federal-page.md", "Changed wording.")
                 self.write_snapshot(
                     "status.json",
-                    json.dumps({"federal-page": {"result": result}}),
+                    json.dumps({"federal-page": {"result": result, "reason": reason}}),
                 )
                 self.assertEqual([], self.check(official_source()))
 
     def test_missing_snapshot_file_still_fails_when_status_is_no_file_or_skipped(self):
-        for result in ("no-file", "skipped"):
+        for result, reason in (("no-file", "HTTP 403"), ("skipped", "refresh: manual")):
             with self.subTest(result=result):
                 self.write_snapshot(
                     "status.json",
-                    json.dumps({"federal-page": {"result": result}}),
+                    json.dumps({"federal-page": {"result": result, "reason": reason}}),
                 )
                 self.assertEqual(
                     ["snapshots/federal-page.md: missing snapshot file"],
@@ -77,9 +77,18 @@ class SnapshotExactWordCheckTests(unittest.TestCase):
             "[]",
             json.dumps({}),
             json.dumps({"federal-page": "invalid-row"}),
-            json.dumps({"federal-page": {"result": "kept"}}),
-            json.dumps({"federal-page": {"result": "saved"}}),
-            json.dumps({"federal-page": {"result": "unchanged"}}),
+            json.dumps({"federal-page": {"result": "skipped"}}),
+            json.dumps({"federal-page": {"result": "no-file"}}),
+            json.dumps({"federal-page": {"result": "skipped", "reason": ""}}),
+            json.dumps({"federal-page": {"result": "skipped", "reason": "   "}}),
+            json.dumps({"federal-page": {"result": "skipped", "reason": None}}),
+            json.dumps({"federal-page": {"result": "no-file", "reason": 123}}),
+            json.dumps({"federal-page": {"result": "skipped", "reason": ["HTTP 403"]}}),
+            json.dumps({"federal-page": {"result": [], "reason": "refresh: manual"}}),
+            json.dumps({"federal-page": {"result": {}, "reason": "HTTP 403"}}),
+            json.dumps({"federal-page": {"result": "kept", "reason": "HTTP 503"}}),
+            json.dumps({"federal-page": {"result": "saved", "reason": ""}}),
+            json.dumps({"federal-page": {"result": "unchanged", "reason": ""}}),
         ):
             with self.subTest(payload=payload):
                 status_file = self.snapshots / "status.json"
@@ -92,7 +101,8 @@ class SnapshotExactWordCheckTests(unittest.TestCase):
     def test_symlink_status_json_falls_back_to_checking_must_contain(self):
         self.write_snapshot("federal-page.md", "Changed wording.")
         outside = self.snapshots.parent / f"{self.snapshots.name}-status.json"
-        outside.write_text(json.dumps({"federal-page": {"result": "skipped"}}), encoding="utf-8")
+        row = {"federal-page": {"result": "skipped", "reason": "refresh: manual"}}
+        outside.write_text(json.dumps(row), encoding="utf-8")
         self.addCleanup(outside.unlink, missing_ok=True)
         (self.snapshots / "status.json").symlink_to(outside)
         self.assertEqual(
@@ -107,7 +117,7 @@ class SnapshotExactWordCheckTests(unittest.TestCase):
         link.symlink_to(target)
         self.write_snapshot(
             "status.json",
-            json.dumps({"federal-page": {"result": "skipped"}}),
+            json.dumps({"federal-page": {"result": "skipped", "reason": "refresh: manual"}}),
         )
         self.assertEqual(
             ["snapshots/federal-page.md: not a regular file"],

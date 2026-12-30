@@ -14,7 +14,7 @@ def normalise(text: str) -> str:
 
 def must_contain(text: str, phrase: str) -> bool:
     target = normalise(phrase)
-    return bool(target) and target in normalise(text)
+    return bool(target.strip()) and target in normalise(text)
 
 
 def check_text(text: str, old_text: str | None, phrase: str) -> str | None:
