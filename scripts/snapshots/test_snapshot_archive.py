@@ -74,8 +74,9 @@ class SnapshotArchiveTests(unittest.TestCase):
                 self.archive.capture_date(final, archive_copy)
 
     def test_capture_date_rejects_non_archive_and_bad_scheme_or_host_urls(self):
-        with self.assertRaisesRegex(ValueError, "invalid archive final URL"):
-            self.archive.capture_date(None, "2025-08-27")
+        for bad_final in (None, "", "   "):
+            with self.assertRaisesRegex(ValueError, "invalid archive final URL"):
+                self.archive.capture_date(bad_final, "2025-08-27")
 
         non_archive = (
             "http://web.archive.org/web/20250827123456id_/https://example.gov/page",
