@@ -11,11 +11,12 @@ from pathlib import Path
 from typing import Any
 
 DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
-LA_ZONE = zoneinfo.ZoneInfo("America/Los_Angeles")
 
 
 def _load(name: str, filename: str) -> Any:
     if name in sys.modules:
+        if sys.modules[name] is None:
+            raise ModuleNotFoundError(name)
         return sys.modules[name]
     spec: Any = importlib.util.spec_from_file_location(name, Path(__file__).with_name(filename))
     sys.modules[name] = (mod := importlib.util.module_from_spec(spec))
@@ -40,7 +41,8 @@ class ManualEntry:
 
 
 def los_angeles_today(now: Callable[[], datetime] | None = None) -> date:
-    return (datetime.now(UTC) if now is None else now()).astimezone(LA_ZONE).date()
+    dt = datetime.now(UTC) if now is None else now()
+    return dt.astimezone(zoneinfo.ZoneInfo("America/Los_Angeles")).date()
 
 
 def _source_map(sources: Sequence[Mapping[str, Any]]) -> dict[str, Mapping[str, Any]]:
