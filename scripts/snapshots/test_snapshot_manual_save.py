@@ -4,6 +4,7 @@ import stat
 import sys
 import tempfile
 import unittest
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -53,7 +54,7 @@ class SnapshotManualSaveTests(unittest.TestCase):
     def _html(self, title: str, body: str) -> bytes:
         return f"<html><head><title>{title}</title></head><main>{body}</main></html>".encode()
 
-    def _val(self, entries: list[tuple[str, ...]], rd: date = RUN_DATE) -> list[Any]:
+    def _val(self, entries: Sequence[Sequence[str]], rd: date = RUN_DATE) -> list[Any]:
         return self.mod.validate_from_file_entries(entries, self.sources, rd)
 
     def _one(self, sid: str, path: Path, old: str | None = "old", **kw: Any) -> Any:
@@ -100,7 +101,7 @@ class SnapshotManualSaveTests(unittest.TestCase):
                 self.mod.validate_official_ids(bad_ids, self.sources)
 
     def test_los_angeles_run_date_boundary(self) -> None:
-        p = self._page("nat.html", self._html("Nat", "<p>United States citizen</p>"))
+        p = self._page("nat.html", self._html("Nat", "<p>naturalization</p>"))
         la_day = self.mod.los_angeles_today(lambda: datetime(2026, 12, 19, 1, 0, tzinfo=UTC))
         self.assertEqual(date(2026, 12, 18), la_day)
         now_la = datetime.now(UTC).astimezone(ZoneInfo("America/Los_Angeles")).date()
@@ -116,16 +117,15 @@ class SnapshotManualSaveTests(unittest.TestCase):
             self.assertEqual(la_day, got[0].saved_on)
 
     def test_byte_rule_extractor_and_source_shapes(self) -> None:
-        pdf_bytes = self.ext_tests.make_pdf(
-            "BT /F1 12 Tf 72 720 Td (Patient-Centered Benefit Designs) Tj ET"
-        )
+        pdf_bytes = self.ext_tests.make_pdf("BT /F1 12 Tf 72 720 Td (Preventive care) Tj ET")
         pdf_p = self._page("guide.pdf", pdf_bytes)
-        self.assertIn("Patient-Centered Benefit Designs", self.ext.extract_by_bytes(pdf_bytes))
+        self.assertIn("Preventive care", self.ext.extract_by_bytes(pdf_bytes))
         ecfr_p = self._page(
             "ecfr.html", self._html("eCFR 265.1", "<p>within 10 days of such change</p>")
         )
         fr_p = self._page(
-            "fr.html", self._html("FR Public Charge", "<p>rescinds the 2022 public charge</p>")
+            "fr.html",
+            self._html("FR Public Charge", "<p>Public Charge Ground of Inadmissibility</p>"),
         )
         specs = [
             ("coveredca-benefits-table-2027", pdf_p),
@@ -156,11 +156,11 @@ class SnapshotManualSaveTests(unittest.TestCase):
             )
 
     def test_title_gate_checks_and_accept_shrink(self) -> None:
-        chal = self._page("c.html", self._html("Just a moment...", "<p>United States citizen</p>"))
-        no_t = self._page("n.html", b"<body><main><p>United States citizen</p></main></body>")
+        chal = self._page("c.html", self._html("Just a moment...", "<p>naturalization</p>"))
+        no_t = self._page("n.html", b"<body><main><p>naturalization</p></main></body>")
         emp = self._page("e.html", self._html("Nat", "<script>x</script>  "))
         bad_p = self._page("m.html", self._html("Nat", "<p>Denied</p>"))
-        ok_p = self._page("ok.html", self._html("Nat", "<p>United States citizen</p>"))
+        ok_p = self._page("ok.html", self._html("Nat", "<p>naturalization</p>"))
         corrupt = self._page("bad.pdf", b"%PDF-1.4\nnot-a-valid-pdf")
         for path, old, res, why in (
             (chal, "old", "kept", "challenge page: Just a moment..."),
