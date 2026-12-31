@@ -1,3 +1,4 @@
+import json
 import re
 import stat
 from pathlib import Path
@@ -62,8 +63,33 @@ def find_snapshot_errors(entries, sources):
     return errors
 
 
+def _read_status(snapshot_dir):
+    path = snapshot_dir / "status.json"
+    try:
+        if not stat.S_ISREG(path.lstat().st_mode):
+            return {}
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except OSError, UnicodeDecodeError, ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _allowed_missing(row):
+    if not isinstance(row, dict):
+        return False
+    result = row.get("result")
+    reason = row.get("reason")
+    return (
+        isinstance(result, str)
+        and result in {"skipped", "no-file"}
+        and isinstance(reason, str)
+        and bool(reason.strip())
+    )
+
+
 def find_snapshot_text_errors(snapshot_dir, sources):
     errors = []
+    status = None
     for source in sources:
         if not is_official(source):
             continue
@@ -72,6 +98,10 @@ def find_snapshot_text_errors(snapshot_dir, sources):
         try:
             mode = path.lstat().st_mode
         except FileNotFoundError:
+            if status is None:
+                status = _read_status(snapshot_dir)
+            if _allowed_missing(status.get(source["id"])):
+                continue
             errors.append(f"snapshots/{name}: missing snapshot file")
             continue
         if not stat.S_ISREG(mode):
