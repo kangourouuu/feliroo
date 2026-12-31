@@ -23,7 +23,7 @@ class FinishRunUnitTests(unittest.TestCase):
     def setUp(self) -> None:
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.co, self.wt = self.root / "co", self.root / "wt"
-        [d.mkdir() for d in (self.co, self.wt)]
+        list(map(Path.mkdir, (self.co, self.wt)))
 
     def call(self, co: Path, url: str, runner, proof: str = "1") -> str:
         kw = {"gh_env": GH_ENV, "clean_env": ENV, "runner": runner, "branch": REF[11:]}
