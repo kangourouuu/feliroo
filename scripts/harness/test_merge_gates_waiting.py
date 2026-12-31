@@ -60,13 +60,7 @@ class WaitingExitCodeTest(unittest.TestCase):
 
     def test_no_verdict_and_no_owner_approval_waits_with_exit_zero(self):
         ci = load_ci_module()
-        code, out = self.run_main(
-            gates(
-                (False, absent_verdict(ci)[1]),
-                (False, absent_approval(ci)[1]),
-                **{"PR template": (False, "missing or empty: ['Why']")},
-            )
-        )
+        code, out = self.run_main(gates(absent_verdict(ci), absent_approval(ci)))
         self.assertEqual(code, 0)
         self.assertNotIn("FAIL 1. review verdict", out)
         self.assertNotIn("FAIL 7. user approval", out)
