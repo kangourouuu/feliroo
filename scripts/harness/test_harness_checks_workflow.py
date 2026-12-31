@@ -21,7 +21,7 @@ CHECK_COMMANDS = (
     "python3 scripts/harness/rule-scope.py check --rules-dir .agents/rules",
 )
 TOP_LEVEL_PERMISSIONS = re.compile(r"(?m)^permissions:\n((?:(?:[ \t].*)?\n)*)")
-CHECKOUT_STEP = re.compile(r"(?ms)^      - uses: actions/checkout@v4\n(.*?)(?=^      - |^  \S|\Z)")
+CHECKOUT_STEP = re.compile(r"(?ms)^      - uses: actions/checkout@v7\n(.*?)(?=^      - |^  \S|\Z)")
 COVERAGE_REPORT_RUN = re.compile(r"(?m)^        run: .*coverage report.*$")
 
 
@@ -116,7 +116,7 @@ class HarnessChecksWorkflowTest(unittest.TestCase):
         self.assertNotIn("check-merge-gates", self.text)
 
     def test_harness_workflow_checks_out_full_history(self):
-        self.assertIn("actions/checkout@v4", self.text)
+        self.assertIn("actions/checkout@v7", self.text)
         self.assertIn("fetch-depth: 0", self.text)
 
     def test_harness_workflow_runs_gate_before_evals_then_source_check(self):
