@@ -56,7 +56,7 @@ The dev host is the owner's MacBook, not a Vietnam Linux server. This replaces t
 
 ## Ceiling, budget and protection status
 
-- Owner ceiling: 200,000 VND a month (~$7.00). Organization cap $4, production $3.50, evaluation $0.50 a month (`phase-06` line 80). Proposed $1.00 evaluation limit makes $4.50, above cap (open item 2).
+- Owner ceiling: 200,000 VND a month (~$7.00). Organization cap $4, production $3.50, evaluation $0.50 a month (`phase-06` line 80). Proposed $1.00 evaluation limit makes $4.50, above cap (owner item 2, answered 2B option (b)).
 - **Branch protection and Actions (verified 2026-12-28):** On the private repo, `develop` currently requires 1 approving review with `enforce_admins=true` and empty required status checks (`gh api repos/kangourouuu/feliroo/branches/develop`), and GitHub Actions cannot start until the repo has a public copy. Local `check-merge-gates.py` enforces gates until then. **Update (2026-12-31):** the repository is public and GitHub Actions runs; `develop` requires `harness-checks`, `code-evidence` and `merge-gates` (`gh api repos/kangourouuu/feliroo/branches/develop`), so every required check must pass on snapshot PRs too (item 8).
 
 ## Pull requests
