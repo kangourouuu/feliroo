@@ -47,7 +47,7 @@ This is Phase 1 of the product roadmap, split into six steps. The result runs on
 | Step | Name                                                                                    | Effort    | Status      |
 | ---- | --------------------------------------------------------------------------------------- | --------- | ----------- |
 | 1    | [Collect pages from a U.S. server](./phase-01-collect-official-pages-from-us-server.md) | 14h       | In progress |
-| 1b   | Publish the snapshots (needs its own plan, not approved)                                | To be set | Pending     |
+| 1b   | Publish the snapshots: own plan and blind reviews done; publish code and dev container merged on `develop` (PRs 18 to 24, 43 to 46 and 48, container in PR 23; PRs 47 and 50 are PR B2 code, not Step 1b); seed run opened snapshot PR 66 on `chore/snapshots-2026-12-31` (open, awaiting owner approval) | To be set | Built; Release 1 and launchd timer pending |
 | 2    | [Database and search](./phase-02-database-and-passage-search.md)                        | 13h       | Pending     |
 | 3    | [Grounded answers and evaluation](./phase-03-grounded-answers-and-evaluation.md)        | 27h       | Pending     |
 | 5    | [Model comparison and final check](./phase-05-model-comparison-and-final-check.md)      | 8h        | Pending     |
@@ -114,7 +114,7 @@ Accepted by the owner on 2026-12-23, in [the question sets plan](../261223-1600-
 - [ ] Who may create an account with e-mail and password: anyone who registers, or only the people you name (Step 5b)
 - [ ] A Cloudflare account and an R2 bucket for the backup, created by you (Step 6, item 5a)
 - [ ] A key pair for the nightly backup: you create it, keep the private key off the server, and keep a copy you can restore from (Step 6) The tool is `age`, the example in Step 6. The owner's public key is sent when Step 6 starts; the private key stays with the owner.
-- [ ] A separate PR, approved by you, to change AGENTS.md section 7 so that snapshots reach develop only with a release, via pull request from `chore/snapshots-` followed by the `Asia/Ho_Chi_Minh` run date as year-month-day digits, for example `chore/snapshots-2026-12-30` (before Step 1b) Approved on 2026-12-25; the PR is opened and merged separately, before the first snapshot release.
+- [x] A separate PR, approved by you, to change AGENTS.md section 7 so that snapshots reach develop only with a release, via pull request from `chore/snapshots-` followed by the `Asia/Ho_Chi_Minh` run date as year-month-day digits, for example `chore/snapshots-2026-12-30` (before Step 1b) Approved on 2026-12-25; the PR is opened and merged separately, before the first snapshot release. Done in PR 61, `[chore] Use dated snapshot branch names`.
 - [x] Approval to install the Bruno command-line tool, which runs the collection in Step 5b Approved on 2026-12-25; installed in Step 5b.
 - [x] Backup hour: the nightly hour in UTC (Step 6) Decided on 2026-12-25: 20:00 Vietnam time, which is 13:00 UTC.
 - [x] Where backup alerts are sent: an e-mail address or another channel you name (Step 6) Decided on 2026-12-25: the owner's e-mail address. The sender is an open item below.
