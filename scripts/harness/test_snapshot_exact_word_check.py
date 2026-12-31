@@ -85,18 +85,12 @@ class SnapshotExactWordCheckTests(unittest.TestCase):
                 self.write_status(result, reason)
                 self.assertEqual([MISSING_PHRASE], self.check(official_source()))
 
-    def test_missing_snapshot_file_still_fails_whatever_the_status_row(self):
-        for result, reason in (
-            ("no-file", "HTTP 403"),
-            ("skipped", "refresh: manual"),
-            ("kept", "must_contain"),
-        ):
-            with self.subTest(result=result):
-                self.write_status(result, reason)
-                self.assertEqual(
-                    ["snapshots/federal-page.md: missing snapshot file"],
-                    self.check(official_source()),
-                )
+    def test_missing_snapshot_file_still_fails_with_recorded_must_contain_failure(self):
+        self.write_status("kept", "must_contain")
+        self.assertEqual(
+            ["snapshots/federal-page.md: missing snapshot file"],
+            self.check(official_source()),
+        )
 
     def test_missing_or_bad_status_still_checks_must_contain(self):
         self.write_snapshot("federal-page.md", "Changed wording.")

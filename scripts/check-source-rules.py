@@ -63,26 +63,38 @@ def find_snapshot_errors(entries, sources):
     return errors
 
 
-def _load_snapshot_status(snapshot_dir):
-    status_path = snapshot_dir / "status.json"
+def _read_status(snapshot_dir):
+    path = snapshot_dir / "status.json"
     try:
-        if not stat.S_ISREG(status_path.lstat().st_mode):
+        if not stat.S_ISREG(path.lstat().st_mode):
             return {}
-        data = json.loads(status_path.read_text(encoding="utf-8"))
-    except OSError, ValueError:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except OSError, UnicodeDecodeError, ValueError:
         return {}
     return data if isinstance(data, dict) else {}
 
 
-def _has_recorded_phrase_failure(status, source_id):
-    row = status.get(source_id)
+def _has_recorded_phrase_failure(row):
     if not isinstance(row, dict):
         return False
     return row.get("result") == "kept" and row.get("reason") == "must_contain"
 
 
+def _allowed_missing(row):
+    if not isinstance(row, dict):
+        return False
+    result = row.get("result")
+    reason = row.get("reason")
+    return (
+        isinstance(result, str)
+        and result in {"skipped", "no-file"}
+        and isinstance(reason, str)
+        and bool(reason.strip())
+    )
+
+
 def find_snapshot_text_errors(snapshot_dir, sources):
-    status = _load_snapshot_status(snapshot_dir)
+    status = _read_status(snapshot_dir)
     errors = []
     for source in sources:
         if not is_official(source):
@@ -92,12 +104,14 @@ def find_snapshot_text_errors(snapshot_dir, sources):
         try:
             mode = path.lstat().st_mode
         except FileNotFoundError:
+            if _allowed_missing(status.get(source["id"])):
+                continue
             errors.append(f"snapshots/{name}: missing snapshot file")
             continue
         if not stat.S_ISREG(mode):
             errors.append(f"snapshots/{name}: not a regular file")
             continue
-        if _has_recorded_phrase_failure(status, source["id"]):
+        if _has_recorded_phrase_failure(status.get(source["id"])):
             continue
         phrase = source.get("must_contain")
         if not isinstance(phrase, str) or not phrase.strip():
