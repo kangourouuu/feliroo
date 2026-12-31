@@ -114,7 +114,7 @@ Accepted by the owner on 2026-12-23, in [the question sets plan](../261223-1600-
 - [ ] Who may create an account with e-mail and password: anyone who registers, or only the people you name (Step 5b)
 - [ ] A Cloudflare account and an R2 bucket for the backup, created by you (Step 6, item 5a)
 - [ ] A key pair for the nightly backup: you create it, keep the private key off the server, and keep a copy you can restore from (Step 6) The tool is `age`, the example in Step 6. The owner's public key is sent when Step 6 starts; the private key stays with the owner.
-- [ ] A separate PR, approved by you, to change AGENTS.md section 7 so that snapshots reach develop only with a release, via pull request from `chore/snapshots-version-day` (before Step 1b) Approved on 2026-12-25; the PR is opened and merged separately, before the first snapshot release.
+- [ ] A separate PR, approved by you, to change AGENTS.md section 7 so that snapshots reach develop only with a release, via pull request from `chore/snapshots-` followed by the `Asia/Ho_Chi_Minh` run date as year-month-day digits, for example `chore/snapshots-2026-12-30` (before Step 1b) Approved on 2026-12-25; the PR is opened and merged separately, before the first snapshot release.
 - [x] Approval to install the Bruno command-line tool, which runs the collection in Step 5b Approved on 2026-12-25; installed in Step 5b.
 - [x] Backup hour: the nightly hour in UTC (Step 6) Decided on 2026-12-25: 20:00 Vietnam time, which is 13:00 UTC.
 - [x] Where backup alerts are sent: an e-mail address or another channel you name (Step 6) Decided on 2026-12-25: the owner's e-mail address. The sender is an open item below.

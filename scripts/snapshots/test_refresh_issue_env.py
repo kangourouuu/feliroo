@@ -56,7 +56,7 @@ class RefreshIssueEnvTests(unittest.TestCase):
 
     def make_proc(self, *, tip: str = ""):
         calls, cp = [], subprocess.CompletedProcess
-        snap = f"{tip}\trefs/heads/chore/snapshots-version-day\n" if tip else ""
+        snap = f"{tip}\trefs/heads/chore/snapshots-2026-12-20\n" if tip else ""
         replies = [
             ("gh pr list", "[]"),
             ("gh pr create", "https://e/pr/7\n"),

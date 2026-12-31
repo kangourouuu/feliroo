@@ -93,7 +93,7 @@ The reviewer is never the author. If Antigravity has no allowance left, Claude H
 
 ## 7. Branches and commits
 
-- `main` is production and `develop` is the development environment. Nobody pushes to either directly. The scheduled snapshot refresh commits changed files under `data/snapshots/` (and no other file) to `chore/snapshots-version-day`, which is deleted after merge; snapshots reach `develop` only by pull request.
+- `main` is production and `develop` is the development environment. Nobody pushes to either directly. The scheduled snapshot refresh commits changed files under `data/snapshots/` (and no other file) to `chore/snapshots-` followed by the `Asia/Ho_Chi_Minh` run date as year-month-day digits, for example `chore/snapshots-2026-12-30`, which is deleted after merge; snapshots reach `develop` only by pull request.
 - Start from `develop`. Name branches `<type>/<short-description>`, such as `feature/collect-official-pages`.
 - Commits and PR titles are `[<type>] Short description`, such as `[feature] Collect official pages`.
 - A release is a PR from `develop` to `main`. Only the user approves it.

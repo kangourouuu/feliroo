@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 SNAPSHOTS_DIR = Path(__file__).resolve().parent
+RUN_DATE, BRANCH = "2026-12-30", "chore/snapshots-2026-12-30"
 
 
 def load_module() -> Any:
@@ -76,10 +77,10 @@ class RefreshPublishWorktreeTests(unittest.TestCase):
             run_git(self.seed, "checkout", "develop", env=self.git_env)
         return sha
 
-    def test_branch_name_is_chore_snapshots_version_day(self) -> None:
-        b = "chore/snapshots-version-day"
-        self.assertEqual(b, self.mod.SNAPSHOT_BRANCH)
-        res = self.mod.prepare_publish_worktree(self.checkout, self.worktree)
+    def test_branch_name_uses_dated_snapshot_pattern(self) -> None:
+        b = BRANCH
+        self.assertFalse(hasattr(self.mod, "SNAPSHOT_BRANCH"))
+        res = self.mod.prepare_publish_worktree(self.checkout, self.worktree, run_date=RUN_DATE)
         got = run_git(res.worktree, "rev-parse", "--abbrev-ref", "HEAD", env=self.git_env)
         self.assertEqual((b, b), (res.branch, got))
         self.assertTrue(res.snapshots_dir.is_dir())
@@ -113,8 +114,8 @@ class RefreshPublishWorktreeTests(unittest.TestCase):
         self.assertEqual("", run_git(second.worktree, "status", "--porcelain"))
 
     def test_deleting_missing_branch_is_not_an_error(self) -> None:
-        self.mod.delete_snapshot_branch(self.checkout, self.mod.SNAPSHOT_BRANCH)
-        self.assertEqual("", run_git(self.checkout, "branch", "--list", self.mod.SNAPSHOT_BRANCH))
+        self.mod.delete_snapshot_branch(self.checkout, BRANCH)
+        self.assertEqual("", run_git(self.checkout, "branch", "--list", BRANCH))
 
     def test_commit_identity_is_set_on_commit_command(self) -> None:
         result = self.mod.prepare_publish_worktree(self.checkout, self.worktree)
@@ -138,20 +139,20 @@ class RefreshPublishWorktreeTests(unittest.TestCase):
         self.assertEqual("[chore] Refresh official snapshots", subject)
 
     def test_resume_uses_remote_branch_tip(self) -> None:
-        branch, wt = self.mod.SNAPSHOT_BRANCH, self.worktree
+        branch, wt, fn = BRANCH, self.worktree, self.mod.prepare_publish_worktree
         tip = self.push_branch_commit(branch, "data/snapshots/page.md", "resumed\n", "[chore] R")
         self.push_branch_commit("develop", "README.md", "newer\n", "[chore] Newer develop")
-        res = self.mod.prepare_publish_worktree(self.checkout, wt, mode="resume", remote_tip=tip)
+        res = fn(self.checkout, wt, mode="resume", remote_tip=tip, branch=branch)
         self.assertEqual(tip, res.start_tip)
         self.assertEqual("resumed\n", (res.snapshots_dir / "page.md").read_text())
 
     def test_leftover_deletes_remote_and_local_branch_before_recreate(self) -> None:
-        branch = self.mod.SNAPSHOT_BRANCH
+        branch, fn = BRANCH, self.mod.prepare_publish_worktree
         self.push_branch_commit(branch, "old.txt", "old\n", "[chore] Old snapshot")
         run_git(self.checkout, "fetch", "origin", env=self.git_env)
         run_git(self.checkout, "branch", branch, f"origin/{branch}", env=self.git_env)
         tip = self.push_branch_commit("develop", "README.md", "fresh\n", "[chore] Fresh develop")
-        result = self.mod.prepare_publish_worktree(self.checkout, self.worktree, mode="leftover")
+        result = fn(self.checkout, self.worktree, mode="leftover", branch=branch)
         self.assertEqual(tip, result.start_tip)
         self.assertFalse((result.worktree / "old.txt").exists())
         self.assertEqual("", run_git(self.checkout, "ls-remote", "--heads", "origin", branch))
@@ -165,7 +166,7 @@ class RefreshPublishWorktreeTests(unittest.TestCase):
             self.mod.prepare_publish_worktree(self.root / "missing-repo", self.worktree)
 
     def test_delete_snapshot_branch_uses_full_ref_and_deletes_local(self) -> None:
-        b = self.mod.SNAPSHOT_BRANCH
+        b = BRANCH
         h, t, bk = f"refs/heads/{b}", f"refs/tags/{b}", f"refs/heads/backup/{b}"
         run_git(self.seed, "push", "origin", f"HEAD:{bk}", f"HEAD:{t}", env=self.git_env)
         run_git(self.checkout, "branch", b, "HEAD", env=self.git_env)
@@ -186,9 +187,9 @@ class RefreshPublishWorktreeTests(unittest.TestCase):
         wt, fn = (state_dir / "publish-wt").resolve(), self.mod.prepare_publish_worktree
         calls: list[list[str]] = []
         with contextlib.chdir(state_dir):
-            res = fn(self.checkout, Path("publish-wt"), runner=make_spy(calls))
+            res = fn(self.checkout, Path("publish-wt"), run_date=RUN_DATE, runner=make_spy(calls))
         cmd = ["git", "-C", str(self.checkout.resolve()), "worktree", "add"]
         self.assertEqual(wt, res.worktree)
         self.assertTrue((wt / ".git").exists() and not (self.checkout / "publish-wt").exists())
-        self.assertIn([*cmd, "-B", self.mod.SNAPSHOT_BRANCH, str(wt), "origin/develop"], calls)
+        self.assertIn([*cmd, "-B", BRANCH, str(wt), "origin/develop"], calls)
         self.assertIn(["git", "-C", str(wt), "rev-parse", "HEAD"], calls)

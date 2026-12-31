@@ -13,7 +13,7 @@ FINISH, ERR = MOD["finish_snapshot_run"], MOD["FinishRunError"]
 PARSE_PR, UNCLOSED = MOD["parse_pr_number"], MOD["_unclosed_dispatch"]
 PICK_TIER, WRITE_REPORT = MOD["_pick_tier"], MOD["_write_report"]
 DIFF_STATS, DEF_RUNNER = MOD["_diff_stats"], MOD["default_runner"]
-TA, TB, U, REF = "A" * 40, "b" * 40, "https://e/7", "refs/heads/chore/snapshots-version-day"
+TA, TB, U, REF = "A" * 40, "b" * 40, "https://e/7", "refs/heads/chore/snapshots-2026-12-30"
 ENV = {"PATH": os.environ.get("PATH", "/usr/bin")}
 GH_ENV = ENV | {"GH_TOKEN": "tok-val"}  # nosec B105
 GC = ["git", "-c", "gc.auto=0", "-c", "maintenance.auto=false"]
@@ -23,11 +23,11 @@ class FinishRunUnitTests(unittest.TestCase):
     def setUp(self) -> None:
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.co, self.wt = self.root / "co", self.root / "wt"
-        self.co.mkdir()
-        self.wt.mkdir()
+        [d.mkdir() for d in (self.co, self.wt)]
 
     def call(self, co: Path, url: str, runner, proof: str = "1") -> str:
-        return FINISH(co, self.wt, url, proof, gh_env=GH_ENV, clean_env=ENV, runner=runner)
+        kw = {"gh_env": GH_ENV, "clean_env": ENV, "runner": runner, "branch": REF[11:]}
+        return FINISH(co, self.wt, url, proof, **kw)
 
     def make_runner(self, **ov: int | str):
         calls, cp = [], subprocess.CompletedProcess
@@ -94,7 +94,7 @@ class FinishRunUnitTests(unittest.TestCase):
         runner, calls = self.make_runner()
         did = self.call(self.co, "https://e/pr/7/", runner, "1 ok")
         self.assertEqual(did, f"snapshot-pr-7-{TA[:12].lower()}")
-        g, py, br = ["git", "-C", str(self.wt)], sys.executable, "chore/snapshots-version-day"
+        g, py, br = ["git", "-C", str(self.wt)], sys.executable, "chore/snapshots-2026-12-30"
         c, w, ar = self.co, self.wt, self.co / ".agent-runs"
         df, rl, rp = ar / "dispatch.json", ar / "run-log.jsonl", ar / "report.md"
         pt, rec = str(SPEC.with_name("pick-review-tier.py")), str(SPEC.with_name("record-run.py"))
@@ -138,7 +138,7 @@ class FinishRunUnitTests(unittest.TestCase):
         (sf := w / "data/sources.yaml").write_text("sources: []\n", "utf-8")
         (st := w / "data/snapshots/status.json").write_text("{}\n", "utf-8")
         s1 = "init -b develop|config user.name T|config user.email t@e|add .|commit -m base"
-        s2 = "update-ref refs/remotes/origin/develop HEAD|checkout -b chore/snapshots-version-day"
+        s2 = "update-ref refs/remotes/origin/develop HEAD|checkout -b chore/snapshots-2026-12-30"
         [git(w, *x.split()) for x in f"{s1}|{s2}".split("|")]
         f.write_text("v1\nv2\n", "utf-8")
         s3 = "add .|commit -m snap|checkout --detach origin/develop"
@@ -154,9 +154,9 @@ class FinishRunUnitTests(unittest.TestCase):
 
         kw = {"gh_env": GH_ENV, "clean_env": ENV, "runner": wrap}
         with contextlib.chdir(self.root):
-            res_ds = DIFF_STATS(Path("wt"), "origin/develop", DEF_RUNNER, ENV)
+            res_ds = DIFF_STATS(Path("wt"), "origin/develop", DEF_RUNNER, ENV, branch=REF[11:])
             self.assertEqual(res_ds, (1, ["data/snapshots/ca-dmv.md"]))
-            did = FINISH(Path("co"), Path("wt"), "https://e/pr/9", "1 ok", **kw)
+            did = FINISH(Path("co"), Path("wt"), "https://e/pr/9", "1 ok", branch=REF[11:], **kw)
         c, rp, rev = self.co, self.co / ".agent-runs/report.md", f"origin/develop...{REF}"
         self.assertEqual((did, calls[6][0][4]), (f"snapshot-pr-9-{branch_b[:12]}", str(sf)))
         self.assertTrue(all(cwd in (c, w) for _, cwd in calls) and str(c) in calls[3][0])

@@ -58,7 +58,7 @@ class RefreshIssuesAndOrderTests(unittest.TestCase):
 
     def make_proc(self, *, tip="", url="https://e/pr/7", ev=None, **rcs):
         calls, cp, log = [], subprocess.CompletedProcess, (ev if ev is not None else []).append
-        t = f"{tip}\trefs/heads/chore/snapshots-version-day\n" if tip else ""
+        t = f"{tip}\trefs/heads/chore/snapshots-2026-12-20\n" if tip else ""
         r1 = f"gh pr list|gh-pr-list|ghl|[];gh pr create|gh-pr-create|gh|{url}\n;pull-request|"
         r2 = "diff-check|diff|ok: 1\n;sources-and|source-check|src|1 ok\n;review-tier|tier|tier|"
         r3 = '{"tier":"High trust"};spec-check|spec-check|spec|;issues.py|issue-sync|issues|;'
@@ -120,7 +120,7 @@ class RefreshIssuesAndOrderTests(unittest.TestCase):
         self.assertRegex(did, r"^[A-Za-z0-9_-]+$")
         self.assertIn("--dispatch prev-1 --reason interrupted earlier run", by(" stop "))
         self.assertRegex(by("--stage"), r"pr .*antigravity --lines 5 .*dmv\.md --business-rule no")
-        self.assertIn(f"--branch chore/snapshots-version-day --dispatch {did}", disp)
+        self.assertIn(f"--branch chore/snapshots-2026-12-20 --dispatch {did}", disp)
         self.assertIn("--agent refresh-official-snapshots --model none --tier Normal", disp)
         self.assertRegex(by(" finish "), rf"succeeded .*NOT REVIEWED .*--reviewed-commit {TA}")
         t = (rp := ar / "report.md").read_text("utf-8")
@@ -180,9 +180,9 @@ class RefreshIssuesAndOrderTests(unittest.TestCase):
 
         kw = {"env": env, "fetch_runner": fetch, "process_runner": proc, "now": lambda: cur[0]}
         self.assertEqual(self.run_e(**kw)[0], 0)
-        tip1 = git(bare, "rev-parse", "refs/heads/chore/snapshots-version-day")
+        tip1 = git(bare, "rev-parse", f"refs/heads/{(b1 := 'chore/snapshots-2026-12-20')}")
         git(bare, "branch", "-f", "develop", tip1)
-        pr1 = {"prs": [{"number": 1, "state": "MERGED", "headRefOid": tip1}]}
+        pr1 = {"prs": [{"number": 1, "state": "MERGED", "headRefOid": tip1, "headRefName": b1}]}
         gh_st.write_text(json.dumps(pr1 | {"issues": json.loads(gh_st.read_text())["issues"]}))
         cur[:] = [datetime(2026, 12, 24, 2, tzinfo=UTC), False]
         self.assertEqual(self.run_e(**kw)[0], 0)

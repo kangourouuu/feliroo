@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 PR_TITLE, PR_BASE = "[chore] Publish official snapshots", "develop"
-SNAPSHOT_BRANCH, DEFAULT_BASE_REF = "chore/snapshots-version-day", "origin/develop"
+DEFAULT_BASE_REF = "origin/develop"
 VIETNAM_TZ, SCRIPTS_DIR = ZoneInfo("Asia/Ho_Chi_Minh"), Path(__file__).resolve().parents[1]
 DEFAULT_TEMPLATE = SCRIPTS_DIR.parent / ".github" / "pull_request_template.md"
 DEFAULT_CHECK_SCRIPT = SCRIPTS_DIR / "harness" / "check-snapshot-pull-request.py"
@@ -28,6 +28,8 @@ Proc = subprocess.CompletedProcess[str]
 Runner = Callable[[Sequence[str], Path, Mapping[str, str], str | None], Proc]
 store = Path(__file__).with_name("snapshot-store.py")
 atomic_write_text = runpy.run_path(str(store))["atomic_write_text"]
+_SB = runpy.run_path(str(Path(__file__).with_name("snapshot-branch.py")))
+resolve_branch = _SB["resolve_branch"]
 
 
 class PublishError(Exception):
@@ -116,9 +118,12 @@ def build_pr_body(
 
 
 def check_pull_request_diff(
-    worktree: Path, base_ref: str = DEFAULT_BASE_REF, runner: Runner = run_process
+    worktree: Path,
+    base_ref: str = DEFAULT_BASE_REF,
+    runner: Runner = run_process,
+    branch: str | None = None,
 ) -> str:
-    env, ref = _env(), f"{base_ref}...refs/heads/{SNAPSHOT_BRANCH}"
+    env, ref = _env(), f"{base_ref}...refs/heads/{resolve_branch(branch, error_cls=PublishError)}"
     diff = runner(["git", "diff", "--no-ext-diff", "--no-textconv", ref], worktree, env, None)
     if diff.returncode != 0:
         raise PublishError(f"git diff failed: {diff.stderr.strip()}")
@@ -137,6 +142,8 @@ def publish_pull_request(
     *,
     base_ref: str = DEFAULT_BASE_REF,
     title: str = PR_TITLE,
+    branch: str | None = None,
+    run_date: date | str | None = None,
     resume: bool = False,
     now: Callable[[], datetime] | None = None,
     runner: Runner = run_process,
@@ -146,7 +153,8 @@ def publish_pull_request(
         raise PublishError("missing GH_TOKEN")
     if title != PR_TITLE:
         raise PublishError(f"unexpected PR title: {title}")
-    check_pull_request_diff(worktree, base_ref, runner)
+    target = resolve_branch(branch, run_date or (now() if now else None), error_cls=PublishError)
+    check_pull_request_diff(worktree, base_ref, runner, branch=target)
     validate_pr_body(pr_body, DEFAULT_TEMPLATE.read_text(encoding="utf-8"))
     groups = []
     for extra in ((), ("--push",)):
@@ -163,7 +171,7 @@ def publish_pull_request(
         raise PublishError("origin push URL override refused")
     state_date: date | None = None
     if not resume:
-        helper, ref = f"credential.helper={CREDENTIAL_HELPER}", f"refs/heads/{SNAPSHOT_BRANCH}"
+        helper, ref = f"credential.helper={CREDENTIAL_HELPER}", f"refs/heads/{target}"
         push_cmd = ["git", "-c", "credential.helper=", "-c", helper, "push", "origin", ref]
         push = runner(push_cmd, worktree, _env(clean_token, prompt=True), None)
         if push.returncode != 0:
@@ -173,8 +181,8 @@ def publish_pull_request(
     with tempfile.TemporaryDirectory() as tmp:
         bp = Path(tmp) / "pr.md"
         bp.write_text(pr_body, encoding="utf-8")
-        gh = ["gh", "pr", "create", "--base", PR_BASE, "--head", SNAPSHOT_BRANCH, "--title", title]
+        gh = ["gh", "pr", "create", "--base", PR_BASE, "--head", target, "--title", title]
         pr = runner([*gh, "--body-file", str(bp)], worktree, _env(clean_token), None)
         if pr.returncode != 0:
             raise PublishError(f"gh pr create failed: {pr.stderr.strip()}")
-    return PublishResult(pr.stdout.strip(), title, PR_BASE, SNAPSHOT_BRANCH, not resume, state_date)
+    return PublishResult(pr.stdout.strip(), title, PR_BASE, target, not resume, state_date)

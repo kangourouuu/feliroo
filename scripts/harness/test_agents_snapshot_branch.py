@@ -20,7 +20,11 @@ class AgentsSnapshotBranchTest(unittest.TestCase):
         self.assertEqual(len(refresh_lines), 1)
         line = refresh_lines[0]
         self.assertIn("`data/snapshots/`", line)
-        self.assertIn("`chore/snapshots-version-day`", line)
+        self.assertIn("`chore/snapshots-`", line)
+        self.assertIn("Asia/Ho_Chi_Minh", line)
+        self.assertIn("year-month-day", line)
+        self.assertIn("`chore/snapshots-2026-12-30`", line)
+        self.assertNotIn("chore/snapshots-version-day", line)
         self.assertIn("no other file", line)
         self.assertIn("deleted after merge", line)
         self.assertRegex(line, r"reach(?:es)? `develop` only by pull request")

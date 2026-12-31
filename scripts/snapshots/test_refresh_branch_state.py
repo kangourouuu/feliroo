@@ -10,9 +10,9 @@ from unittest import TestCase
 
 SNAPSHOTS = Path(__file__).resolve().parent
 SCRIPT_PATH = SNAPSHOTS / "refresh-branch-state.py"
-BRANCH = "chore/snapshots-version-day"
-FIELDS = "number,state,headRefOid"
-PR_LIST = f"pr list --head {BRANCH} --state all --limit 1000 --json {FIELDS}".split()
+BRANCH, RUN_DATE = "chore/snapshots-2026-12-30", "2026-12-30"
+FIELDS = "number,state,headRefOid,headRefName"
+PR_LIST = f"pr list --search head:chore/snapshots- --state all --limit 1000 --json {FIELDS}".split()
 
 
 def load_module():
@@ -30,14 +30,17 @@ def git(cwd, *args):
 
 class FakeGh:
     def __init__(self, payload):
-        self.payload = payload
-        self.calls = []
+        self.payload, self.calls = payload, []
 
     def __call__(self, args):
         self.calls.append(args)
         if isinstance(self.payload, Exception):
             raise self.payload
-        return self.payload if isinstance(self.payload, str) else json.dumps(self.payload)
+        if isinstance(self.payload, str):
+            return self.payload
+        return json.dumps(
+            [{"headRefName": BRANCH} | x if isinstance(x, dict) else x for x in self.payload]
+        )
 
 
 class BranchStateCase(TestCase):
@@ -114,8 +117,10 @@ class RefreshBranchStateTests(BranchStateCase):
         new_tip = self.push_snapshot_commit("c2\n")
         gh = FakeGh([{"number": 3, "state": "MERGED", "headRefOid": old_tip}])
         state = self.mod.inspect_branch_state(self.repo, gh=gh)
-        expected = ("resume", new_tip, None)
-        self.assertEqual((state.action, state.remote_tip, state.matching_pr), expected)
+        expected = ("resume", BRANCH, new_tip, None)
+        self.assertEqual(
+            (state.action, state.branch, state.remote_tip, state.matching_pr), expected
+        )
         self.assertEqual(self.remote_tip(), new_tip)
 
     def test_branch_merged_in_ui_is_deleted_not_resumed(self):
@@ -125,7 +130,7 @@ class RefreshBranchStateTests(BranchStateCase):
             code = self.mod.main(["--repo", str(self.repo)], gh=gh)
         self.assertEqual((code, json.loads(out.getvalue())["action"]), (0, "delete_leftover"))
         self.assertEqual(self.remote_tip(), tip)
-        self.mod.delete_leftover_branch(self.repo)
+        self.mod.delete_leftover_branch(self.repo, BRANCH)
         self.assertIsNone(self.remote_tip())
         self.assertEqual(git(self.repo, "branch", "--list", BRANCH), "")
 
@@ -146,15 +151,15 @@ class RefreshBranchStateTests(BranchStateCase):
             code = self.mod.main(["--repo", str(self.repo), "--delete-leftover"], gh=gh)
         self.assertEqual((code, json.loads(out.getvalue())["matching_pr"]), (0, 11))
         self.assertIsNone(self.remote_tip())
-        self.mod.delete_leftover_branch(self.repo)
+        self.mod.delete_leftover_branch(self.repo, BRANCH)
 
     def test_new_cycle_when_no_remote_branch_and_no_open_pr(self):
         gh = FakeGh([{"number": 1, "state": "MERGED", "headRefOid": "b" * 40}])
         with redirect_stdout(StringIO()) as out:
-            code = self.mod.main(["--repo", str(self.repo)], gh=gh)
+            code = self.mod.main(["--repo", str(self.repo), "--run-date", RUN_DATE], gh=gh)
         self.assertEqual(code, 0)
-        expected = {"action": "new_cycle", "remote_tip": None, "matching_pr": None}
-        self.assertEqual(json.loads(out.getvalue()), expected)
+        exp = {"action": "new_cycle", "branch": BRANCH, "remote_tip": None, "matching_pr": None}
+        self.assertEqual(json.loads(out.getvalue()), exp)
 
     def test_stops_on_gh_failure_truncation_or_bad_payloads(self):
         bad_prs = [
@@ -166,6 +171,7 @@ class RefreshBranchStateTests(BranchStateCase):
             [{"number": 1, "state": "OPEN"}],
             [{"number": 1, "state": "DRAFT", "headRefOid": "a" * 40}],
             [{"number": 1, "state": "MERGED", "headRefOid": "short"}],
+            [{"number": 1, "state": "OPEN", "headRefOid": "a" * 40, "headRefName": ""}],
             [{"number": n, "state": "MERGED", "headRefOid": "a" * 40} for n in range(1000)],
         ]
         for payload in bad_prs:
@@ -187,4 +193,4 @@ class RefreshBranchStateTests(BranchStateCase):
         )
         for bad in bad_outputs:
             with self.assertRaises(self.mod.BranchStateError):
-                self.mod.read_remote_tip(self.repo, git_runner=lambda _r, _a, out=bad: out)
+                self.mod.read_remote_tips(self.repo, git_runner=lambda _r, _a, out=bad: out)

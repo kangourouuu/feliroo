@@ -93,6 +93,7 @@ def _run_scheduled(
     n1 = ("token-and-env", "branch-state", "due-state", "publish-worktree")
     ms = (*n1, "fetch-run", "write-snapshots", "publish-pr", "finish-run")
     tok_m, br_m, due_m, wt_m, f_m, wr_m, pr_m, fin_m = (_load(f"refresh-{s}.py") for s in ms)
+    sb_m = _load("snapshot-branch.py")
     e1 = (OSError, ValueError, zoneinfo.ZoneInfoNotFoundError, yaml.YAMLError, tok_m.TokenError)
     e2 = (br_m.BranchStateError, wt_m.WorktreeError, wr_m.SnapshotWriteError, pr_m.PublishError)
     errs = (*e1, *e2, fin_m.FinishRunError)
@@ -113,16 +114,21 @@ def _run_scheduled(
         def wt_run(c: list[str], cwd: Path, e: Mapping[str, str] | None) -> Any:
             return proc_fn(_with_git_creds(c, cred), cwd, g_env if e is None else e, None)
 
-        state = br_m.inspect_branch_state(args.checkout_dir, gh=br_gh, git_runner=br_git)
-        state_file = args.state_dir / "last-publish-date"
+        br_today = sb_m.branch_name(now() if now else None)
+        state = br_m.inspect_branch_state(args.checkout_dir, br_gh, br_git, run_date=br_today[16:])
+        sf = args.state_dir / "last-publish-date"
         if state.action != "resume":
-            due, today, last = due_m.is_publish_due(state_file, now=now)
+            due, today, last = due_m.is_publish_due(sf, now=now)
             if not due:
                 print(f"not due: last={last.isoformat() if last else 'none'} today={today}")
                 return 0
         wm, wd = WORKTREE_MODES[state.action], args.state_dir / "publish-worktree"
         co, rt = args.checkout_dir, state.remote_tip
-        wt = wt_m.prepare_publish_worktree(co, wd, mode=wm, remote_tip=rt, env=g_env, runner=wt_run)
+        br = state.branch if state.action == "resume" else br_today
+        lo = state.branch if state.action == "delete_leftover" else None
+        wt = wt_m.prepare_publish_worktree(
+            co, wd, mode=wm, remote_tip=rt, branch=br, leftover_branch=lo, env=g_env, runner=wt_run
+        )
         sources_file = wt.worktree / "data" / "sources.yaml"
         if state.action != "resume":
             opt = {k: v for k, v in (("runner", fetch_runner), ("chown_user", chown_user)) if v}
@@ -145,17 +151,18 @@ def _run_scheduled(
                 runner=lambda c, d: proc_fn(_with_git_creds(c, cred), d, g_env, None),
             )
             wt_m.commit_snapshots(wt.worktree, env=g_env, runner=wt_run)
-        diff_proof = pr_m.check_pull_request_diff(wt.worktree, runner=proc_fn)
+        diff_proof = pr_m.check_pull_request_diff(wt.worktree, branch=wt.branch, runner=proc_fn)
         src = [sys.executable, str(wt.worktree / "scripts" / "check-sources-and-questions.py")]
         src_proof = _run_checked(proc_fn, src, wt.worktree, clean_env, ValueError).strip()
         proof = src_proof or "check-sources-and-questions.py: exit 0"
         body = pr_m.build_pr_body(proof, diff_proof)
         rsm = state.action == "resume"
         res = pr_m.publish_pull_request(
-            wt.worktree, state_file, body, token, resume=rsm, now=now, runner=proc_fn
+            wt.worktree, sf, body, token, branch=wt.branch, resume=rsm, now=now, runner=proc_fn
         )
+        w, ge, ce = wt.worktree, gh_env, clean_env
         fin_m.finish_snapshot_run(
-            co, wt.worktree, res.pr_url, proof, gh_env=gh_env, clean_env=clean_env, runner=proc_fn
+            co, w, res.pr_url, proof, branch=wt.branch, gh_env=ge, clean_env=ce, runner=proc_fn
         )
         print(res.pr_url)
         return 0

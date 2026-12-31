@@ -1,12 +1,15 @@
 import json
 import os
 import re
+import runpy
 import subprocess  # nosec B404
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
-BRANCH, SCRIPTS = "chore/snapshots-version-day", Path(__file__).resolve().parents[1]
+_SB = runpy.run_path(str(Path(__file__).with_name("snapshot-branch.py")))
+resolve_branch = _SB["resolve_branch"]
+SCRIPTS = Path(__file__).resolve().parents[1]
 HARNESS, SNAP, DEF_SNAP = SCRIPTS / "harness", SCRIPTS / "snapshots", "data/snapshots/status.json"
 Env = Mapping[str, str]
 Proc = subprocess.CompletedProcess[str]
@@ -56,9 +59,11 @@ def _unclosed_dispatch(dispatch_file: Path, run_log: Path) -> str | None:
     return None if {x.get("event", "dispatch") for x in e} & {"finish", "stop"} else prev
 
 
-def _diff_stats(worktree: Path, base_ref: str, runner: Runner, env: Env) -> tuple[int, list[str]]:
-    wt = worktree.resolve()
-    rev = f"{base_ref}...refs/heads/{BRANCH}"
+def _diff_stats(
+    worktree: Path, base_ref: str, runner: Runner, env: Env, branch: str | None = None
+) -> tuple[int, list[str]]:
+    target = resolve_branch(branch, error_cls=FinishRunError)
+    wt, rev = worktree.resolve(), f"{base_ref}...refs/heads/{target}"
     cmd = ["git", "-C", str(wt), "diff", "--no-renames", "--numstat", rev]
     total, files = 0, []
     for line in _run(runner, cmd, wt, env, "git diff numstat").splitlines():
@@ -112,11 +117,13 @@ def finish_snapshot_run(
     gh_env: Env,
     clean_env: Env,
     base_ref: str = "origin/develop",
+    branch: str | None = None,
     runner: Runner = default_runner,
 ) -> str:
     pr_num = parse_pr_number(pr_url)
+    target = resolve_branch(branch, error_cls=FinishRunError)
     checkout_dir, worktree = checkout_dir.resolve(), worktree.resolve()
-    ref = f"refs/heads/{BRANCH}"
+    ref = f"refs/heads/{target}"
     rev_cmd = ["git", "-C", str(worktree), "rev-parse", "--verify", ref]
     head_sha = _run(runner, rev_cmd, worktree, clean_env, f"git rev-parse {ref}").strip()
     if not re.fullmatch(r"[0-9a-fA-F]{40,64}", head_sha):
@@ -126,11 +133,11 @@ def finish_snapshot_run(
     if prev := _unclosed_dispatch(checkout_dir / ".agent-runs" / "dispatch.json", run_log):
         st = [*rec, "stop", *rs, "--dispatch", prev, "--reason", "interrupted earlier run"]
         _run(runner, st, checkout_dir, clean_env, "record-run stop")
-    lines, changed_files = _diff_stats(worktree, base_ref, runner, clean_env)
+    lines, changed_files = _diff_stats(worktree, base_ref, runner, clean_env, branch=target)
     tier = _pick_tier(worktree, lines, changed_files, runner, clean_env)
     did = f"snapshot-pr-{pr_num}-{head_sha[:12].lower()}"
     d1 = [*rec, "dispatch", *rs, "--pr", str(pr_num), "--worktree", str(checkout_dir)]
-    d2 = ["--branch", BRANCH, "--dispatch", did, "--agent", "refresh-official-snapshots"]
+    d2 = ["--branch", target, "--dispatch", did, "--agent", "refresh-official-snapshots"]
     disp = [*d1, *d2, "--model", "none", "--tier", tier]
     _run(runner, disp, checkout_dir, clean_env, "record-run dispatch")
     report = _write_report(checkout_dir, did, changed_files, pr_url, head_sha, source_proof)

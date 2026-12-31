@@ -9,6 +9,7 @@ from unittest import TestCase, mock
 
 SCRIPT = Path(__file__).resolve().with_name("refresh-branch-state.py")
 MOD = types.SimpleNamespace(**runpy.run_path(str(SCRIPT)))
+B30, B27 = "chore/snapshots-2026-12-30", "chore/snapshots-2026-12-27"
 
 
 class RefreshBranchStateEdgeTests(TestCase):
@@ -37,10 +38,26 @@ class RefreshBranchStateEdgeTests(TestCase):
 
     def test_merged_pr_rejects_non_strict_int_number(self):
         tip = "a" * 40
-        git_out = f"{tip}\t{MOD.REMOTE_REF}\n"
+        git_out = f"{tip}\trefs/heads/{B30}\n"
         for bad_number in (True, "bad"):
-            payload = json.dumps([{"number": bad_number, "state": "MERGED", "headRefOid": tip}])
+            row = {"number": bad_number, "state": "MERGED", "headRefOid": tip, "headRefName": B30}
+            payload = json.dumps([row])
             with self.assertRaises(MOD.BranchStateError):
                 MOD.inspect_branch_state(
                     Path("."), gh=lambda _a, p=payload: p, git_runner=lambda _r, _a: git_out
                 )
+
+    def test_midnight_resume_open_pr_and_version_day(self):
+        t, fn, vd = "a" * 40, MOD.inspect_branch_state, "chore/snapshots-version-day"
+        r30, rv = f"{t}\trefs/heads/{B30}\n", f"{t}\trefs/heads/{vd}\n{t}\trefs/heads/{B27}\n"
+        self.assertEqual(
+            fn(Path("."), lambda *_: "[]", lambda *_: r30, run_date="2026-12-31").branch, B30
+        )
+        op = json.dumps([{"number": 12, "state": "OPEN", "headRefOid": t, "headRefName": B27}])
+        with self.assertRaisesRegex(MOD.BranchStateError, r"#12"):
+            fn(Path("."), lambda *_: op, lambda *_: r30)
+        p1 = {"number": 2, "state": "OPEN", "headRefOid": t, "headRefName": vd}
+        p2 = {"number": 3, "state": "MERGED", "headRefOid": t, "headRefName": B27}
+        s2 = fn(Path("."), lambda *_: json.dumps([p1, p2]), lambda *_: rv)
+        self.assertEqual((s2.action, s2.branch, s2.matching_pr), ("delete_leftover", B27, 3))
+        self.assertRaises(MOD.BranchStateError, MOD.delete_leftover_branch, Path("."), vd)
