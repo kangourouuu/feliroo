@@ -6,9 +6,9 @@ Parent: [plan.md](./plan.md). Source requirements: [phase-01 of the MVP plan](..
 
 - **Archive URL.** A source with `archive_copy` and a live refusal is requested at `https://web.archive.org/web/<archive_copy as YYYYMMDD>id_/<url>`, with the same robots.txt, agent and delay rules as live pages. `id_` returns the page without the Wayback toolbar.
 - **`captured_on` from the capture.** It is the date in the 14-digit timestamp of the final URL. A missing timestamp, or a date that differs from `archive_copy`, is rejected and recorded.
-- **Archive fallback.** Used only when live is refused: non-200 status, robots.txt disallow or skip, request failure or timeout, a disallowed or non-https redirect hop, more than 5 hops, an error caught for the source, empty text, or a `must_contain` miss. A page that only shrank is not refused and the archive is not tried. An archive result never replaces a `live` or `manual` file.
+- **Archive fallback.** Used only when live is refused: non-200 status, robots.txt disallow or skip, request failure or timeout, a disallowed or non-https redirect hop, more than 5 hops, an error caught for the source, empty text, or a `must_contain` miss. A page that only shrank is not refused and the archive is not tried. An archive result never replaces a `live` or `manual` file. Under `--retry-manual` the archive is not tried (plan.md open item 2).
 - **`--from-file ID PATH SAVED_ON`** (repeatable). Reads the file only, with no request of any kind. Byte rule only: PDF when the bytes start with `%PDF-`, HTML otherwise. Runs the B1 checks. Saves `origin: manual`, `captured_on = SAVED_ON`, `fetched_url` = the file name, no `ecfr_date`. `SAVED_ON` is required, is `YYYY-MM-DD`, and may not be later than the run date.
-- **`--retry-manual ID ...`.** Fetches the named sources live. Replaces a manual file only after the checks pass.
+- **`--retry-manual ID ...`.** Fetches the named sources live. Replaces a manual file only after the checks pass. Owner decisions in [plan.md](./plan.md#open-items): a `refresh: manual` id must be refused (open item 1), and a refused live fetch keeps the current copy with no archive attempt (open item 2). Those two decisions change this bullet.
 - **`--accept-shrink ID ...`.** Lifts only the shrink check, only for the named ids. Never lifts `must_contain`.
 - **Scope.** A run with `--from-file` or `--retry-manual` acts only on the named ids, requests nothing for the others, and copies every other file and status entry through unchanged, `last_checked` included.
 - **Exit codes.** 2 for an unknown id, an id of an `official: false` source, a bad `SAVED_ON`, or a bad path; nothing is written. 3 for any unexpected run-level error in every mode. 1 only in `--check-only`, when a source's last attempt (live or archive) fails `must_contain`.
@@ -24,11 +24,11 @@ Parent: [plan.md](./plan.md). Source requirements: [phase-01 of the MVP plan](..
 
 ## Item 2: archive fallback
 
-- **Files:** `scripts/snapshots/snapshot-run.py` (`_attempt_live` lines 67-112: a shrink returns at 106-107 with no archive; empty text and `must_contain` misses fall through at 108 and 110-112; `fetch_source_outcome` lines 175-188 calls the archive); `scripts/snapshots/snapshot-requests.py` (`USER_AGENT = "feliroo"` line 15; `fetch` lines 159-170 checks https, robots.txt and disallow for each hop, including `web.archive.org`); `scripts/snapshots/snapshot-output-rules.py` (`publish_decision` lines 121-125: an archive result is written only over an `archive` file or no file, otherwise copied as `kept`).
+- **Files:** `scripts/snapshots/snapshot-run.py` (`_attempt_live` lines 67-112: a shrink returns at 106-107 with no archive; empty text and `must_contain` misses fall through at 108 and 110-112; `fetch_source_outcome` lines 175-188 calls the archive); `scripts/snapshots/snapshot-requests.py` (`USER_AGENT = "feliroo"` line 17; `fetch` lines 159-170 checks https, robots.txt and disallow for each hop, including `web.archive.org`); `scripts/snapshots/snapshot-output-rules.py` (`publish_decision` lines 121-125: an archive result is written only over an `archive` file or no file, otherwise copied as `kept`).
 - **Red tests:** `scripts/snapshots/test_fetch_official_pages_archive_and_precedence.py` (each live refusal leads to the archive and is saved as `origin: archive`; an allowed redirect to another host is followed and does not trigger the archive; a shrink does not; the archive request sends `User-Agent: feliroo` and reads web.archive.org robots.txt first; an archive result never replaces a live or manual file). `scripts/snapshots/test_fetch_official_pages_archive_check_only.py` (`--check-only` with a failing live page and a passing archive gives exit 0).
 - **Mutation check:** change `if problem == "shrink"` (`snapshot-run.py:106`) to fall through; the shrink test in the precedence file must fail. Remove the `old_origin in ("live", "manual")` test (`snapshot-output-rules.py:122`); the precedence test must fail.
 - **Success check:** the CI unittest step passes.
-- **Status on develop:** met for the requirement text. Open item 2 of [plan.md](./plan.md#open-items) covers the retry case, where `fetch_source_outcome` skips the archive (`snapshot-run.py:177-179`).
+- **Status on develop:** met for the requirement text. The retry case is decided in [plan.md](./plan.md#open-items) open item 2: `fetch_source_outcome` skips the archive under `--retry-manual` (`snapshot-run.py:177-179`), which is the owner's decision.
 
 ## Item 3: `--from-file`
 
@@ -44,7 +44,7 @@ Parent: [plan.md](./plan.md). Source requirements: [phase-01 of the MVP plan](..
 - **Red tests:** `scripts/snapshots/test_fetch_official_pages_retry_manual.py` (requests only the named host; replaces the manual file only after the checks pass; copies everything else through). `scripts/snapshots/test_snapshot_retry_manual_direct.py` (a non-empty `retry_manual_ids` with an unnamed `refresh: manual` or `archive_copy` source is not retried; a non-retry live save does not replace an old `origin: manual` file).
 - **Mutation check:** make `replace_manual` always false (`snapshot-run.py:173`); the manual-replacement test must fail. Change `retry = sid in retry_manual_ids` to `retry = bool(retry_manual_ids)`; the direct test must fail.
 - **Success check:** the CI unittest step passes.
-- **Status on develop:** met for the flag and the replacement rule. Open items 1 and 2 of [plan.md](./plan.md#open-items) are the two points to settle: the `refresh: manual` bypass at `snapshot-run.py:163`, and the missing archive attempt at `snapshot-run.py:178`.
+- **Status on develop:** met for the flag and the replacement rule. Both owner decisions are recorded in [plan.md](./plan.md#open-items). Decision 2 (no archive attempt under retry, `snapshot-run.py:178`) matches the code. Decision 1 does not yet match it: `snapshot-run.py:163` still fetches a `refresh: manual` id live under `--retry-manual`, and the change that refuses it is a later PR.
 
 ## Item 5: `--accept-shrink`
 
@@ -56,9 +56,9 @@ Parent: [plan.md](./plan.md). Source requirements: [phase-01 of the MVP plan](..
 
 ## Item 6: scope of a manual run
 
-- **Files:** `scripts/snapshots/fetch-official-pages.py` (`_skip` returns `"not in this run"` for every unnamed id, lines 76-77, and `_collect` builds a `skipped` outcome, lines 102-105); `scripts/snapshots/snapshot-output-rules.py` (skipped with an old file is copied, lines 135-136; a complete old status entry is kept unchanged, lines 81-82, so `last_checked` is not touched); `scripts/snapshots/snapshot-output.py` (`_publish_one` lines 40-71, `write_output` lines 74-92, status written last).
+- **Files:** `scripts/snapshots/fetch-official-pages.py`: `_skip` (lines 76-77) returns `"not in this run"` for every unnamed id, but only when `--retry-manual` names ids (`retry_manual_ids` is not empty), and `_collect` builds the `skipped` outcome from it (lines 102-105). A `--from-file` run never calls `_collect`; `main` branches at line 169 (`if not args.from_file:`). Its scope comes from `scripts/snapshots/snapshot-manual-save.py:187-196`: `collect_from_file` gives each official id that was not named a `skipped` outcome with the reason `"not in this run"` (lines 189-194); `scripts/snapshots/snapshot-output-rules.py` (skipped with an old file is copied, lines 135-136; a complete old status entry is kept unchanged, lines 81-82, so `last_checked` is not touched); `scripts/snapshots/snapshot-output.py` (`_publish_one` lines 40-71, `write_output` lines 74-92, status written last).
 - **Red tests:** `scripts/snapshots/test_fetch_official_pages_scope_and_manual.py` (two `--from-file` entries send no request, save both, and copy every other file and entry through byte for byte); `scripts/snapshots/test_fetch_official_pages_output_folder.py`.
-- **Mutation check:** change `_skip` to return `None` for unnamed ids; the scope test must fail (it counts requests). Remove the `all(key in old ...)` guard at `snapshot-output-rules.py:81`; the copy-through test must fail on `last_checked`.
+- **Mutation check:** (1) For `--retry-manual`, change `_skip` (lines 76-77) to return `None` for unnamed ids; `scripts/snapshots/test_fetch_official_pages_retry_manual.py:95` must fail, because it asserts that only the named host is requested. (2) For `--from-file`, change `collect_from_file` (`scripts/snapshots/snapshot-manual-save.py:187-196`) so unnamed ids get no `skipped` outcome, for example by returning only the built outcomes; `scripts/snapshots/test_fetch_official_pages_scope_and_manual.py`, test `test_from_file_scope_copies_other_files_and_handles_missing_old_status` (line 115), must fail on the rows asserted at lines 136-138. (3) Remove the `all(key in old ...)` guard at `snapshot-output-rules.py:81`; the copy-through test must fail on `last_checked`.
 - **Success check:** the CI unittest step passes.
 - **Status on develop:** met.
 
@@ -72,15 +72,15 @@ Parent: [plan.md](./plan.md). Source requirements: [phase-01 of the MVP plan](..
 
 ## Item 8: coverage and no network
 
-- **Files:** `.github/workflows/harness-checks.yml` (lines 34-44: `coverage==7.18.0`, `coverage run -m unittest discover -s scripts/snapshots -p "test_*.py"`, `coverage report --fail-under=80 --include="scripts/snapshots/*"`); `scripts/snapshots/test_no_network.py` (patches `urlopen` and `socket`; runs a full run, an archive run and a `--from-file` run, lines 16-68).
+- **Files:** `.github/workflows/harness-checks.yml` (lines 34-44: `coverage==7.18.0`, `coverage run -m unittest discover -s scripts/snapshots -p "test_*.py"`, `coverage report --fail-under=80 --include="scripts/snapshots/*"`); `scripts/snapshots/test_no_network.py` (class `NoNetworkTests`, lines 15-71: patches `urlopen` and `socket`, passes a fake opener to every run through `kw` (lines 48-50), and runs a full run, an archive run and a `--from-file` run).
 - **Red tests:** `test_no_network.py` itself. Any network call fails the test.
-- **Mutation check:** remove `--fail-under=80` from line 44 in a temporary copy of the workflow; `scripts/harness/test_harness_checks_workflow.py` (the `--fail-under=80 --include=` assertion, line 139) must fail. Patch removal in `test_no_network.py` makes a real request; the run is then rejected.
+- **Mutation check:** remove `--fail-under=80` from line 44 in a temporary copy of the workflow; `scripts/harness/test_harness_checks_workflow.py` (the `--fail-under=80 --include=` assertion, line 139) must fail. Mutation for the no-network test: in `scripts/snapshots/fetch-official-pages.py:170`, make the fetcher ignore the given opener (always `req_m.build_opener()`); `test_no_network.py` must fail at its assertion `assertFalse(um.called or sm.called)` (line 71). Removing the patches is not a valid mutation, because every run in that test already gets the fake opener.
 - **Success check:** the CI coverage report step prints at least 80% for `scripts/snapshots/*`. This turn did not run it, so the percentage is not reported.
 - **Status on develop:** met in the workflow. The line coverage figure is unknown until CI runs.
 
 ## Open items (not met, or not settled)
 
-1. `--retry-manual` fetches `refresh: manual` sources live (`snapshot-run.py:163`), which the path rule `.agents/rules/snapshot-fetch-rules.md` does not allow. Owner decision needed (see plan.md).
-2. `--retry-manual` skips the archive (`snapshot-run.py:177-179`) where the requirement does not say so. Owner decision needed (see plan.md).
+1. `--retry-manual` still fetches `refresh: manual` sources live (`snapshot-run.py:163`). Owner decision 1 requires refusing them; the code change is a later PR (see plan.md, open item 1).
+2. `--retry-manual` skips the archive (`snapshot-run.py:177-179`). This is owner decision 2 (see plan.md, open item 2); the code matches it.
 3. The B2 test suite has not been run in this turn. The first run is the CI run on the branch.
 4. `plans/261213-1642-san-jose-grounded-chat-mvp/phase-01-collect-official-pages-from-us-server.md` still shows B2 as open (Todo, line 178).
