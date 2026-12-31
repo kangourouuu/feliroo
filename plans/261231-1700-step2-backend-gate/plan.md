@@ -33,22 +33,23 @@ One phase, one PR. It is split only if the blind plan review asks for it.
 
 ## Requirements
 
-- `backend/` gets lint, format, types, build, security, file checks, type hints and 80% line coverage in CI.
+- `backend/` gets lint, format, types, build, security and file checks through the quality gate in CI, now. Its unit tests and its 80% line coverage run in CI from the first Step 2 PR that adds a backend test file, and this PR's coverage-step test enforces that.
 - The `code-evidence` check (test strength on changed lines) covers `backend/`.
 - The gate refuses every Python file outside `scripts/` and `backend/` that has no check. Other folders stay refused.
-- `.sql` files are allowed only in `backend/db/`, and each one is run by a check or test.
+- `.sql` files are allowed only directly in `backend/db/`, and the CI job applies every one of them to the database.
 - Python modules in `backend/` use `snake_case` file names. This is an approved exception to kebab-case (AGENTS.md section 2). `scripts/` keeps kebab-case.
 - No two `backend/` modules may stop mypy with "Duplicate module named".
-- CI starts PostgreSQL with the image read from `backend/db/postgres-image.txt`, the same file the computer uses. The step design is in the phase file.
-- A dependency audit covers the hashed requirement files, starting with `requirements-snapshots.txt`, which exists on this branch.
+- CI starts PostgreSQL in the `harness-checks` job, with the image read from `backend/db/postgres-image.txt`, the same file the computer uses. The step design is in the phase file.
+- A dependency audit (`pip-audit`) covers the hashed requirement files, starting with `requirements-snapshots.txt`. A known vulnerability fails the step. The current `pillow` pin reports one, which is an owner decision in the phase file.
 
 ## Risks
 
 | Risk | Response |
 | --- | --- |
-| The gate passes with no `backend/` code, so the new checks prove nothing | The phase defines an explicit "not applicable" result for each gate check and each CI step, tested both ways. Open item 1 in the phase file. |
-| A rule change breaks existing tests that assert `backend/` is unchecked, or count the workflow's checkout and coverage steps | Those tests change in the same commit as the rule (harness-test rules). The phase file lists each one. |
-| The PR grows past 400 changed lines | Split by check (lint and types first, then CI, then the PostgreSQL job). Each part gets its own review. |
+| The gate passes with no `backend/` code, so the new checks prove nothing | The phase defines the result of each gate check with no backend code, and adds no backend CI step until backend tests exist, so no step runs over an empty folder. Open item 1 in the phase file. |
+| A rule change breaks existing tests that assert `backend/` is unchecked, or count the workflow's named steps | Those tests change in the same commit as the rule (harness-test rules). The phase file lists each one. |
+| The PR grows past 400 changed lines | Split by check (lint and types first, then CI and the PostgreSQL steps). Each part gets its own review. |
+| The pinned `pillow` version fails the audit on day one | The phase file's Open item 2 names the owner decision. |
 | AGENTS.md change is not reviewed as a guardrail change | The PR is High trust and needs owner approval. |
 | `scripts/harness/quality-gate.py` is already at the 199-line limit | The phase splits its check list into a helper module before adding any `backend/` line. |
 

@@ -17,47 +17,52 @@ Make every check that covers `scripts/` also cover `backend/`, without weakening
 
 | Where | What it does today | Effect on this phase |
 | --- | --- | --- |
-| `scripts/harness/unchecked-code.py` line 1 | `CODE_DIR = "scripts"`, one folder name. Line 26 `is_checked_python` and line 29 `folders[:1] == [CODE_DIR]` accept only `scripts/...py`. Line 3 `UNCHECKED_SUFFIXES` lists `.sql`. | Every `backend/*.py` and every `.sql` is refused today. `CODE_DIR` must become a list of folders. |
-| `scripts/harness/select-tests.py` lines 7 and 52 | Its own `CODE_DIR = "scripts"`. Line 52 walks `scripts` for test selection. | Code-evidence would not select backend tests. |
-| `scripts/harness/quality-gate.py` lines 14, 138, 141 and 155 | `CODE_DIR` from `unchecked-code.py` filters changed files (138 and 141) and feeds `compileall` (155). `bandit` and `mypy` get only the `scripts` list (151 and 152). | `backend/` gets no build, type or security check. |
-| `scripts/harness/check-test-strength.py` lines 21 and 48 | `CODE_DIR` from `select-tests.py`, used as the `git diff` path (48). | A `backend/` change escapes test strength. |
-| `scripts/harness/quality-checks.py` lines 54 and 55 | `find_bad_names` requires `[a-z0-9]+(-[a-z0-9]+)*\.py` and reports `use kebab-case`. Line 9 `MAX_LINES = 199`. The file is 148 lines. | A `backend/` snake_case file fails once it is checked. |
-| `scripts/harness/quality-gate.py` | 199 lines, the limit. | Any added line fails the file-length check, so it must shrink first (see Files). |
-| `AGENTS.md` line 19 | Section 2: "Python scripts keep their current kebab-case names." No backend exception. | The approved exception is not written yet. This PR adds it. |
-| `scripts/harness/test_unchecked_code.py` lines 52 and 99 (names list), 101 (expected unchecked list) | Assert `backend/main.py` is unchecked. | Those `backend/main.py` entries change in the same commit as the rule. |
-| `scripts/harness/test_unchecked_code_in_the_gate.py` lines 12 and 23 | Assert `backend/main.py` (line 12) and `backend/run.bash` (line 23) are unchecked. | Only line 12 changes. `backend/run.bash` is not Python, so it stays unchecked. |
-| `scripts/harness/secret-scan-scope.py` | Grep finds no `backend` in this file. | Whether it covers `backend/` is read by the implementer before the change. If it limits scope to `scripts/`, this PR adds `backend/`. |
-| `pyproject.toml` line 2 | `[tool.coverage.run] source = ["scripts"]`, so coverage measures only `scripts`. | `backend/` tests run with no coverage measure. This PR changes it. |
-| `.github/workflows/harness-checks.yml` | Line 46 runs `quality-gate.py --base origin/develop`, so the gate's checks reach CI. Coverage report steps at lines 40, 42 and 44 (`scripts/harness/*`, `scripts/*.py`, `scripts/snapshots/*`). Checkout steps at lines 18 and 58. No PostgreSQL job. | Needs a backend unittest step, a backend coverage report, a PostgreSQL job and a dependency audit. |
-| `scripts/harness/test_harness_checks_workflow.py` line 69 and 137 | Line 69 expects 2 checkout steps (`len(steps), 2`). Line 137 expects 3 coverage report steps (`len(lines), 3`). | Both change in this PR (see the test table). |
-| `scripts/harness/test_coverage_settings.py` lines 6-14 | `EXPECTED` has `"source": ["scripts"]`. | Changes with `pyproject.toml`. |
-| `requirements-snapshots.txt` | Exists on this branch. | The dependency audit covers it now. |
+| `scripts/harness/unchecked-code.py` line 1 | `CODE_DIR = "scripts"`, one folder name. Line 26 `is_checked_python` and line 29 `folders[:1] == [CODE_DIR]` accept only `scripts/...py`. Line 3 `UNCHECKED_SUFFIXES` lists `.sql`, so every `.sql` is refused. | Every `backend/*.py` and every `.sql` is refused today. `CODE_DIR` becomes a list of folders. |
+| `scripts/harness/select-tests.py` lines 7 and 52 | Its own `CODE_DIR = "scripts"`. Line 52 walks `scripts` to select tests. | Code-evidence would not select backend tests. |
+| `scripts/harness/quality-gate.py` lines 14, 17, 88 | `CODE_DIR` (line 14) comes from `unchecked-code.py`. `LINK_DIRS = ("scripts", ".agents", ".claude")` (line 17) limits the index listing at line 88, which feeds the symlinks check and the file list. | A `backend/` file reaches no check and no symlink test unless both lists include `backend`. |
+| `scripts/harness/quality-gate.py` lines 138, 141, 151, 152, 155 | Changed Python under `CODE_DIR` (138) feeds `types`, `build` and `security`. The index list under `CODE_DIR` (141) feeds the file checks. Bandit and mypy (151, 152) and `compileall` (155) use `CODE_DIR` directly. | Each use must follow the folder list. |
+| `scripts/harness/quality-gate.py` line 199 | 199 lines, the limit (`scripts/harness/quality-checks.py` line 9, `MAX_LINES = 199`). | Any added line fails the file-length check, so the check list moves out before any change (see Files). |
+| `scripts/harness/quality-checks.py` lines 54 and 55 | `find_bad_names` requires `[a-z0-9]+(-[a-z0-9]+)*\.py` and reports `use kebab-case`. The file is 148 lines. | A `backend/` snake_case file fails once it is checked. |
+| `scripts/harness/check-test-strength.py` lines 19, 21, 48 and 135 | Loads `select-tests.py`, takes its `CODE_DIR` (21), limits the `git diff` to it (48). Prints `no Python code to check` (135) when no checked file changed. | A `backend/` change escapes test strength, and a `backend/` test is not selected. |
+| `AGENTS.md` line 19 | Section 2: "Python scripts keep their current kebab-case names." No backend exception. | The exception is written by this PR. |
+| `scripts/harness/test_unchecked_code.py` lines 52, 99 and 101 | Line 52 lists `backend/main.py` and `backend/scripts/a.py` as unchecked. Lines 99 and 101 expect `backend/main.py` in the unchecked result. | These entries change in this PR (see Test cases). |
+| `scripts/harness/test_unchecked_code_in_the_gate.py` lines 12 and 23 | Line 12 lists `backend/main.py` as unchecked. Line 23 lists `backend/run.bash`. | Only line 12 changes. `.bash` has no check, so `backend/run.bash` stays unchecked. |
+| `scripts/harness/test_quality_checks.py` lines 104 to 108 | The symlink test runs over `scripts/link.py`, `.agents/skills` and `.claude/settings.json`. | `backend/link.py` is added to that list. |
+| `scripts/harness/test_quality_gate.py` lines 122 to 124 | Asserts lint and format print "not applicable" only when no Python is tracked at all, using a fake repository. | Confirms that in this repository, where `scripts/` has Python, lint and format always run. |
+| `scripts/harness/secret-scan-scope.py` | Grep finds no `backend` in this file. | The implementer reads its scope logic before changing it. |
+| `pyproject.toml` line 2 | `[tool.coverage.run] source = ["scripts"]`. | Coverage measures only `scripts`. This PR changes it. |
+| `.github/workflows/harness-checks.yml` | The `harness-checks` job runs from line 14 to line 52 (`Rule caps` is its last step). `code-evidence` starts at line 53. Checkout steps at lines 18 and 58. Coverage report steps at lines 40, 42 and 44. Line 46 runs `quality-gate.py --base origin/develop`. No PostgreSQL step. | New steps go at the end of `harness-checks`, after `Rule caps`, so the existing step positions do not move. |
+| `scripts/harness/test_harness_checks_workflow_coverage_steps.py` line 11 and line 36 | `TEST_JOB` scans only the `harness-checks` job. `is_measured` (line 36) counts only `scripts`. | Backend tests and their database must be in `harness-checks`. `is_measured` changes in this PR. |
+| `scripts/harness/test_harness_checks_workflow_parallel.py` line 34 | `self.assertEqual(len(names), 14)` counts named steps in `harness-checks`. Positions 4 to 6, 10 and 13 are asserted. | New named steps change the count (see Test cases). Positions do not move. |
+| `scripts/harness/test_harness_checks_workflow.py` lines 69, 101 and 137 | Line 69 counts 2 checkout steps. Line 101 splits the text on `persist-credentials: false` into three parts. Line 137 expects 3 coverage report steps. | None of these change, because this PR adds no checkout and no report step. |
+| `scripts/harness/test_harness_checks_workflow_snapshot_steps.py` line 55 | `WITH_OPTION` allows only `--with coverage==7.18.0` in the workflow. | The audit uses `uvx --from`, not `--with`. |
+| `docs/outer-harness-overview.md` lines 12 and 75 | Line 12 lists the CI steps. Line 75 says "Tests outside `scripts/` do not run in CI." | Line 12 names the new steps. Line 75 stays accurate, because no backend test runs in CI in this PR (see Files). |
+| `requirements-snapshots.txt` line 357 | `pillow==13.0.0`, hashed. | `pip-audit` reports a known vulnerability in this pin (see Open items). |
 
 ## Files
 
 Change:
 
-- `scripts/harness/unchecked-code.py`: `CODE_DIR` becomes a list of folders, `scripts` and `backend`. `is_checked_python` accepts `backend/...py` as well as `scripts/...py`. `.sql` counts as checked only under `backend/db/`. Other rules stay.
-- `scripts/harness/select-tests.py`: lines 7 and 52 use the same folder list, so code-evidence selects backend tests.
-- `scripts/harness/quality-gate.py`: at 199 lines, it must shrink before any change. Move the check list built in `run_gate` (lines 142 to 162) into a new helper, `scripts/harness/quality-gate-checks.py`. The helper is loaded by `runpy.run_path` the same way `check-test-strength.py` loads `select-tests.py` (line 19). Then `compileall`, `bandit`, `mypy`, `ruff` and the file checks run on `backend/` as well as `scripts/`.
+- `scripts/harness/unchecked-code.py`: `CODE_DIR` becomes a tuple, `("scripts", "backend")`. `is_checked_python` checks `folders[0] in CODE_DIR` in place of line 29. `.sql` is removed from `UNCHECKED_SUFFIXES` and checked only when the file is directly in `backend/db/` (`PurePosixPath(name).parent == PurePosixPath("backend/db")`). Nested `.sql` files stay refused.
+- `scripts/harness/select-tests.py`: line 7 becomes the same tuple. Line 52 walks every folder in it.
+- `scripts/harness/quality-gate.py`: at 199 lines it must shrink first. Move the check list built in `run_gate` (lines 142 to 162) into a new helper, `scripts/harness/quality-gate-checks.py`. The helper is loaded with `runpy.run_path`, the way `check-test-strength.py` loads `select-tests.py` (line 19). `LINK_DIRS` (line 17) gets `backend`. Lines 138, 141, 151, 152 and 155 follow the tuple. The `compileall` call (line 155) gets one call per folder.
 - `scripts/harness/quality-gate-checks.py` (new): holds the check list. Registered in `GUARDED_HARNESS` in `scripts/harness/protected-paths.py` (line 1), so it needs owner approval like the other guarded harness files.
 - `scripts/harness/protected-paths.py`: `GUARDED_HARNESS` gets the new helper's name.
 - `scripts/harness/quality-checks.py`: `find_bad_names` (lines 54 and 55) requires `snake_case` for files under `backend/` and keeps kebab-case for `scripts/`. The file stays under 199 lines, at about 150.
-- `scripts/harness/check-test-strength.py`: lines 21 and 48 follow the folder list, so the diff includes `backend/`.
+- `scripts/harness/check-test-strength.py`: lines 21 and 48 follow the tuple, so the diff includes `backend/`.
 - `scripts/harness/secret-scan-scope.py`: includes `backend/` if it limits scope to `scripts/`.
 - `pyproject.toml`: `[tool.coverage.run] source` (line 2) becomes `["scripts", "backend"]`. Guardrail path, named in the approval request.
+- `scripts/harness/test_harness_checks_workflow_coverage_steps.py` line 36: `is_measured` counts `backend` as well as `scripts`. This PR adds no backend test or report step. The test then requires both as soon as a tracked `backend/**/test_*.py` or backend Python exists (see Design).
 - `AGENTS.md` section 2 (line 19): adds the `backend/` `snake_case` exception, with the reason (Python imports cannot use hyphens). Changes no other rule.
-- `.github/workflows/harness-checks.yml`:
-  - a backend unittest step, `coverage run -m unittest discover -s backend/tests -p "test_*.py"`, before the `Combine the coverage data` step (line 37);
-  - a backend coverage report, `coverage report --fail-under=80 --include="backend/*"`;
-  - a PostgreSQL job (see Open item 2 and the design below);
-  - a dependency audit step over the hashed requirement files.
-- Existing tests that change (each one is a deliberate change, not a weakened guard):
-  - `scripts/harness/test_unchecked_code.py` lines 52, 99 and 101: `backend/main.py` moves from unchecked to checked.
-  - `scripts/harness/test_unchecked_code_in_the_gate.py` line 12: same.
-  - `scripts/harness/test_coverage_settings.py` lines 6-14: `EXPECTED` source becomes `["scripts", "backend"]`.
-  - `scripts/harness/test_harness_checks_workflow.py` line 69: checkout steps 2 to 3, because the PostgreSQL job checks out the repository to read the image file.
-  - `scripts/harness/test_harness_checks_workflow.py` line 137: coverage report steps 3 to 4.
+- `.github/workflows/harness-checks.yml`: three named steps appended after `Rule caps`, at the end of the `harness-checks` job (see Design).
+- `docs/outer-harness-overview.md` line 12 (the CI row): names the PostgreSQL start, the SQL apply and the dependency audit steps. Line 75 is kept, because no backend test runs in CI in this PR.
+- Existing tests that change (each change is named, and none weakens a guard):
+  - `scripts/harness/test_unchecked_code.py` line 52: `backend/main.py` and `backend/scripts/a.py` move from the unchecked tuple to a checked assertion. Lines 99 and 101: `backend/main.py` moves from the unchecked result to the checked result.
+  - `scripts/harness/test_unchecked_code_in_the_gate.py` line 12: `backend/main.py` moves out of the unchecked list.
+  - `scripts/harness/test_quality_checks.py` lines 104 to 108: `backend/link.py` is added to the symlink list. An added case, not a changed assertion.
+  - `scripts/harness/test_coverage_settings.py` lines 6 to 14: `EXPECTED` source becomes `["scripts", "backend"]`, matching `pyproject.toml`.
+  - `scripts/harness/test_harness_checks_workflow_parallel.py` line 34: the named-step count goes from 14 to 17. The positions the test asserts (4 to 6, 10 and 13) do not move, because the new steps are last.
+  - `scripts/harness/test_harness_checks_workflow_coverage_steps.py` line 36: `is_measured` includes `backend` (see Files above).
 
 Create:
 
@@ -65,15 +70,26 @@ Create:
 - `scripts/harness/test_backend_gate_rules.py`: the backend rules tests.
 - `scripts/harness/quality-gate-checks.py`: see above.
 
-### PostgreSQL job design
+## Design
 
-The image is not in a `services:` block. A `services:` image is a literal string, so it cannot read `backend/db/postgres-image.txt`. A `${{ ... }}` expression would read it, but the workflow test forbids `${{` (`scripts/harness/test_harness_checks_workflow.py` lines 109 and 110). So the job has a step that reads the file in shell:
+1. **One job for the database and the backend tests.** The PostgreSQL steps and the backend unit tests run in `harness-checks`. `TEST_JOB` (`test_harness_checks_workflow_coverage_steps.py` line 11) scans only that job, so a backend test in another job would fail the coverage-step test. GitHub runs each job on its own machine, so a database in another job could not serve these tests either. The outline's PostgreSQL job therefore becomes three named steps in `harness-checks`, with no new job and no new checkout.
+2. **PostgreSQL start.** The image is not in a `services:` block. A `services:` image is a literal string, so it cannot read `backend/db/postgres-image.txt`. A `${{ ... }}` expression would read it, but the workflow test forbids `${{` (`scripts/harness/test_harness_checks_workflow.py` lines 109 and 110). So the start step reads the file in shell:
 
-1. `actions/checkout@v7` with `persist-credentials: false`, the same version and setting as the other checkouts in the workflow.
-2. A step with `IMAGE="$(cat backend/db/postgres-image.txt)"`, then `docker run -d` with the image, on `127.0.0.1:5432`, with a test-only password written in the step.
-3. A bounded wait loop (a fixed number of tries) until the database accepts a connection. The loop fails the job when the time runs out.
+   ```
+   IMAGE="$(cat backend/db/postgres-image.txt)"; docker run -d --name feliroo-postgres -e POSTGRES_PASSWORD=ci-only-test-value -p 127.0.0.1:5432:5432 "$IMAGE"; for attempt in $(seq 1 30); do docker exec feliroo-postgres pg_isready -U postgres && exit 0; sleep 2; done; exit 1
+   ```
 
-The job uses the image file, not a literal image name, so the workflow test asserts the step reads the file and the workflow contains no image literal.
+   The loop is bounded, so the step fails when the database never accepts a connection.
+3. **SQL apply.** Every `.sql` file directly in `backend/db/` is applied in name order, and the step stops on the first error:
+
+   ```
+   find backend/db -maxdepth 1 -name '*.sql' | sort | while read -r file; do docker exec -i feliroo-postgres psql -v ON_ERROR_STOP=1 -U postgres -d postgres < "$file" || exit 1; done
+   ```
+
+   The gate checks the same set: a `.sql` file is accepted only directly in `backend/db/` (Files, `unchecked-code.py`). A nested file is refused by the gate and never applied. The two rules use one folder and one depth, and a test asserts both.
+4. **Dependency audit.** One step, `uvx --from pip-audit==2.10.1 pip-audit -r requirements-snapshots.txt --no-deps --disable-pip`. `uvx` comes with the `uv==0.13.14` that the job already installs. `uvx --from` is not `--with`, so the workflow test (`test_harness_checks_workflow_snapshot_steps.py` line 55) still passes. `--disable-pip` avoids a virtual environment. pip-audit exits 1 on a known vulnerability, so the step fails the job. Run in a scratch copy on macOS, the `--no-deps --disable-pip` form ran and reported one finding (see Open items 2). The form without them failed earlier while creating a virtual environment (`ensurepip` aborted), so the flags are part of the command.
+5. **Backend unit tests and backend coverage report: deferred to the first Step 2 PR that adds backend code.** This PR tracks no backend test and no backend Python other than `backend/db/postgres-image.txt`. A backend unit test step or coverage report step with no backend code would exit 1 (`coverage report` prints "No data to report"; `unittest discover` exits 1 for a missing folder and 5 for an empty one, reproduced here). So neither step exists in this PR, and no shell wrapper is needed. `test_harness_checks_workflow_coverage_steps.py` enforces both steps from the first backend file, because `is_measured` now counts `backend`. The Step 2 PR also moves the PostgreSQL start step ahead of the backend unit test step.
+6. **Coverage config.** `pyproject.toml` (`source`) includes `backend`, so the first backend run measures it.
 
 ## Test cases (write first, run, confirm they fail for the expected reason, commit)
 
@@ -81,85 +97,91 @@ The job uses the image file, not a literal image name, so the workflow test asse
 
 | File | Test | Fails today because | Passes after |
 | --- | --- | --- | --- |
-| `test_unchecked_code.py` | `backend/app/main.py` (and any `backend/` Python) is checked | `is_checked_python` rejects it | checked |
-| `test_unchecked_code.py` | `app/main.py`, `web/x.py`, `scripts.py`, `Scripts/a.py`, `backend/scripts/a.py` stay unchecked | none, guard | unchanged |
+| `test_unchecked_code.py` | `backend/app/main.py` (and any `backend/` Python, including `backend/scripts/a.py`) is checked | `is_checked_python` rejects it | checked |
+| `test_unchecked_code.py` | `app/main.py`, `web/x.py`, `scripts.py`, `Scripts/a.py` stay unchecked | none, guard | unchanged |
 | `test_unchecked_code.py` | `backend/db/schema.sql` is checked | `.sql` is always unchecked | checked |
-| `test_unchecked_code.py` | `backend/schema.sql`, `scripts/a.sql`, `db/a.sql` stay unchecked | none, guard | unchanged |
+| `test_unchecked_code.py` | `backend/schema.sql`, `backend/db/nested/x.sql`, `scripts/a.sql`, `db/a.sql` stay unchecked | none, guard | unchanged |
 | `test_unchecked_code.py` | `backend/.hidden/x.py`, `backend/__pycache__/x.py` stay unchecked | none, guard | unchanged |
+| `test_unchecked_code_in_the_gate.py` | `backend/run.bash` stays unchecked | none, guard | unchanged |
 | `test_quality_checks.py` (names, line 32) | `backend/user_store.py` passes the names check | kebab-case only | passes |
 | `test_quality_checks.py` (names) | `backend/user-store.py` fails with "use snake_case" | the hyphen name passes the kebab-case rule today, so the test fails today | fails with "use snake_case" |
 | `test_quality_checks.py` (names) | `scripts/user_store.py` still fails with "use kebab-case" | kebab-case rule, guard | still fails, guard |
 | `test_quality_checks.py` (names) | `backend/tests/test_user_store.py` passes | `test_*` rule, guard | passes, guard |
-| `test_quality_gate.py` | the gate runs `compileall`, `bandit` and `mypy` on `backend/` when a `backend/` Python file changes | `CODE_DIR` is one folder (`quality-gate.py` line 14 and 155) | runs |
+| `test_quality_checks.py` (symlinks, lines 104 to 108) | a symlink `backend/link.py` in the index fails the symlinks check | `LINK_DIRS` does not list `backend` | fails |
+| `test_quality_gate.py` | the gate runs `compileall`, `bandit` and `mypy` on `backend/` when a `backend/` Python file changes | `CODE_DIR` is one folder (`quality-gate.py` lines 14 and 155) | runs |
 | `test_quality_gate.py` | a `backend/` change with a 200-line file fails the line-limit check | not checked | fails with the line-limit message (`quality-checks.py` line 44) |
 | `test_quality_gate.py` | a `backend/` change with a `#` comment fails the comments check | not checked | fails |
+| `test_quality_gate.py` | a PR that changes only docs prints `types`, `build` and `security` as "not applicable" and exits 0 | no backend Python yet; the rule already exists for `scripts/` (`quality-gate.py` lines 166 and 169) | "not applicable", guard |
+| `test_quality_gate.py` | a PR that changes a `backend/` Python file runs `types`, `build` and `security` on it | `CODE_DIR` is one folder | runs |
 | `test_check_test_strength.py` | a `backend/` change with no test is reported by `code-evidence` | diff limited to `CODE_DIR` (`check-test-strength.py` line 48) | reported |
 | `test_check_test_strength.py` | a `backend/` change with a test that fails when the change is mutated is accepted, and the same change with that test removed is reported | diff excludes `backend/`, so neither case is reported | both as expected |
 | `test_backend_gate_rules.py` | the mypy command includes the setting that stops "Duplicate module named" for `backend/a/util.py` and `backend/b/util.py`. The unit test checks the command text only (fake runner). The real result is in Open item 3. | command lacks the setting | command includes the setting |
-| `test_backend_gate_rules.py` | `.sql` under `backend/` but outside `backend/db/` is refused, same message | `.sql` is always refused | refused, guard |
-| `test_backend_gate_rules.py` | a `backend/db/*.sql` file with no CI job that runs it is refused | not implemented | refused |
-| `test_backend_gate_rules.py` | with no backend Python, each gate check prints "not applicable" and the gate exits 0 | the empty-list rule already exists (`quality-gate.py` lines 166 to 169) | "not applicable", guard |
-| `test_backend_gate_rules.py` | with backend Python present, a check that returns no result is a failure, not "not applicable" | backend Python is never checked today | failure |
-| `test_harness_checks_workflow.py` line 137 | the workflow has 4 coverage report steps, the new one `--fail-under=80 --include="backend/*"` | 3 steps | 4 steps |
-| `test_harness_checks_workflow.py` line 69 | the workflow has 3 checkout steps, each with `persist-credentials: false` | 2 steps | 3 steps |
-| `test_harness_checks_workflow.py` | the PostgreSQL step reads `backend/db/postgres-image.txt` and the workflow contains no image literal | no step | present |
-| `test_harness_checks_workflow.py` | the backend unittest and coverage steps run only when Python files exist under `backend/`, and otherwise print "not applicable" and exit 0 | no step | present |
-| `test_harness_checks_workflow.py` | a dependency audit step runs over every hashed requirement file, starting with `requirements-snapshots.txt` | no step | present |
-| `test_harness_checks_workflow.py` | every new CI step runs the exact command listed in the test file | no step | matches |
+| `test_backend_gate_rules.py` | with no tracked Python at all, lint and format print "not applicable" (already tested with a fake repository) | none, guard | unchanged |
+| `test_harness_checks_workflow_parallel.py` line 34 | `harness-checks` has 17 named steps. The positions 4 to 6, 10 and 13 are unchanged. | 14 named steps | 17 named steps |
+| `test_harness_checks_workflow_coverage_steps.py` | a tracked `backend/**/test_*.py` requires a backend unit test step and a backend report step (`is_measured` counts `backend`) | `is_measured` counts only `scripts` | required |
+| `test_harness_checks_workflow.py` | the workflow has a `Start PostgreSQL from the image file` step that reads `backend/db/postgres-image.txt` and the workflow contains no image literal | no step | present |
+| `test_harness_checks_workflow.py` | the SQL apply step uses the same folder and depth as `unchecked-code.py` (`backend/db`, `-maxdepth 1`, `*.sql`) | no step | same |
+| `test_harness_checks_workflow.py` | the audit step runs the exact command in Design item 4 | no step | present |
+| `test_harness_checks_workflow.py` lines 69, 101 and 137 | checkouts 2, three parts on `persist-credentials: false`, coverage report steps 3 | the same | unchanged, guard |
 | `test_harness_checks_workflow.py` | permissions stay `contents: read`, checkout has `persist-credentials: false`, no `pull_request_target`, no `${{` in the workflow | none, guard | unchanged |
-| `test_coverage_settings.py` lines 6-14 | `EXPECTED` source includes `backend` and `pyproject.toml` line 2 matches it | source is `["scripts"]` | matches |
+| `test_coverage_settings.py` lines 6 to 14 | `EXPECTED` source includes `backend` and `pyproject.toml` line 2 matches it | source is `["scripts"]` | matches |
 
-Changing a guard row is not allowed in this PR. The "is unchecked" assertions for `backend/` that the Files section lists are the only changed rows in the unchecked tests.
+Changing a guard row is not allowed in this PR. The named changes are the rows in Files above, and no other existing assertion changes.
 
 ## Steps
 
 1. Write the tests above, including the changed assertions with their new values. Run each changed test file with `python3 -m unittest <test file name>`, one file at a time. Confirm each new test fails for the reason in the table. Commit as `[chore] Add tests for the backend gate`. Do not commit code in this commit.
-2. Split `quality-gate.py` (move the check list to `quality-gate-checks.py`, register it in `protected-paths.py`). Change `unchecked-code.py`, `select-tests.py`, `quality-checks.py`, `quality-gate.py`, `check-test-strength.py`, `secret-scan-scope.py` and `pyproject.toml` until their tests pass. Update the old "backend is unchecked" assertions in the same commit. Run each changed test file with `python3 -m unittest <test file name>`.
-3. Add `backend/db/postgres-image.txt`, the backend CI steps, the PostgreSQL job and the dependency audit step to `harness-checks.yml`. Run `python3 -m unittest <test file name>` for `test_harness_checks_workflow.py` and its siblings.
+2. Split `quality-gate.py` (move the check list to `quality-gate-checks.py`, register it in `protected-paths.py`). Change `unchecked-code.py`, `select-tests.py`, `quality-checks.py`, `quality-gate.py` (including `LINK_DIRS`), `check-test-strength.py`, `secret-scan-scope.py` and `pyproject.toml` until their tests pass. Change `is_measured` in the coverage-step test. Update the old "backend is unchecked" assertions in the same commit. Run each changed test file with `python3 -m unittest <test file name>`.
+3. Add `backend/db/postgres-image.txt`, the three named steps at the end of `harness-checks` and the docs line 12 change. Run `python3 -m unittest <test file name>` for each `test_harness_checks_workflow*.py` file.
 4. Update AGENTS.md section 2 with the exception. Do not change any other rule in AGENTS.md.
 5. Open a PR into `develop` with the template filled in. Name the head commit in the body. Name the `Corrects a defect from PR` line with `none` unless blame finds a PR that introduced a defect this PR fixes.
 6. Blind PR review as AGENTS.md section 6 step 7 requires. Owner approval, then squash merge.
 
 ## Open items for the blind plan review
 
-1. Empty backend. With no backend code, each step behaves as follows. The reviewer confirms this table.
+1. Empty backend. With no backend code, each gate check and CI step behaves as follows. The reviewer confirms this table.
 
-   | Step | Result with no backend Python | Source |
+   | Check or step | With no backend Python | Source |
    | --- | --- | --- |
-   | Gate checks (lint, format, types, build, security, file checks, code-evidence) | prints "not applicable" and the gate exits 0 | `quality-gate.py` lines 166 to 169 |
-   | CI backend coverage report, `--include="backend/*"` | exits 1 with "No data to report", so the step is wrapped in a shell check that prints "not applicable" when no `backend/**/*.py` exists. This PR has no backend Python, so the wrap is needed here. | Not reproduced here, because `coverage` is not installed on this machine. The reviewer confirms it by running `coverage report` with no data. |
-   | CI backend unittest, `discover -s backend/tests` | exit 1 when the folder is missing, exit 5 when it is empty. The same shell check covers both. | Reproduced with `python3 -m unittest discover` on this machine. |
-   | PostgreSQL job | starts the container and waits. It runs no test in this PR. | Step design above. |
+   | `lint`, `format` | run over every tracked Python file, which includes `scripts/`. They print `pass` or `FAIL`, not "not applicable". "Not applicable" only when no Python is tracked at all. | `quality-gate.py` lines 136 and 137 (`judged`, `linted`); `test_quality_gate.py` lines 122 to 124 |
+   | `types`, `build`, `security` | print "not applicable" when no changed Python file is under `CODE_DIR`. | `quality-gate.py` lines 138, 166 and 169 |
+   | `line-limit`, `names`, `comments`, `test-isolation` | run over the index entries under `CODE_DIR`, which include `scripts/`. | `quality-gate.py` line 141 |
+   | `symlinks` | runs over the index entries under `LINK_DIRS`. | `quality-gate.py` lines 17 and 88 |
+   | `unchecked-code` | prints "not applicable" when the change lists no names; otherwise `pass` or `FAIL`. | `unchecked-code.py` `report_unchecked_code` |
+   | `code-evidence` | prints "no Python code to check" when no checked file changed. | `check-test-strength.py` line 135 |
+   | CI backend unit test and coverage report steps | not in this PR. See Design item 5. | Reproduced: unittest exits 1 for a missing folder and 5 for an empty one. The coverage exit 1 is not reproduced here, because `coverage` is not installed on this machine. |
 
-   The recommendation is "not applicable" with a test for both cases. With backend Python present, a check that returns no result fails (test row above).
-2. The PostgreSQL job runs no test in this PR. This PR has no search test, and the outline adds those in Step 2. The job is in this PR because the outline puts it in the gate PR. The reviewer decides whether the job waits for the PR that adds the search tests.
-   The `.sql` rule: each `backend/db/*.sql` must be applied by the job or refused by the gate. The job applies every file in `backend/db/` that the gate lists. The reviewer confirms this is enough.
+   The recommendation is to keep these results, with a test for each row that changes.
+2. Known vulnerability in the pinned requirements. The audit fails on a known vulnerability, as the reviewer asked. Run on this branch's `requirements-snapshots.txt` with the command in Design item 4, pip-audit reports `pillow 13.0.0`, CVE-2026-137940, and lists no fix version. As written, this PR's `harness-checks` run is red on the current pin. The owner decides one of two options, and the PR cannot go green until one is chosen:
+   - A separate PR upgrades `pillow` with new hashes, or removes it from the requirements, and this PR waits for it to merge.
+   - An explicit, reviewed allowance for `CVE-2026-137940` in the audit command (`--ignore-vuln CVE-2026-137940`), with the reason in the PR body.
 3. Mypy and "Duplicate module named". The unit test checks the command text only, because the stubbed runner never runs mypy. A fake runner passes whether or not the setting is present. The real proof is a real mypy run:
    - on a throwaway tree with `backend/a/util.py` and `backend/b/util.py`, with and without the setting, and the output recorded in the PR body;
    - and CI's `types` step, which runs the real mypy on the PR head.
    The setting is chosen by the implementer from those results (for example `explicit_package_bases`). The reviewer checks the recorded output, not the unit test.
 4. Coverage target for backend. The plan uses 80%, the same as the other folders, per the outline. No exception is made.
-5. Whether a PR that changes only `AGENTS.md` and no code needs the backend steps. The plan says no change to the set of checks.
-6. Dependency audit. The tool is `pip-audit`, a new package, with its version pinned in the PR and its reason stated there (AGENTS.md section 2). The audit covers `requirements-snapshots.txt` now, and `requirements-backend.txt` when Step 2 adds it. The reviewer decides whether a known vulnerability fails the step or only reports it.
+5. Whether a PR that changes only `AGENTS.md` and no code needs the backend steps. The plan says no change to the set of checks, and no backend step exists in this PR (Design item 5).
+6. The PostgreSQL steps run no database test in this PR, because no search test exists yet. The outline puts them in this PR. The reviewer decides whether they wait for the Step 2 PR that adds the search tests.
 
 ## Risks
 
 | Risk | Response |
 | --- | --- |
-| The gate changes make `scripts/` checks stricter by mistake | Every `scripts/` test that this PR does not name in the Files section stays unchanged and must pass. The named changes are the `test_coverage_settings.py` values and the two workflow counts. |
-| `CODE_DIR` is read in several places, and one reader is missed | Each reader is listed in the Current state table, and the test rows cover the gate (`quality-gate.py`), test strength (`check-test-strength.py`) and the unchecked list (`unchecked-code.py`). |
+| The gate changes make `scripts/` checks stricter by mistake | Every `scripts/` test that this PR does not name in Files stays unchanged and must pass. The named changes are listed in Files. |
+| `CODE_DIR` or `LINK_DIRS` is read in a place the plan misses | Each reader is in the Current state table, and the test rows cover the gate, test selection, test strength, the unchecked list and the symlinks check. |
 | A CI step runs a different command from the local check | Each new step has a workflow test that compares the command. |
 | Test strength does not see `backend/` | The `check-test-strength` rows cover it, with a case that a test notices the change. |
-| The image digest drifts from the file | The workflow test checks the step reads the file and that the workflow holds no image literal. |
+| The `ci-only-test-value` password literal trips the secrets check | The implementer runs the secrets check on the workflow change and records the result. If it trips, the value is moved to a named variable and the finding is recorded in the PR body. |
+| The pinned `pillow` fails the audit | Open item 2. |
 | `quality-gate.py` grows past 199 lines | The check list moves to `quality-gate-checks.py` before any `backend/` line is added. |
 
 ## Success check
 
 - Every test row that is not a guard row passes on the PR head, and each one was seen failing before the code change (recorded in the PR body).
-- The guard rows are exempt from the fail-first check, because they describe behavior already on the branch. They are lines 85, 87, 88, 91, 92, 99, 101 and 109 of this file.
+- The guard rows are exempt from the fail-first check, because they describe behavior already on the branch. They are lines 101, 103, 104, 105, 108, 109, 114, 119, 125 and 126 of this file.
 - `python3 scripts/harness/quality-gate.py --base origin/develop` passes on the PR head. The output is quoted in the PR body.
 - A throwaway branch with `backend/app/user-store.py` (hyphen) is refused by the names check with "use snake_case". The same file with `snake_case` passes. Recorded in the PR body, then deleted.
-- The `harness-checks` and `code-evidence` runs are green on the latest head.
+- The `harness-checks` and `code-evidence` runs are green on the latest head, after Open item 2 is decided.
 
 ## Security
 
