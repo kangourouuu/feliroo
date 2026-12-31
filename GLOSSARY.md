@@ -49,7 +49,7 @@ In `scripts/check-question-rules.py`, a question's visible jurisdictions include
 - `access`: `auto` (plain script succeeded on `verified_on`) or `blocked` (refused; most also refuse a normal browser there and must be retested from a U.S. server).
 - `archive_copy`: Date of the Internet Archive copy read to confirm a `blocked` page (may be older than the live page).
 - `recheck_on`: Date when the source content is expected to change.
-- `must_contain`: One short phrase that must appear in the saved text of every official source. Matching ignores case, extra spaces, markdown marks and link addresses. A page without it is rejected.
+- `must_contain`: One short phrase that must appear in the saved text of every official source. Matching ignores only markdown marks and link addresses. Case, spaces, quotes and dashes must match exactly. A page without it is rejected.
 - `official`: `false` marks a reference, a public-agency page that is not on a government domain (`sac-library-english-learning`, `egace-esl-citizenship`). The flag is set by hand and never derived from a domain. A reference is links only: no saved text, never proof, never a referral contact, no `must_contain`, and no question may list it. The app shows its title and link with the label "More information, not an official source". Without the field a source is official.
 - `refresh`: `manual` marks a source that a person saves by hand because automatic fetching is refused (`fda-personal-importation`, `edd-unemployment`). The daily run skips it.
 

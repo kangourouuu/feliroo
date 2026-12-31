@@ -57,7 +57,7 @@ After each merge, the orchestrator also saves the output of `gh pr view <number>
 4. **Red.** Write the tests, run them, and confirm they fail for the expected reason. Commit them.
 5. **Green.** Write the least code that passes. Do not weaken a test to make it pass. If a test is wrong, say why in the PR.
 6. **Pull request.** Push and open a PR into `develop` with the template filled in.
-7. **Blind PR review.** A fresh agent gets the PR and this file, not the author's reasoning. It checks out the branch, runs the tests, and posts `PASS` or `CHANGES NEEDED`, with the reviewed commit hash and evidence, on the PR.
+7. **Blind PR review.** A fresh agent gets the PR and this file, not the author's reasoning. It checks out the branch, inspects the diff and repository, reads the PR's GitHub Actions checks on the reviewed commit without running tests or the quality gate locally, and posts `PASS` or `CHANGES NEEDED`, with the reviewed commit hash and CI check evidence, on the PR.
 8. **Fix or merge.** Findings go back to an implementing agent, then to a new review. Squash merge into `develop` only after `PASS` on the latest commit and green checks. After three rounds without a pass, ask the user. After any dispatch call, including a re-dispatch, the worker rewrites .agent-runs/report.md, because the report must be newer than .agent-runs/dispatch.json. The report also names its dispatch, once and outside a code block, on a line of its own: `**Dispatch:** <dispatch id>`. The id is the `--dispatch-id` value in the `worker_done` command of the worker's newest Orca preamble, and a follow-up brings a new preamble with a new id. `record-run.py finish` refuses a report that names another dispatch, and records `missing` for a report that names none.
 9. **Cleanup.** After the merge, run `python3 scripts/harness/cleanup-pr-branches.py <number>` as a dry run, then `python3 scripts/harness/cleanup-pr-branches.py <number> --apply`. If the script stops, ask the user before continuing. The script does not check these rules, which still apply: never delete `main` or `develop`, and delete chats or sessions outside Orca only after the user approves the list.
 
@@ -84,9 +84,16 @@ A PR with more than 400 changed lines (additions plus deletions) is not sent to 
 
 The reviewer is never the author. If Antigravity has no allowance left, Claude Haiku 5.5 takes its implementation work, and a fresh Claude Opus 5.6 agent with no author context reviews any work, at any size and tier, or Antigravity Gemini 4 Neon does when Claude has no allowance. A blind reviewer may be the same model as the author.
 
+**Snapshot PR exception.** A PR whose changed files are all generated files under `data/snapshots/` may exceed 400 changed lines, is reviewed at High trust, and still follows the snapshot merge path. Its blind review uses Claude Opus 5.6, or Gemini 4 Neon only as the named fallback when Claude has no allowance. Every snapshot PR requires four merge path steps in order on its latest head (a new push dismisses approval):
+
+- **Step 0.** A dispatch record, fresh `.agent-runs/report.md`, and finish record in the run log.
+- **Step 1.** Evaluation passing on the latest head (`scripts/check-sources-and-questions.py`, snapshot quote checks, and the model run).
+- **Step 2.** A blind-review `PASS` comment on the latest head with `PASS` on line 1, `Reviewer: claude-opus-5-6` or `Reviewer: gemini-4-neon` on line 2, `Fallback: Claude has no allowance` on line 3 only for `gemini-4-neon`, and the full head commit on a `Reviewed commit` line after those lines, following the CI-only review rule without running tests or `quality-gate.py` locally.
+- **Step 3.** Owner approval from `kangourouuu` on the latest head.
+
 ## 7. Branches and commits
 
-- `main` is production and `develop` is the development environment. Nobody pushes to either directly. The scheduled snapshot refresh commits changed files under `data/snapshots/` directly to `develop`, and no other file.
+- `main` is production and `develop` is the development environment. Nobody pushes to either directly. The scheduled snapshot refresh commits changed files under `data/snapshots/` (and no other file) to `chore/snapshots-` followed by the `Asia/Ho_Chi_Minh` run date as year-month-day digits, for example `chore/snapshots-2026-12-30`, which is deleted after merge; snapshots reach `develop` only by pull request.
 - Start from `develop`. Name branches `<type>/<short-description>`, such as `feature/collect-official-pages`.
 - Commits and PR titles are `[<type>] Short description`, such as `[feature] Collect official pages`.
 - A release is a PR from `develop` to `main`. Only the user approves it.

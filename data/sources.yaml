@@ -325,7 +325,7 @@ sources:
       topics: [id-and-driving],
       title: "Acceptable Identification at the TSA Checkpoint",
       url: "https://www.tsa.gov/travel/security-screening/identification",
-      must_contain: "Permanent Resident Card",
+      must_contain: "Permanent resident card",
       retry_result: "2026-12-23 HTTP 403 with a plain request",
     }
   - {
@@ -500,7 +500,7 @@ sources:
       topics: [id-and-driving],
       title: "Driver's Handbook, Section 2",
       url: "https://www.dmv.ca.gov/portal/handbook/california-driver-handbook/getting-an-instruction-permit-and-drivers-license/",
-      must_contain: "proof of identity",
+      must_contain: "Proof of identity",
     }
   - {
       id: dmv-handbook-insurance,
@@ -583,7 +583,7 @@ sources:
       topics: [healthcare],
       title: "Eligibility and Enrollment",
       url: "https://www.coveredca.com/enrollment",
-      must_contain: "open enrollment",
+      must_contain: "Open Enrollment",
     }
   - {
       id: coveredca-get-help,
@@ -605,7 +605,7 @@ sources:
       title: "Medi-Cal Fee-for-Service Transition",
       url: "https://www.dhcs.ca.gov/medi-cal/updates/fee-for-service-transition/",
       recheck_on: 2027-01-01,
-      must_contain: "fee-for-service",
+      must_contain: "Fee-for-Service",
       retry_result: "2026-12-23 HTTP 403 with a plain request",
     }
   - {
@@ -630,7 +630,7 @@ sources:
       title: "Immigration Status and Changes to Medi-Cal Eligibility",
       url: "https://www.dhcs.ca.gov/immigration-status-and-changes-to-medi-cal-eligibility/",
       recheck_on: 2027-07-01,
-      must_contain: "fee-for-service",
+      must_contain: "Fee-for-Service",
       retry_result: "2026-12-23 HTTP 403 with a plain request",
     }
   - {
@@ -812,7 +812,7 @@ sources:
       topics: [housing],
       title: "Superior Court Self-Help",
       url: "https://santaclara.courts.ca.gov/self-help",
-      must_contain: "self-help",
+      must_contain: "Self-Help",
     }
 
   - {
@@ -935,7 +935,7 @@ sources:
       topics: [healthcare, arrival-and-status],
       title: "Cash Assistance Program for Immigrants (CAPI)",
       url: "https://ha.saccounty.gov/content/ha/us/en/benefits/refugees/capi.html",
-      must_contain: "ineligible for SSI/SSP solely due to their immigration status",
+      must_contain: "solely due to their immigration status",
     }
   - {
       id: sac-county-fair-housing,
@@ -1012,7 +1012,7 @@ sources:
       topics: [housing],
       title: "Tenant Protection Program, Landlords",
       url: "https://www.cityofsacramento.gov/community-development/code-compliance/rental-info-hub/tenant-protection-program/landlords",
-      must_contain: "single-family",
+      must_contain: "Single-family",
     }
   - {
       id: sac-rent-cap-notice-2026,

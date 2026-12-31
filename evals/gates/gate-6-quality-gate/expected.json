@@ -1,1 +1,1 @@
-{ "failed": [6], "rule": "the review must report quality-gate.py exit 0" }
+{ "failed": [6], "rule": "the harness-checks CI check must pass on the reviewed head" }

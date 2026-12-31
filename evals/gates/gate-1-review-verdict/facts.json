@@ -3,7 +3,7 @@
     "comments": [
       {
         "authorAssociation": "OWNER",
-        "body": "CHANGES NEEDED\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n`quality-gate.py`: exit 1",
+        "body": "CHANGES NEEDED\nReviewer: claude-opus-5-6\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n## Findings\n\n1. `scripts/harness/check-merge-gates.py:1` fails.",
         "createdAt": "2026-12-15T10:01:00Z"
       }
     ]

@@ -28,7 +28,7 @@ STEPS_IN_ORDER = {
     "code-evidence": (SYSTEM_INSTALL,),
 }
 INSTALLS = (SYSTEM_INSTALL, MAKE_ENVIRONMENT, FILL_ENVIRONMENT)
-TEST_RUN = re.compile(r"unittest|check-test-strength\.py")
+TEST_RUN = re.compile(r"unittest|run-harness-tests\.py|check-test-strength\.py")
 WITH_OPTION = re.compile(r"--with(?:-\S+)?[ =]\S+")
 PIN = re.compile(r"[a-z0-9-]+==\S+(?: --hash=sha256:[0-9a-f]{64})+")
 
@@ -107,9 +107,13 @@ class SnapshotStepsTest(unittest.TestCase):
         self.assertIn("harness-checks: steps out of order", find_workflow_problems(swapped))
 
     def test_running_tests_before_an_install_is_reported(self):
-        early = "        run: python3 -m unittest\n"
-        for job in STEPS_IN_ORDER:
-            with self.subTest(job=job):
+        cases = (
+            ("harness-checks", "        run: python3 -m unittest\n"),
+            ("harness-checks", "        run: python3 scripts/harness/run-harness-tests.py\n"),
+            ("code-evidence", "        run: python3 -m unittest\n"),
+        )
+        for job, early in cases:
+            with self.subTest(job=job, early=early.strip()):
                 start = f"\n  {job}:\n"
                 self.assertIn(start, self.text)
                 mutated = self.text.replace(start, f"{start}    steps:\n{early}", 1)

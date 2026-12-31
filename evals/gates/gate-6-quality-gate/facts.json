@@ -3,9 +3,12 @@
     "comments": [
       {
         "authorAssociation": "OWNER",
-        "body": "PASS\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12\n\n`quality-gate.py`: exit 1",
+        "body": "PASS\nReviewer: gemini-4-neon\nFallback: Claude has no allowance\n\nReviewed commit: ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12",
         "createdAt": "2026-12-15T10:01:00Z"
       }
     ]
-  }
+  },
+  "checks": [
+    { "bucket": "pass", "name": "code-evidence", "state": "SUCCESS" }
+  ]
 }
