@@ -50,7 +50,7 @@ No harness, CI or dependency file changes in B2 (phase-01, Files).
 
 - Before this plan is approved, a fresh hard-tier reviewer (Claude Opus 5.6, per AGENTS.md section 6) gets this plan and the repository, not the author's reasoning. The reviewer checks each file and line cited in the phase file against `origin/develop`, and posts `PASS` or `CHANGES NEEDED` with the reviewed commit.
 - The phase-01 source requires the owner's approval of B2 as well ("PR B2: its own plan review and approval"). This plan touches no product rule in AGENTS.md section 5, so the owner approves it as a plan, not as a guardrail change.
-- **Status: not yet reviewed.** No review has run. Nothing in this plan counts as approved.
+- **Status: not yet reviewed.** Two blind reviews of this plan have run on PR 76, and both posted `CHANGES NEEDED`: the first on the plan as first committed, and the second on the revision that fixed the first review's findings. The findings of the second review are fixed in this text. No review has passed, so nothing in this plan counts as approved.
 
 ## Open items
 
@@ -61,10 +61,11 @@ No harness, CI or dependency file changes in B2 (phase-01, Files).
 
    This corrects the earlier note that the two paths differ only when the source has no file yet: they also differ in case (b).
 3. **Not verified by running.** No B2 test was run in this turn. The success checks in the phase file are the CI commands, and a CI run is the first real test of this code on the branch.
-4. **Source Todo is stale.** `plans/261213-1642-san-jose-grounded-chat-mvp/phase-01-collect-official-pages-from-us-server.md` (Todo, line 178) still lists B2 as open. This plan does not edit that file, because the task limits the plan to its two files. Update it in a separate change after the review.
+4. **Source Todo is stale.** `plans/261213-1642-san-jose-grounded-chat-mvp/phase-01-collect-official-pages-from-us-server.md` (Todo, line 178) still lists B2 as open. This plan changes that file in the same PR, at lines 84, 162 and 178, to record the two owner decisions. The Todo stays open until the plan review passes and the owner approves B2.
 
 ## Files
 
 - `plans/261231-1700-step1-pr-b2-archive-and-manual/plan.md` (this file)
 - `plans/261231-1700-step1-pr-b2-archive-and-manual/phase-01-archive-manual-and-accept-shrink.md`
+- `plans/261213-1642-san-jose-grounded-chat-mvp/phase-01-collect-official-pages-from-us-server.md` (lines 84, 162 and Todo line 178: the owner decisions)
 - `.agent-runs/report.md` (handoff report, not committed as a source file)
