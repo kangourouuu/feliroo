@@ -102,6 +102,23 @@ class WaitingExitCodeTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("FAIL 1. review verdict: line 2 must be", out)
 
+    def test_changes_needed_from_a_trusted_reviewer_exits_one(self):
+        ci = load_ci_module()
+        body = (
+            "CHANGES NEEDED\n"
+            f"{ci.gate['review_format']['OPUS']}\n"
+            f"Reviewed commit {HEAD}\n"
+            "## Findings\n"
+            "- `scripts/harness/merge-gates-ci.py:1` the rejected verdict is not reported.\n"
+        )
+        pr = {"comments": [{"authorAssociation": "OWNER", "createdAt": "1", "body": body}]}
+        verdict = ci.gate["review_format"]["check_verdict"](ci.gate["newest_verdict"](pr), HEAD)
+        code, out = self.run_main(gates(verdict, absent_approval(ci)))
+        self.assertEqual(code, 1)
+        self.assertRegex(
+            out, r"(?m)^FAIL 1\. review verdict: the newest verdict is CHANGES NEEDED$"
+        )
+
     def test_real_failing_gate_with_a_missing_verdict_still_exits_one(self):
         ci = load_ci_module()
         code, out = self.run_main(

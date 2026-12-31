@@ -19,7 +19,7 @@ python3 scripts/harness/record-run.py stop --dispatch <id> --pr <N> --reason "<r
 
 ## 2. Verify head, PR body, and public checks
 
-Required public checks are `harness-checks`, `code-evidence`, and `merge-gates`. Wait for `harness-checks` and `code-evidence` to pass before blind review (`merge-gates` stays red before review `PASS` and owner approval). After every push, update the PR body (`gh pr edit <N> --body-file <file>`) with the new head commit, tests run, and public CI run IDs.
+Required public checks are `harness-checks`, `code-evidence`, and `merge-gates`. Wait for `harness-checks` and `code-evidence` to pass before blind review. Before a verdict comment and owner approval, `merge-gates` exits 0 with `WAITING` lines, so it is not red for that reason. After the verdict comment is posted, re-run the newest `merge-gates` run (highest run ID) or start a new event, because a comment does not trigger it. The local merge gate (`check-merge-gates.py`, `merge-pr.py`) still refuses to merge without `PASS` on the head and the owner approval. After every push, update the PR body (`gh pr edit <N> --body-file <file>`) with the new head commit, tests run, and public CI run IDs.
 
 ```sh
 gh pr view <N> --json headRefOid,headRefName,baseRefName,body

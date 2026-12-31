@@ -34,13 +34,13 @@ It does:
 
 - Read the PR, its newest verdict, approval and checks from GitHub, with no quality-gate line in the review comment. Mergeability comes from GitHub's `mergeable` field, so the job needs no git history of the PR.
 - Run the gate script and the PR template from `develop`, not from the PR. A PR cannot change the gate code or the template that judge it.
-- Fail gate 5 closed when no checks exist, require `harness-checks` to pass for gate 6, and fail the `merge-gates` check when any of gates 1 to 7 fails.
+- Fail gate 5 closed when no checks exist, require `harness-checks` to pass for gate 6, and fail the `merge-gates` check when any of gates 1 to 7 fails. The exception is a missing verdict comment or a missing owner approval, when that is the only failing gate: the job then exits 0 and prints `WAITING` lines, so the check is green until both arrive. A malformed verdict, a verdict on an older head, and `CHANGES NEEDED` exit 1.
 - Ignore its own pending check, so it does not block itself.
 
 It does not:
 
 - Check gate 8. The run log is local, so CI cannot see dispatch records.
-- Run when a verdict is posted as a PR comment. The check runs when a PR is opened, updated, reopened or edited (title, body or base branch), and when a review is submitted or dismissed. After a comment, re-run the newest `merge-gates` run (highest run ID) or start a new event.
+- Run when a verdict is posted as a PR comment. The workflow has no `issue_comment` trigger, so a comment never starts it; the post-verdict rerun path is at line 51. The check runs when a PR is opened, updated, reopened or edited (title, body or base branch), and when a review is submitted or dismissed. After a comment, re-run the newest `merge-gates` run (highest run ID) or start a new event.
 - Block the Merge button by itself. Only a required status check in branch protection does that, and that setting is the owner's.
 - Verify that the reviewer is a different agent from the author. Gate 1 trusts any owner, member or collaborator comment with `PASS` on the head commit.
 - Change the workflow file itself. Under `pull_request` and `pull_request_review`, GitHub reads `.github/workflows/merge-gates.yml` from the PR's merge commit. A PR can therefore edit or remove the job, and its check can report whatever that edited job says. The protection is owner approval for changes under `.github/`, which gate 7 requires on the agent path, and the owner's review. Running the job with `pull_request_target` would close this gap, and it is an open decision. That event takes the workflow from the repository's default branch, which is `main` here, not from `develop`. So the switch would take effect for PRs into `develop` only after the workflow reaches `main` in a release.

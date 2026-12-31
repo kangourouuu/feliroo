@@ -34,15 +34,6 @@ class MergeGatesWorkflowTest(unittest.TestCase):
             self.text, r"(?m)^  pull_request_review:\n    types: \[submitted, dismissed\]$"
         )
 
-    def test_runs_again_when_a_pull_request_comment_is_created(self):
-        self.assertRegex(self.text, r"(?m)^  issue_comment:\n    types: \[created\]$")
-
-    def test_comment_runs_are_limited_to_pull_requests(self):
-        self.assertRegex(
-            self.text,
-            r"(?m)^    if: github\.event_name != 'issue_comment' \|\| github\.event\.issue\.pull_request$",
-        )
-
     def test_does_not_use_pull_request_target(self):
         self.assertNotIn("pull_request_target", self.text)
 
@@ -72,8 +63,7 @@ class MergeGatesWorkflowTest(unittest.TestCase):
         )
         self.assertRegex(
             self.text,
-            r"(?m)^          PR_NUMBER: \$\{\{ github\.event\.pull_request\.number"
-            r" \|\| github\.event\.issue\.number \}\}$",
+            r"(?m)^          PR_NUMBER: \$\{\{ github\.event\.pull_request\.number \}\}$",
         )
 
     def test_token_reaches_gh_only_through_an_environment_variable(self):
