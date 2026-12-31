@@ -1,0 +1,660 @@
+{
+  "ca-courts-eviction-answer": {
+    "origin": null,
+    "captured_on": null,
+    "last_checked": "2026-12-30",
+    "result": "no-file",
+    "reason": "HTTP 403"
+  },
+  "cbp-prohibited-items": {
+    "origin": "archive",
+    "captured_on": "2026-12-19",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "coveredca-benefits-table-2027": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "coveredca-costs": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "coveredca-coverage-levels": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "coveredca-enrollment": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "coveredca-get-help": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "coveredca-immigrants": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "coveredca-life-changes": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "crd-housing": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "dhcs-acwdl-25-13": {
+    "origin": "archive",
+    "captured_on": "2025-12-13",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "dhcs-ffs-transition": {
+    "origin": "archive",
+    "captured_on": "2026-12-08",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "dhcs-immigration-changes": {
+    "origin": "archive",
+    "captured_on": "2026-12-07",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "dir-minimum-wage": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "dir-overtime": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "dir-paid-sick-leave": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "dmv-fast-facts-5": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "dmv-handbook-insurance": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "dmv-handbook-license": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "dmv-legal-presence": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "dmv-new-resident": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "dmv-real-id-checklist": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "dmv-update-info": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "doj-accredited-roster": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "doj-immigrant-employee-rights": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "ecfr-20-422-103": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "ecfr-8-211-1": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "ecfr-8-216-4": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "ecfr-8-264-5": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "ecfr-8-265-1": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "ecfr-8-316-2": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "ecfr-8-316-5": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "ecfr-8-334-2": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "edd-unemployment": {
+    "origin": null,
+    "captured_on": null,
+    "last_checked": "2026-12-30",
+    "result": "skipped",
+    "reason": "refresh: manual"
+  },
+  "eg-business-license": {
+    "origin": "archive",
+    "captured_on": "2025-08-26",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "eg-code-enforcement": {
+    "origin": "archive",
+    "captured_on": "2025-12-31",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "eg-housing-division": {
+    "origin": "archive",
+    "captured_on": "2025-08-27",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "fda-personal-importation": {
+    "origin": null,
+    "captured_on": null,
+    "last_checked": "2026-12-30",
+    "result": "skipped",
+    "reason": "refresh: manual"
+  },
+  "fr-public-charge-2026": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "ftb-due-dates": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "ftb-health-mandate": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "ftb-part-year": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "healthcare-gov-immigrants": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "healthcare-gov-pre-existing": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "hrsa-health-centers": {
+    "origin": "archive",
+    "captured_on": "2026-12-08",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "irs-fbar": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "irs-free-tax-help": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "irs-green-card-test": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "irs-taxation-of-residents": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "irs-when-to-file": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "lawhelpca": {
+    "origin": null,
+    "captured_on": null,
+    "last_checked": "2026-12-30",
+    "result": "no-file",
+    "reason": "request error: RemoteDisconnected: Remote end closed connection without response"
+  },
+  "oag-immigrant-resources": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "oag-rent-caps": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "oag-security-deposits": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "oag-tenants": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "sac-county-benefits-contact": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "sac-county-capi": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "sac-county-cmisp": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "sac-county-court-tenant-faq": {
+    "origin": "archive",
+    "captured_on": "2026-04-06",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "sac-county-court-ud-advisory-clinic": {
+    "origin": "archive",
+    "captured_on": "2026-04-10",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "sac-county-dha-application-center": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "sac-county-fair-housing": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "sac-county-health-center": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "sac-county-jurisdiction-check": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "sac-county-law-library": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "sac-housing-dangerous-buildings": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "sac-rent-cap-notice-2026": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "sac-tenant-protection": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "sac-tenant-protection-landlords": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "sac-tenant-protection-tenants": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "scc-court-self-help": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "scc-immigrant-benefits": {
+    "origin": "archive",
+    "captured_on": "2025-10-12",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "scc-immigrant-resources": {
+    "origin": "archive",
+    "captured_on": "2025-11-21",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "sj-minimum-wage": {
+    "origin": "archive",
+    "captured_on": "2026-12-14",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "sj-rent-stabilization": {
+    "origin": "archive",
+    "captured_on": "2026-08-23",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "sj-tenant-resources": {
+    "origin": "archive",
+    "captured_on": "2026-01-11",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "ssa-immigrant-visa": {
+    "origin": "archive",
+    "captured_on": "2026-10-10",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "sss-faq": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "tsa-accepted-ids": {
+    "origin": "archive",
+    "captured_on": "2026-12-20",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "tsa-confirmid": {
+    "origin": "archive",
+    "captured_on": "2026-12-12",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "usagov-credit-reports": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "usagov-legal-aid": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "usagov-naturalization": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "usagov-selective-service": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "usc-50-3802": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "usc-8-1304": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "usc-8-1305": {
+    "origin": "live",
+    "captured_on": "2026-12-30",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "usc-8-1613": {
+    "origin": null,
+    "captured_on": null,
+    "last_checked": "2026-12-30",
+    "result": "no-file",
+    "reason": "timeout: The read operation timed out"
+  },
+  "uscis-address-change": {
+    "origin": "archive",
+    "captured_on": "2026-12-21",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "uscis-avoid-scams": {
+    "origin": "archive",
+    "captured_on": "2026-12-17",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "uscis-i9-lpr": {
+    "origin": "archive",
+    "captured_on": "2026-12-15",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "uscis-immigrant-fee": {
+    "origin": "archive",
+    "captured_on": "2026-12-07",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "uscis-temporary-i551": {
+    "origin": "archive",
+    "captured_on": "2026-12-21",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  },
+  "uscis-travel": {
+    "origin": "archive",
+    "captured_on": "2026-12-04",
+    "last_checked": "2026-12-30",
+    "result": "saved",
+    "reason": ""
+  }
+}
