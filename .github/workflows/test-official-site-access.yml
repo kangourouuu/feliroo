@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Show the country of this server
         run: curl -s https://www.cloudflare.com/cdn-cgi/trace | grep '^loc='
       - name: Compare access with the recorded results

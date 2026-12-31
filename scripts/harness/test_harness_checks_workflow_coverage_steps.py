@@ -180,14 +180,14 @@ class CodeEvidenceJobTest(unittest.TestCase):
                 self.assertEqual(self.jobs[0].count(line), 1)
 
     def test_the_job_checks_the_head_commit_and_not_the_merge_commit(self):
-        checkout = self.jobs[0].index("      - uses: actions/checkout@v4\n")
+        checkout = self.jobs[0].index("      - uses: actions/checkout@v7\n")
         self.assertEqual(self.jobs[0].count(HEAD_COMMIT), 1)
         self.assertEqual(self.jobs[0].count("git checkout"), 1)
         self.assertLess(checkout, self.jobs[0].index(HEAD_COMMIT))
         self.assertLess(self.jobs[0].index(HEAD_COMMIT), self.jobs[0].index(EVIDENCE_LINES[-1]))
 
     def test_the_job_uses_no_other_action(self):
-        actions = ["actions/checkout@v4", "actions/setup-python@v5"]
+        actions = ["actions/checkout@v7", "actions/setup-python@v7"]
         self.assertEqual(USED_ACTION.findall(self.jobs[0]), actions)
 
 
