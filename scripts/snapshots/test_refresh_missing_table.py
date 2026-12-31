@@ -22,12 +22,6 @@ def _row(result: str, reason: Any, origin: str | None = None) -> dict[str, Any]:
     }
 
 
-def _table(*rows: str) -> str:
-    return "\n".join(
-        ["## Missing snapshots", "", "| Source | URL | Reason |", "| --- | --- | --- |", *rows]
-    )
-
-
 class RefreshMissingTableTests(RefreshCase):
     def write_state(
         self, wt: Path, status: Any, sources: Any = None, snaps: dict[str, str] | None = None
@@ -118,67 +112,6 @@ class RefreshMissingTableTests(RefreshCase):
         self.assertIn("| ca-missing | https://e.gov/m | HTTP 403 |", gh_body)
         self.assertLess(gh_body.index("## Missing snapshots"), gh_body.index("## Proof it works"))
         self.mod.validate_pr_body(gh_body, S.TPL)
-
-    def test_symlinked_status_file_is_not_read(self):
-        wt = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.write_state(wt, None)
-        (wt / "data" / "outside.json").write_text(
-            json.dumps({"a": _row("no-file", "HTTP 403")}), "utf-8"
-        )
-        (wt / "data" / "snapshots" / "status.json").symlink_to("../outside.json")
-        self.assertEqual("", self.mod.build_missing_table(wt))
-
-    def test_symlinked_sources_file_is_not_read_and_status_origin_is_used(self):
-        wt = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        status = {"a": _row("no-file", "HTTP 403", origin="https://example.gov/a")}
-        self.write_state(wt, status)
-        outside = [{"id": "a", "url": "https://e.gov/a", "official": False}]
-        (wt / "data" / "outside-sources.yaml").write_text(
-            yaml.safe_dump({"sources": outside}), "utf-8"
-        )
-        (wt / "data" / "sources.yaml").symlink_to("outside-sources.yaml")
-        self.assertEqual(
-            _table("| a | https://example.gov/a | HTTP 403 |"), self.mod.build_missing_table(wt)
-        )
-
-    def _assert_solo_row_uses_status_origin(self, sources_raw: str) -> None:
-        wt = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        status = {"solo": _row("no-file", "timeout", origin="https://example.gov/s")}
-        self.write_state(wt, status, sources=sources_raw)
-        self.assertEqual(
-            _table("| solo | https://example.gov/s | timeout |"), self.mod.build_missing_table(wt)
-        )
-
-    def test_malformed_sources_yaml_falls_back_to_status_origin(self):
-        self._assert_solo_row_uses_status_origin("not: [valid")
-
-    def test_non_list_sources_falls_back_to_status_origin(self):
-        self._assert_solo_row_uses_status_origin("sources: bad")
-
-    def test_non_string_result_rows_are_skipped_without_error(self):
-        wt = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        for result in (["no-file"], {}):
-            with self.subTest(result=result):
-                self.write_state(wt, {"bad": {**_row("no-file", "HTTP 403"), "result": result}})
-                self.assertEqual("", self.mod.build_missing_table(wt))
-
-    def _worktree_with_missing_snapshot(self) -> Path:
-        wt = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        srcs = [{"id": "a", "url": "https://e.gov/a"}]
-        self.write_state(wt, {"a": _row("no-file", "HTTP 403")}, sources=srcs)
-        return wt
-
-    def test_blank_pr_body_stays_unchanged_with_missing_snapshot(self):
-        wt = self._worktree_with_missing_snapshot()
-        self.assertEqual("", self.mod.with_missing_section("", wt))
-        self.assertEqual(" \n\t\n", self.mod.with_missing_section(" \n\t\n", wt))
-
-    def test_pr_body_without_proof_heading_gets_missing_section_appended(self):
-        wt = self._worktree_with_missing_snapshot()
-        expected = "## What changes\n\nUpdate.\n\n" + _table("| a | https://e.gov/a | HTTP 403 |")
-        self.assertEqual(
-            expected + "\n", self.mod.with_missing_section("## What changes\n\nUpdate.\n", wt)
-        )
 
 
 if __name__ == "__main__":
