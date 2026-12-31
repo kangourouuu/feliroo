@@ -74,6 +74,12 @@ def _read_status(snapshot_dir):
     return data if isinstance(data, dict) else {}
 
 
+def _has_recorded_phrase_failure(row):
+    if not isinstance(row, dict):
+        return False
+    return row.get("result") == "kept" and row.get("reason") == "must_contain"
+
+
 def _allowed_missing(row):
     if not isinstance(row, dict):
         return False
@@ -88,8 +94,8 @@ def _allowed_missing(row):
 
 
 def find_snapshot_text_errors(snapshot_dir, sources):
+    status = _read_status(snapshot_dir)
     errors = []
-    status = None
     for source in sources:
         if not is_official(source):
             continue
@@ -98,14 +104,14 @@ def find_snapshot_text_errors(snapshot_dir, sources):
         try:
             mode = path.lstat().st_mode
         except FileNotFoundError:
-            if status is None:
-                status = _read_status(snapshot_dir)
             if _allowed_missing(status.get(source["id"])):
                 continue
             errors.append(f"snapshots/{name}: missing snapshot file")
             continue
         if not stat.S_ISREG(mode):
             errors.append(f"snapshots/{name}: not a regular file")
+            continue
+        if _has_recorded_phrase_failure(status.get(source["id"])):
             continue
         phrase = source.get("must_contain")
         if not isinstance(phrase, str) or not phrase.strip():

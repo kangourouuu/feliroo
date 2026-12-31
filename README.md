@@ -10,7 +10,7 @@ See [GLOSSARY.md](GLOSSARY.md) for product rules, jurisdiction IDs, metadata fie
   - `access` records what a plain script got from a network in Vietnam on `verified_on`. `auto` worked. `blocked` was refused, and most of those pages also refuse a normal browser there, so retest from a U.S. server.
   - `archive_copy` is the date of the Internet Archive copy that was read to confirm a blocked page. It can be older than the live page.
   - `recheck_on` is a date when the content is expected to change.
-  - `must_contain` is one short phrase that must appear in the saved text of every official source. Matching ignores case, extra spaces, markdown marks and link addresses. A page without it is rejected.
+  - `must_contain` is one short phrase that must appear in the saved text of every official source. Matching ignores only markdown marks and link addresses. Case, spaces, quotes and dashes must match exactly. A page without it is rejected.
   - `official: false` marks a public-agency page that is not on a government domain. It is a reference: links only, no saved text, never proof and never a referral contact, and it needs no `must_contain`. No question may list it. Without the field a source is official.
   - `refresh: manual` marks a source that a person saves by hand because automatic fetching is refused. The daily run skips it.
 - `data/eval-questions.yaml`: test questions with the facts an answer must contain.
