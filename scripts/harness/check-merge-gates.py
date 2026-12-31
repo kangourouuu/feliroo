@@ -22,21 +22,15 @@ LABEL_RE = re.compile(r"- \*\*[^*]+:\*\*")
 
 GateResult = tuple[bool, str]
 review_checks = runpy.run_path(f"{REPO_ROOT}/scripts/harness/review-checks.py")
-visible_lines, newest_verdict, names_head = map(
-    review_checks.__getitem__, ("visible_lines", "newest_verdict", "names_head")
-)
+visible_lines, newest_verdict = review_checks["visible_lines"], review_checks["newest_verdict"]
+names_head, latest_checks = review_checks["names_head"], review_checks["latest_checks"]
 approval_review = runpy.run_path(str(Path(__file__).with_name("github-approval-review.py")))
 gate_reports = runpy.run_path(str(Path(__file__).with_name("merge-gate-reports.py")))
-
-
-def check_verdict(verdict: str, head: str) -> GateResult:
-    if not verdict:
-        return False, "no verdict comment"
-    if verdict.strip().splitlines()[0].strip() != "PASS":
-        return False, "the first line of the newest verdict is not exactly PASS"
-    if not names_head(verdict, head):
-        return False, f"the newest PASS does not name the full head commit {head}"
-    return True, f"PASS on {head}"
+review_format = runpy.run_path(str(Path(__file__).with_name("review-comment-format.py")))
+pr_provenance = runpy.run_path(str(Path(__file__).with_name("pr-provenance.py")))
+pr_evidence = runpy.run_path(str(Path(__file__).with_name("pr-body-evidence.py")))
+snapshot_gates = runpy.run_path(str(Path(__file__).with_name("merge-gate-snapshots.py")))
+check_verdict = review_format["check_legacy_verdict"]
 
 
 def check_subjects(pr: dict) -> GateResult:
@@ -71,24 +65,23 @@ def check_template(body: str, template: str) -> GateResult:
     return not empty, f"missing or empty: {sorted(empty)}" if empty else "every section is filled"
 
 
-def check_checks(checks: list[dict], verdict_passed: bool) -> GateResult:
+def check_checks(checks: list[dict]) -> GateResult:
     if not checks:
-        return verdict_passed, "no checks exist, so this follows the reviewer's verdict"
+        return False, "no checks reported"
     waiting = [check for check in checks if check["bucket"] not in ("pass", "skipping")]
     return not waiting, f"not green: {waiting}" if waiting else f"{len(checks)} checks are green"
 
 
-def check_quality_gate(verdict: str, verdict_passed: bool) -> GateResult:
-    if not verdict_passed:
-        return False, "the newest verdict is not a PASS on the head commit"
-    codes = review_checks["quality_gate_codes"](verdict)
-    if not codes:
-        return False, "the verdict has no separate line '`quality-gate.py`: exit 0'"
-    return not any(codes), f"quality-gate.py exit codes posted by the reviewer: {codes}"
+def check_quality_gate(checks: list[dict]) -> GateResult:
+    harness = [check for check in checks if check.get("name") == "harness-checks"]
+    if not harness:
+        return False, "missing harness-checks CI check"
+    ok = all(check.get("bucket") == "pass" for check in harness)
+    return ok, "harness-checks passed" if ok else f"harness-checks is not passing: {harness}"
 
 
 def check_approval(pr: dict, reviews: list[dict]) -> GateResult:
-    notes = approval_scope["approval_notes"](pr)
+    notes = approval_scope["approval_notes"](pr) + snapshot_gates["snapshot_approval_notes"](pr)
     if not notes:
         return True, "no guardrail or dependency path changed, no approval needed"
     approved, reason = approval_review["decide_approval"](pr, reviews)
@@ -109,21 +102,24 @@ def check_reports(pr: dict, run_log: list[dict]) -> GateResult:
 
 
 def evaluate_gates(facts: dict) -> dict[str, GateResult]:
-    pr, run_log = facts["pr"], facts["run_log"]
-    verdict = newest_verdict(pr)
-    review = check_verdict(verdict, pr["headRefOid"])
+    pr, run_log, checks = facts["pr"], facts["run_log"], latest_checks(facts["checks"])
+    review = review_format["check_verdict"](newest_verdict(pr), pr["headRefOid"])
     merges, base_ref = facts.get("merges_cleanly", True), pr["baseRefName"]
     clean = f"{'merges cleanly into' if merges else 'conflicts with'} origin/develop"
     base = (merges, clean) if base_ref == "develop" else (False, f"base is {base_ref}")
+    prov = pr_provenance["check_provenance"](pr, facts.get("lookup_pr"), facts.get("cited_prs"))
     return {
         "review verdict": review,
         "base branch": base,
         "title and commits": check_subjects(pr),
         "PR template": check_template(pr["body"], facts["template"]),
-        "checks": check_checks(facts["checks"], review[0]),
-        "quality gate": check_quality_gate(verdict, review[0]),
+        "checks": check_checks(checks),
+        "quality gate": check_quality_gate(checks),
         "user approval": check_approval(pr, facts["reviews"]),
         "worker reports": check_reports(pr, run_log),
+        "provenance": prov,
+        "pr evidence": pr_evidence["check_evidence"](pr, checks),
+        "evaluation": snapshot_gates["check_evaluation"](pr, facts.get("evaluation")),
     }
 
 
@@ -176,13 +172,16 @@ def main(argv: list[str] | None = None, run_log: Path | None = None) -> int:
         parser.error("pr must be greater than zero")
     try:
         pr = read_pr(number)
+        checks_json = read_gh("pr", "checks", str(number), "--json", "name,bucket,link")
         facts = {
             "pr": pr,
-            "checks": json.loads(read_gh("pr", "checks", str(number), "--json", "name,bucket")),
+            "checks": json.loads(checks_json),
             "reviews": read_reviews(number),
+            "cited_prs": pr_provenance["read_cited_prs"](pr, read_gh),
             "run_log": read_run_log(run_log or run_log_path()),
             "template": TEMPLATE.read_text(encoding="utf-8"),
             "merges_cleanly": pr["baseRefName"] == "develop" and merges_cleanly(pr["headRefOid"]),
+            "evaluation": snapshot_gates["load_eval"](pr, REPO_ROOT),
         }
     except (OSError, ValueError) as error:
         print(f"cannot check the merge gates: {error}", file=sys.stderr)

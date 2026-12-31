@@ -32,15 +32,27 @@ class NoNetworkTests(unittest.TestCase):
         snaps.mkdir()
         srcs = [
             h.mk("p", "https://a.gov/p", "ok"),
+            h.mk("a", "https://a.gov/a", "ok", archive_copy="2025-08-27"),
             h.mk("m", "https://a.gov/m", "x", refresh="manual"),
             h.mk("r", "https://b.org/r", "x", official=False),
         ]
         src.write_text(json.dumps({"sources": srcs}), encoding="utf-8")
-        _, op = h.make_session(
-            req_m, {"https://a.gov/p": b"<title>P</title><main><p>ok</p></main>"}
-        )
+        arch_u = "https://web.archive.org/web/20250827id_/https://a.gov/a"
+        arch_f = "https://web.archive.org/web/20250827123456id_/https://a.gov/a"
+        routes = {
+            "https://a.gov/p": b"<title>P</title><main><p>ok</p></main>",
+            "https://a.gov/a": h.http_err("https://a.gov/a", 403),
+            arch_u: h.http_err(arch_u, 302, arch_f),
+            arch_f: b"<title>A</title><main><p>ok</p></main>",
+        }
+        _, op = h.make_session(req_m, routes)
         argv = ["--snapshots-dir", str(snaps), "--output-dir", str(out)]
         kw = {"sources_path": src, "opener": op, "clock": lambda: op.now, "sleep": op.sleep}
+        out_ff = r / "o_ff"
+        page = r / "p.html"
+        page.write_bytes(b"<title>P</title><main><p>ok</p></main>")
+        ff = ["--from-file", "p", str(page), "2026-12-10"]
+        argv_ff = ["--snapshots-dir", str(snaps), "--output-dir", str(out_ff), *ff]
         with (
             patch("urllib.request.urlopen", side_effect=AssertionError("urlopen")) as um,
             patch("socket.socket", side_effect=AssertionError("socket")) as sm,
@@ -49,5 +61,11 @@ class NoNetworkTests(unittest.TestCase):
         ):
             c1 = cli.main(argv, **kw)
             c2 = cli.main(["--check-only"], **kw)
-        self.assertEqual((0, 0, True), (c1, c2, (out / "status.json").is_file()))
+            c3 = cli.main(argv_ff, **kw)
+        st = json.loads((out / "status.json").read_text(encoding="utf-8"))
+        st_ff = json.loads((out_ff / "status.json").read_text(encoding="utf-8"))
+        self.assertEqual((0, 0, 0), (c1, c2, c3))
+        self.assertEqual(("archive", "manual"), (st["a"]["origin"], st_ff["p"]["origin"]))
+        self.assertEqual("2026-12-10", st_ff["p"]["captured_on"])
+        self.assertEqual("skipped", st_ff["a"]["result"])
         self.assertFalse(um.called or sm.called)

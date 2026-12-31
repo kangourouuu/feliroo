@@ -7,6 +7,7 @@ from pathlib import Path
 gate = runpy.run_path(str(Path(__file__).with_name("check-merge-gates.py")))
 CI_CHECK_NAME = "merge-gates"
 NOT_CHECKED = "not checked in CI: the run log stays on the orchestrator's machine"
+NOT_CHECKED_EVALUATION = "not checked in CI: the evaluation gate runs in the local merge gate"
 
 
 def without_own_check(checks: list[dict]) -> list[dict]:
@@ -14,7 +15,11 @@ def without_own_check(checks: list[dict]) -> list[dict]:
 
 
 def ci_results(results: dict) -> dict:
-    return {**results, "worker reports": (True, NOT_CHECKED)}
+    return {
+        **results,
+        "worker reports": (True, NOT_CHECKED),
+        "evaluation": (True, NOT_CHECKED_EVALUATION),
+    }
 
 
 def merges_on_github(number: int) -> bool:
@@ -24,11 +29,12 @@ def merges_on_github(number: int) -> bool:
 
 def build_facts(number: int) -> dict:
     pr = gate["read_pr"](number)
-    checks = json.loads(gate["read_gh"]("pr", "checks", str(number), "--json", "name,bucket"))
+    checks = json.loads(gate["read_gh"]("pr", "checks", str(number), "--json", "name,bucket,link"))
     return {
         "pr": pr,
         "checks": without_own_check(checks),
         "reviews": gate["read_reviews"](number),
+        "cited_prs": gate["pr_provenance"]["read_cited_prs"](pr, gate["read_gh"]),
         "run_log": [],
         "template": gate["TEMPLATE"].read_text(encoding="utf-8"),
         "merges_cleanly": pr["baseRefName"] == "develop" and merges_on_github(number),

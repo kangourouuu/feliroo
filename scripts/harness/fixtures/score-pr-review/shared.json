@@ -14,6 +14,5 @@
     "| Reviewed commit {oid}",
     "<!-- Reviewed commit {oid} -->",
     "```text\nReviewed commit {oid}\n```"
-  ],
-  "gate": "`quality-gate.py`: exit 0\n    `quality-gate.py`: exit 1\n\t`quality-gate.py`: exit 2\n<!-- `quality-gate.py`: exit 3 -->\n"
+  ]
 }

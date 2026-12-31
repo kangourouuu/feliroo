@@ -20,7 +20,7 @@ class ReviewTests(unittest.TestCase):
         self.mod, self.checks, self.oid = load("score-pr-review"), load("review-checks"), "a" * 40
 
     def body(self, verdict="CHANGES NEEDED", findings=""):
-        return f"{verdict}\nReviewed commit {self.oid}\n`quality-gate.py`: exit {0 if verdict == 'PASS' else 1}\n{findings}"
+        return f"{verdict}\nReviewed commit {self.oid}\n{findings}"
 
     def score(self, body, diff=None, root=None):
         comment = {"authorAssociation": "OWNER", "createdAt": "1", "body": body}
@@ -31,7 +31,7 @@ class ReviewTests(unittest.TestCase):
     def assert_review(self, body, diff=None, root=None, passed=True):
         self.assertEqual(self.score(body, diff, root)["passed"], passed)
 
-    def test_shared_verdict_head_and_gate_helpers(self):
+    def test_shared_verdict_and_head_helpers(self):
         newest, head = self.checks.newest_verdict, self.checks.has_reviewed_commit
         comments = [
             {"authorAssociation": a, "createdAt": "1", "body": "PASS"}
@@ -43,7 +43,8 @@ class ReviewTests(unittest.TestCase):
             self.assertFalse(head(line, self.oid))
         self.assertTrue(head(f"Reviewed commit {self.oid}", self.oid))
         self.assertFalse(head(f"Reviewed commit {self.oid}", self.oid[:-1]))
-        self.assertEqual(self.checks.quality_gate_codes(SHARED["gate"]), [0])
+        for name in ("QUALITY_GATE_RE", "INDENTED_CODE_RE", "quality_gate_codes"):
+            self.assertFalse(hasattr(self.checks, name))
 
     def test_findings_and_location_extraction(self):
         for case in FIXTURES["cases"]:
@@ -135,16 +136,20 @@ class ReviewTests(unittest.TestCase):
                 self.assertEqual(self.mod.main(["--pr=22", f"--save={partial}"]), 1)
             self.assertFalse(partial.exists())
 
-    def test_reviewed_commit_and_quality_gate_requirements(self):
+    def test_reviewed_commit_and_ignored_quality_gate_lines(self):
         pass_body = self.body("PASS")
         changes_body = self.body(findings="## Findings\n- `src/app.py:2`\n")
         cases = (
+            (pass_body, True),
+            (changes_body, True),
             (pass_body.replace(f"Reviewed commit {self.oid}", ""), False),
             (pass_body.replace(self.oid, "b" * 40), False),
-            (pass_body.replace("exit 0", "exit 1"), False),
-            (changes_body.replace("`quality-gate.py`: exit 1\n", ""), False),
-            (changes_body.replace("exit 1", "exit 1\n`quality-gate.py`: exit 0"), False),
-            (changes_body.replace("exit 1", "exit 1\n`quality-gate.py`: exit 1"), True),
+            (f"{pass_body}`quality-gate.py`: exit 0\n", True),
+            (f"{pass_body}`quality-gate.py`: exit 1\n", True),
+            (
+                changes_body.replace("## Findings", "`quality-gate.py`: exit 1\n## Findings"),
+                True,
+            ),
         )
         for body, passed in cases:
             with self.subTest(body=body):

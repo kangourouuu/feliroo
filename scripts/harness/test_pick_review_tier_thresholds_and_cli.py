@@ -17,9 +17,10 @@ class TestPickReviewTier(unittest.TestCase):
 
     def test_line_threshold_and_doc_data_boundaries(self):
         for files, lines, expected_tier in [
-            (["README.md", "data/sources.yaml", "data/snapshots/page.html"], 400, "Small"),
+            (["README.md", "data/sources.yaml", "data/pages/page.html"], 400, "Small"),
             (["README.md,data/eval-questions.yaml"], 0, "Small"),
             (["scripts/tool.py"], 400, "Normal"),
+            (["data/snapshots/page.html"], 400, "High trust"),
             (["lib/verify-answer.ts"], 400, "High trust"),
         ]:
             code, payload, _ = run_picker(

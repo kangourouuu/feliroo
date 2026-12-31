@@ -1,11 +1,19 @@
 [
   {
     "bucket": "pass",
+    "link": "https://github.com/kangourouuu/feliroo/actions/runs/52314287394/job/1001",
+    "name": "harness-checks",
+    "state": "SUCCESS"
+  },
+  {
+    "bucket": "pass",
+    "link": "https://github.com/kangourouuu/feliroo/actions/runs/52314287394/job/1002",
     "name": "harness-tests",
     "state": "SUCCESS"
   },
   {
     "bucket": "skipping",
+    "link": "https://github.com/kangourouuu/feliroo/actions/runs/52314287394/job/1003",
     "name": "nightly-refresh",
     "state": "SKIPPED"
   }

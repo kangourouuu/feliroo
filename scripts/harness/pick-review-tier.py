@@ -36,6 +36,7 @@ HIGH_TRUST_EXACT_FILES = (
 HIGH_TRUST_DIRS = (
     "agent-config/agy-plugin",
     ".github/workflows",
+    "data/snapshots",
 )
 NON_DOC_PREFIXES = (
     ".github/",
@@ -83,6 +84,10 @@ def high_trust_reason(path: str) -> str | None:
     return None
 
 
+def is_snapshot_path(path: str) -> bool:
+    return normalize_path(path).lower().startswith("data/snapshots/")
+
+
 def is_doc_or_data_path(path: str) -> bool:
     lowered = normalize_path(path).lower()
     if any(lowered.startswith(prefix) for prefix in NON_DOC_PREFIXES):
@@ -115,7 +120,9 @@ def pick_review_tier(
 
     if lines is None or lines < 0:
         raise ValueError("lines must be a non-negative integer for pr stage")
-    if lines > MAX_SMALL_OR_NORMAL_LINES:
+    changed_files = [path for path in (files or []) if normalize_path(path)]
+    snapshot_only = bool(changed_files) and all(is_snapshot_path(path) for path in changed_files)
+    if lines > MAX_SMALL_OR_NORMAL_LINES and not snapshot_only:
         return {
             "action": "split",
             "reason": (
@@ -124,7 +131,6 @@ def pick_review_tier(
             ),
         }
 
-    changed_files = [path for path in (files or []) if normalize_path(path)]
     for path in changed_files:
         reason = high_trust_reason(path)
         if reason is not None:

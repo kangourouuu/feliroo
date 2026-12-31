@@ -1,0 +1,5 @@
+sources:
+  - { id: saved-src, official: true, url: https://example.gov/saved, must_contain: within 10 days }
+  - { id: failed-kept-src, official: true, url: https://example.gov/kept, must_contain: valid notice }
+  - { id: missing-src, official: true, url: https://example.gov/missing, must_contain: required form }
+  - { id: ref-src, official: false, url: https://example.org/ref }

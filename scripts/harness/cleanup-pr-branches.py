@@ -1,6 +1,5 @@
 import argparse
 import os
-import re
 import runpy
 import shlex
 import subprocess  # nosec B404
@@ -8,18 +7,12 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-ALLOWED_IGNORED_NAMES = {
-    "__pycache__",
-    ".DS_Store",
-    "node_modules",
-    ".next",
-    ".coverage",
-    ".ruff_cache",
-}
-SAVED_AGENT_RUN_FILES = re.compile(r"\.agent-runs/(dispatch\.json|report(-[A-Za-z0-9_-]+)?\.md)")
-AGENT_RUN_FILES = re.compile(r"\.agent-runs/(?!run-log\.jsonl\Z).+")
 DEVELOP = "refs/remotes/origin/develop"
 Runner = Callable[[list[str], Path], bytes]
+preserve = runpy.run_path(str(Path(__file__).with_name("cleanup-preserve.py")))
+ALLOWED_IGNORED_NAMES = preserve["ALLOWED_IGNORED_NAMES"]
+SAVED_AGENT_RUN_FILES = preserve["SAVED_AGENT_RUN_FILES"]
+AGENT_RUN_FILES = preserve["AGENT_RUN_FILES"]
 inputs = runpy.run_path(str(Path(__file__).with_name("cleanup-inputs.py")))
 HEADS, StopCleanup, require = inputs["HEADS"], inputs["StopCleanup"], inputs["require"]
 is_protected, read_pull_request = inputs["is_protected"], inputs["read_pull_request"]
@@ -163,16 +156,20 @@ def plan_cleanup(
 
 
 def main(
-    argv: list[str] | None = None, external: Runner = run_command, cwd: Path | None = None
+    argv: list[str] | None = None,
+    external: Runner = run_command,
+    cwd: Path | None = None,
+    archive_root: Path | None = None,
 ) -> int:
     parser = argparse.ArgumentParser(prog="cleanup-pr-branches.py")
     parser.add_argument("pr", type=int)
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
     commands: list[list[str]] = []
-    notes: dict[str, list[str]] = {}
     try:
         root, commands, notes = plan_cleanup(args.pr, external, cwd or Path.cwd())
+        if args.apply:
+            preserve["apply_notes"](notes, args.pr, StopCleanup, archive_root)
         for command in list(commands) if args.apply else []:
             (external if command[0] == "orca" else run_command)(command, root)
             print(f"done: {shlex.join(commands.pop(0))}")
