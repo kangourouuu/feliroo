@@ -1,10 +1,13 @@
+import runpy
 import shutil
 import subprocess  # nosec B404
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
-SNAPSHOT_BRANCH = "chore/snapshots-version-day"
+_SB = runpy.run_path(str(Path(__file__).with_name("snapshot-branch.py")))
+resolve_branch = _SB["resolve_branch"]
 BASE_REF = "origin/develop"
 SNAPSHOT_AUTHOR_NAME = "quockhanhnguyenn20"
 SNAPSHOT_AUTHOR_EMAIL = "370515639+quockhanhnguyenn20@users.noreply.github.com"
@@ -80,12 +83,12 @@ def remove_publish_worktree(
 
 def delete_snapshot_branch(
     repo: Path,
-    branch: str = SNAPSHOT_BRANCH,
+    branch: str | None = None,
     *,
     env: Mapping[str, str] | None = None,
     runner: Runner | None = None,
 ) -> None:
-    short = branch.removeprefix("refs/heads/")
+    short = resolve_branch(branch)
     ref = f"refs/heads/{short}"
     remote = _run_git(repo, ["ls-remote", "--heads", "origin", ref], env=env, runner=runner)
     if remote.stdout.strip():
@@ -107,7 +110,9 @@ def prepare_publish_worktree(
     *,
     mode: str = "new",
     remote_tip: str | None = None,
-    branch: str = SNAPSHOT_BRANCH,
+    branch: str | None = None,
+    leftover_branch: str | None = None,
+    run_date: date | str | None = None,
     base_ref: str = BASE_REF,
     env: Mapping[str, str] | None = None,
     runner: Runner | None = None,
@@ -116,16 +121,17 @@ def prepare_publish_worktree(
         raise ValueError(f"unknown worktree mode: {mode}")
     if mode == "resume" and not remote_tip:
         raise ValueError("resume mode requires remote_tip")
+    target = resolve_branch(branch, run_date)
     repo, worktree = _validate_worktree_path(repo, worktree)
     _run_git(repo, ["fetch", "origin"], env=env, runner=runner)
     remove_publish_worktree(repo, worktree, env=env, runner=runner)
     if mode == "leftover":
-        delete_snapshot_branch(repo, branch, env=env, runner=runner)
+        delete_snapshot_branch(repo, leftover_branch or target, env=env, runner=runner)
     start_point = str(remote_tip) if mode == "resume" else base_ref
     worktree.parent.mkdir(parents=True, exist_ok=True)
     _run_git(
         repo,
-        ["worktree", "add", "-B", branch, str(worktree), start_point],
+        ["worktree", "add", "-B", target, str(worktree), start_point],
         env=env,
         runner=runner,
     )
@@ -134,7 +140,7 @@ def prepare_publish_worktree(
     snapshots_dir.mkdir(parents=True, exist_ok=True)
     return PublishWorktreeResult(
         worktree=worktree,
-        branch=branch,
+        branch=target,
         start_tip=start_tip,
         snapshots_dir=snapshots_dir,
     )

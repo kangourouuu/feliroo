@@ -11,7 +11,8 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TPL = (REPO_ROOT / ".github" / "pull_request_template.md").read_text(encoding="utf-8")
 URL, OK = "https://example.test/pr/1", [(0, "https://example.test/pr/1\n", "")]
-SNAPSHOT_BRANCH, ORIGIN_URL = "chore/snapshots-version-day", "https://example.com/feliroo.git"
+RUN_DATE, SNAPSHOT_BRANCH = "2026-12-30", "chore/snapshots-2026-12-30"
+ORIGIN_URL = "https://example.com/feliroo.git"
 UTC_EVE = datetime(2026, 12, 28, 18, 30, tzinfo=UTC)
 URL_ERR = "insecure or token-bearing origin URL refused"
 OVR_ERR = "origin push URL override refused"
@@ -79,6 +80,7 @@ class RefreshCase(unittest.TestCase):
 
     def call(self, work: Path, runner: Any, **kw: Any) -> Any:
         b, tok = kw.pop("body", self.body), kw.pop("token", "tok-val")
+        kw.setdefault("run_date", RUN_DATE)
         return self.mod.publish_pull_request(work, self.state_file, b, tok, runner=runner, **kw)
 
     def assert_fails(self, work: Path, runner: Any, err: str = "", **kw: Any) -> None:
@@ -94,11 +96,13 @@ class RefreshCase(unittest.TestCase):
 
 class RefreshPushAndPrTests(RefreshCase):
     def test_title_is_publish_snapshots(self):
+        self.assertFalse(hasattr(self.mod, "SNAPSHOT_BRANCH"))
         work, (runner, calls) = self.make_repo(), self.make_runner(OK)
         t, res = "[chore] Publish official snapshots", self.call(work, runner)
         gh = next(c["cmd"] for c in calls if c["cmd"][0] == "gh")
         self.assertEqual((res.title, gh[gh.index("--title") + 1]), (t, t))
         self.assert_fails(work, runner, title="Bad")
+        self.assert_fails(work, runner, branch="chore/snapshots-version-day")
 
     def test_empty_pr_body_refused_before_push(self):
         work, b = self.make_repo(), self.body
