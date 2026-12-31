@@ -62,7 +62,8 @@ class MergeGatesWorkflowTest(unittest.TestCase):
             r'(?m)^        run: python3 scripts/harness/merge-gates-ci\.py "\$PR_NUMBER"$',
         )
         self.assertRegex(
-            self.text, r"(?m)^          PR_NUMBER: \$\{\{ github\.event\.pull_request\.number \}\}$"
+            self.text,
+            r"(?m)^          PR_NUMBER: \$\{\{ github\.event\.pull_request\.number \}\}$",
         )
 
     def test_token_reaches_gh_only_through_an_environment_variable(self):
