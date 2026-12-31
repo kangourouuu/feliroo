@@ -16,7 +16,7 @@ created: 2026-12-31
 ## Status
 
 - Blind plan review: **not yet reviewed**. Nothing in this folder is approved.
-- Owner approval: required before the code starts. The plan changes guardrail paths (`AGENTS.md`, `scripts/harness/`, `.github/workflows/`), so AGENTS.md section 6 step 3 applies.
+- Owner approval: required before the code starts. The plan changes guardrail paths (`AGENTS.md`, `scripts/harness/`, `.github/workflows/`, `pyproject.toml`), so AGENTS.md section 6 step 3 applies. The approval request names `pyproject.toml` as a guardrail path, because it sets the coverage source and the mypy settings.
 - Scope was approved as an outline on 2026-12-25 (`../261213-1642-san-jose-grounded-chat-mvp/phase-02-database-and-passage-search.md`, owner decision 4). This plan writes that outline out in full. Nothing else in Step 2 may merge before this PR merges.
 
 ## Goal
@@ -39,21 +39,22 @@ One phase, one PR. It is split only if the blind plan review asks for it.
 - `.sql` files are allowed only in `backend/db/`, and each one is run by a check or test.
 - Python modules in `backend/` use `snake_case` file names. This is an approved exception to kebab-case (AGENTS.md section 2). `scripts/` keeps kebab-case.
 - No two `backend/` modules may stop mypy with "Duplicate module named".
-- CI starts PostgreSQL from the image named in `backend/db/postgres-image.txt`, the same file the computer uses.
-- A dependency audit covers the hashed requirement files.
+- CI starts PostgreSQL with the image read from `backend/db/postgres-image.txt`, the same file the computer uses. The step design is in the phase file.
+- A dependency audit covers the hashed requirement files, starting with `requirements-snapshots.txt`, which exists on this branch.
 
 ## Risks
 
 | Risk | Response |
 | --- | --- |
-| The gate passes with no `backend/` code, so the new checks prove nothing | The phase defines an explicit "not applicable" result, tested both ways. Open item 1 in the phase file. |
-| A rule change breaks existing tests that assert `backend/` is unchecked | Those tests change in the same commit as the rule (harness-test rules). |
+| The gate passes with no `backend/` code, so the new checks prove nothing | The phase defines an explicit "not applicable" result for each gate check and each CI step, tested both ways. Open item 1 in the phase file. |
+| A rule change breaks existing tests that assert `backend/` is unchecked, or count the workflow's checkout and coverage steps | Those tests change in the same commit as the rule (harness-test rules). The phase file lists each one. |
 | The PR grows past 400 changed lines | Split by check (lint and types first, then CI, then the PostgreSQL job). Each part gets its own review. |
 | AGENTS.md change is not reviewed as a guardrail change | The PR is High trust and needs owner approval. |
+| `scripts/harness/quality-gate.py` is already at the 199-line limit | The phase splits its check list into a helper module before adding any `backend/` line. |
 
 ## Success check
 
-- Every test listed in `phase-01-extend-gate-to-backend.md` fails before the code and passes after it.
+- Every new test that describes a rule the branch does not yet have fails before the code and passes after it. The guard tests that describe behavior already on the branch are exempt. They are marked `guard` in the phase file's test table.
 - `python3 scripts/harness/quality-gate.py --base origin/develop` passes on the PR head. The result is recorded in the PR body, not run locally by the reviewer.
 - The PR's `harness-checks` and `code-evidence` runs are green on the latest head.
 
