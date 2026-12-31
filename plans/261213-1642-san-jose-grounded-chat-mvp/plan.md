@@ -124,6 +124,8 @@ Accepted by the owner on 2026-12-23, in [the question sets plan](../261223-1600-
 - [ ] Approval to install the monitoring tool on the server, after its memory is measured (Step 6)
 - [ ] The password reset link: valid for one hour and usable once, proposed in the Step 5b plan; confirm or change (Step 5b)
 
+Note, 2026-12-31: product changes under the outer harness are planned in [the plan for product changes](../261231-1800-product-changes-under-outer-harness/plan.md). That plan sets no convention yet, and no checkbox above changed.
+
 ## Not in this plan
 
 School, a learning assistant, the checklist, alerts, news, offline use, a fourth city. Before anyone else uses it: a privacy policy, a legal review of the wording, and a fresh check of every `archive_copy` source.
