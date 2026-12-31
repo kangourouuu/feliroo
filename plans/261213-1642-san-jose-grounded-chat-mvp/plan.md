@@ -47,7 +47,7 @@ This is Phase 1 of the product roadmap, split into six steps. The result runs on
 | Step | Name                                                                                    | Effort    | Status      |
 | ---- | --------------------------------------------------------------------------------------- | --------- | ----------- |
 | 1    | [Collect pages from a U.S. server](./phase-01-collect-official-pages-from-us-server.md) | 14h       | In progress |
-| 1b   | Publish the snapshots: own plan and blind reviews done; publish code and dev container merged on `develop` (PRs 18 to 24 and 43 to 48, container in PR 23); seed run opened snapshot PR 66 on `chore/snapshots-2026-12-31` (open, awaiting owner approval) | To be set | Built; Release 1 and launchd timer pending |
+| 1b   | Publish the snapshots: own plan and blind reviews done; publish code and dev container merged on `develop` (PRs 18 to 24, 43 to 46 and 48, container in PR 23; PRs 47 and 50 are PR B2 code, not Step 1b); seed run opened snapshot PR 66 on `chore/snapshots-2026-12-31` (open, awaiting owner approval) | To be set | Built; Release 1 and launchd timer pending |
 | 2    | [Database and search](./phase-02-database-and-passage-search.md)                        | 13h       | Pending     |
 | 3    | [Grounded answers and evaluation](./phase-03-grounded-answers-and-evaluation.md)        | 27h       | Pending     |
 | 5    | [Model comparison and final check](./phase-05-model-comparison-and-final-check.md)      | 8h        | Pending     |
