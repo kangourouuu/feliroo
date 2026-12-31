@@ -30,6 +30,9 @@ store = Path(__file__).with_name("snapshot-store.py")
 atomic_write_text = runpy.run_path(str(store))["atomic_write_text"]
 _SB = runpy.run_path(str(Path(__file__).with_name("snapshot-branch.py")))
 resolve_branch = _SB["resolve_branch"]
+missing_mod = runpy.run_path(str(Path(__file__).with_name("refresh-missing-table.py")))
+build_missing_table = missing_mod["build_missing_table"]
+with_missing_section = missing_mod["with_missing_section"]
 
 
 class PublishError(Exception):
@@ -101,14 +104,20 @@ def validate_pr_body(body: str, template_text: str) -> None:
 
 
 def build_pr_body(
-    source_check_proof: str, diff_check_proof: str, summary: str = "Update official snapshots."
+    source_check_proof: str,
+    diff_check_proof: str,
+    summary: str = "Update official snapshots.",
+    worktree: Path | None = None,
 ) -> str:
     if not source_check_proof.strip() or not diff_check_proof.strip() or not summary.strip():
         raise PublishError("PR body requires summary, source-check proof, and diff-check proof")
+    missing = build_missing_table(worktree).strip() if worktree is not None else ""
+    missing_block = f"{missing}\n\n" if missing else ""
     return (
         "- **Corrects a defect from PR:** none\n- **Reverts PR:** none\n\n## What changes\n\n"
         f"{summary.strip()}\n\n## Why\n\nAutomated official snapshot refresh.\n\n## How it works"
-        "\n\nFetches official pages, checks diff, pushes branch, opens PR.\n\n## Proof it works"
+        f"\n\nFetches official pages, checks diff, pushes branch, opens PR.\n\n{missing_block}"
+        "## Proof it works"
         f"\n\n```text\n{source_check_proof.strip()}\n{diff_check_proof.strip()}\n```\n\n## Test "
         "coverage\n\n- **Business rules tested:** Snapshot-only diff and source quote checks "
         "pass.\n- **Edge cases tested:** Failed sources keep prior files and record reasons.\n"
@@ -155,6 +164,7 @@ def publish_pull_request(
         raise PublishError(f"unexpected PR title: {title}")
     target = resolve_branch(branch, run_date or (now() if now else None), error_cls=PublishError)
     check_pull_request_diff(worktree, base_ref, runner, branch=target)
+    pr_body = with_missing_section(pr_body, worktree)
     validate_pr_body(pr_body, DEFAULT_TEMPLATE.read_text(encoding="utf-8"))
     groups = []
     for extra in ((), ("--push",)):
