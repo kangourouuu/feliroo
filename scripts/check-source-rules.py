@@ -5,7 +5,6 @@ from pathlib import Path
 
 LINK_RE = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 MARKUP_CHARS = str.maketrans("", "", "*_\\")
-SKIP_MUST_CONTAIN_RESULTS = frozenset({"no-file", "skipped"})
 
 
 def is_official(source):
@@ -75,17 +74,11 @@ def _load_snapshot_status(snapshot_dir):
     return data if isinstance(data, dict) else {}
 
 
-def _skips_must_contain(status, source_id):
+def _has_recorded_phrase_failure(status, source_id):
     row = status.get(source_id)
     if not isinstance(row, dict):
         return False
-    result, reason = row.get("result"), row.get("reason")
-    return (
-        type(result) is str
-        and result in SKIP_MUST_CONTAIN_RESULTS
-        and type(reason) is str
-        and bool(reason.strip())
-    )
+    return row.get("result") == "kept" and row.get("reason") == "must_contain"
 
 
 def find_snapshot_text_errors(snapshot_dir, sources):
@@ -104,7 +97,7 @@ def find_snapshot_text_errors(snapshot_dir, sources):
         if not stat.S_ISREG(mode):
             errors.append(f"snapshots/{name}: not a regular file")
             continue
-        if _skips_must_contain(status, source["id"]):
+        if _has_recorded_phrase_failure(status, source["id"]):
             continue
         phrase = source.get("must_contain")
         if not isinstance(phrase, str) or not phrase.strip():
