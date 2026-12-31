@@ -192,6 +192,7 @@ class RefreshIssuesAndOrderTests(unittest.TestCase):
         want = [("dispatch", 1), ("finish", 1), ("dispatch", 2), ("finish", 2)]
         self.assertEqual((git(self.co, "rev-parse", "HEAD"), log, st), (approved, want, "CLOSED"))
         self.assertEqual((self.st / "last-publish-date").read_text("utf-8"), "2026-12-24\n")
+        self.assertNotIn(b1, git(bare, "branch", "--list"))
 
 
 if __name__ == "__main__":

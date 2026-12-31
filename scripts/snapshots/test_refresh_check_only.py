@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 ENTRY_PATH = Path(__file__).resolve().parent / "refresh-official-snapshots.py"
-TIP_A, TIP_B = "a" * 40, "b" * 40
+TIP_A, TIP_B, B28 = "a" * 40, "b" * 40, "chore/snapshots-2026-12-28"
 NOW, ENV = datetime(2026, 12, 29, 2, tzinfo=UTC), {"PATH": "/usr/bin"}
 
 
@@ -66,7 +66,7 @@ class RefreshEntryCheckOnlyTests(unittest.TestCase):
                 out = prs if cmd[2] == "list" else "https://example.test/pr/1\n"
                 return cp(cmd, gh_rc if cmd[2] == "list" else 0, out, "gh err" if gh_rc else "")
             if cmd[0] == "git" and "ls-remote" in cmd:
-                dev, ref = "refs/heads/develop", "refs/heads/chore/snapshots-2026-12-29"
+                dev, ref = "refs/heads/develop", f"refs/heads/{B28}"
                 b = f"{snap_tip}\t{ref}\n" if snap_tip else ""
                 out = f"{TIP_A}\t{dev}\n" if dev in cmd else b
                 return cp(cmd, ls_rc, "" if ls_rc else out, "ls err" if ls_rc else "")
@@ -144,8 +144,7 @@ class RefreshEntryCheckOnlyTests(unittest.TestCase):
         self.assertEqual(fcmd[:4], ("runuser", "-u", "snapshot-fetch", "--"))
         self.assertEqual(fcmd[fcmd.index("--sources-file") + 1], src_exp)
         bad_flags = {"--accept-shrink", "--from-file", "--retry-manual", "--check-only"}
-        self.assertTrue(bad_flags.isdisjoint(fcmd) and "GH_TOKEN" not in fenv)
-        self.assertTrue(self.sd.is_file())
+        self.assertTrue(bad_flags.isdisjoint(fcmd) and "GH_TOKEN" not in fenv and self.sd.is_file())
         for op in ("ls-remote", "fetch"):
             ops = [x[0] for x in pcalls if op in x[0]]
             self.assertTrue(ops and all("credential.helper=" in cmd for cmd in ops))
@@ -172,7 +171,8 @@ class RefreshEntryCheckOnlyTests(unittest.TestCase):
         proc_res, rcalls = mk(snap_tip=TIP_B)
         r_res = self.run_full(fetch_runner=lambda _c, _e: 99, process_runner=proc_res)
         self.assertEqual((r_res[0], r_res[2], "example.test/pr/1" in r_res[1]), (0, "", True))
-        self.assertFalse(any("push" in x[0] for x in rcalls))
+        g = [c[c.index(f) + 1] for c, *_ in rcalls for f in ("-B", "--head", "--branch") if f in c]
+        self.assertEqual((g, any("push" in x[0] for x in rcalls)), ([B28] * 3, False))
         self.sd.unlink()
         r_f = self.run_full(fetch_runner=lambda _c, _e: 3, process_runner=mk()[0])
         self.assertEqual((r_f[0], "fetch failed" in r_f[2], self.sd.exists()), (3, True, False))
@@ -184,7 +184,7 @@ class RefreshEntryCheckOnlyTests(unittest.TestCase):
             src = any("check-sources" in " ".join(x[0]) for x in ecalls)
             self.assertEqual((r[0], n in r[2], bad, src), (1, True, False, "source_rc" in o))
         merged = f'[{{"number": 5, "state": "MERGED", "headRefOid": "{TIP_B}", '
-        merged += '"headRefName": "chore/snapshots-2026-12-29"}]'
+        merged += f'"headRefName": "{B28}"}}]'
         proc_lo, lcalls = mk(prs=merged, snap_tip=TIP_B)
         self.assertEqual(self.run_full(fetch_runner=self.fetch_ok, process_runner=proc_lo)[0], 0)
         dels = [x[0] for x in lcalls if "push" in x[0] and "--delete" in x[0]]

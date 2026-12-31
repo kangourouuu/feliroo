@@ -50,9 +50,7 @@ class RefreshBranchStateEdgeTests(TestCase):
     def test_midnight_resume_open_pr_and_version_day(self):
         t, fn, vd = "a" * 40, MOD.inspect_branch_state, "chore/snapshots-version-day"
         r30, rv = f"{t}\trefs/heads/{B30}\n", f"{t}\trefs/heads/{vd}\n{t}\trefs/heads/{B27}\n"
-        self.assertEqual(
-            fn(Path("."), lambda *_: "[]", lambda *_: r30, run_date="2026-12-31").branch, B30
-        )
+        s1 = fn(Path("."), lambda *_: "[]", lambda *_: r30, run_date="2026-12-31")
         op = json.dumps([{"number": 12, "state": "OPEN", "headRefOid": t, "headRefName": B27}])
         with self.assertRaisesRegex(MOD.BranchStateError, r"#12"):
             fn(Path("."), lambda *_: op, lambda *_: r30)
@@ -61,3 +59,7 @@ class RefreshBranchStateEdgeTests(TestCase):
         s2 = fn(Path("."), lambda *_: json.dumps([p1, p2]), lambda *_: rv)
         self.assertEqual((s2.action, s2.branch, s2.matching_pr), ("delete_leftover", B27, 3))
         self.assertRaises(MOD.BranchStateError, MOD.delete_leftover_branch, Path("."), vd)
+        two = f"{t}\trefs/heads/{B27}\n{t}\trefs/heads/{B30}\n"
+        m30 = json.dumps([p2 | {"headRefName": B30}])
+        s3, s4 = (fn(Path("."), lambda *_, p=p: p, lambda *_: two) for p in ("[]", m30))
+        self.assertEqual((s1.branch, s3.branch, s4.action, s4.branch), (B30, B30, "resume", B27))

@@ -30,17 +30,16 @@ def git(cwd, *args):
 
 class FakeGh:
     def __init__(self, payload):
-        self.payload, self.calls = payload, []
+        if isinstance(payload, list):
+            payload = [{"headRefName": BRANCH} | x if isinstance(x, dict) else x for x in payload]
+        self.payload = payload
+        self.calls = []
 
     def __call__(self, args):
         self.calls.append(args)
         if isinstance(self.payload, Exception):
             raise self.payload
-        if isinstance(self.payload, str):
-            return self.payload
-        return json.dumps(
-            [{"headRefName": BRANCH} | x if isinstance(x, dict) else x for x in self.payload]
-        )
+        return self.payload if isinstance(self.payload, str) else json.dumps(self.payload)
 
 
 class BranchStateCase(TestCase):
@@ -117,10 +116,9 @@ class RefreshBranchStateTests(BranchStateCase):
         new_tip = self.push_snapshot_commit("c2\n")
         gh = FakeGh([{"number": 3, "state": "MERGED", "headRefOid": old_tip}])
         state = self.mod.inspect_branch_state(self.repo, gh=gh)
-        expected = ("resume", BRANCH, new_tip, None)
-        self.assertEqual(
-            (state.action, state.branch, state.remote_tip, state.matching_pr), expected
-        )
+        expected = ("resume", new_tip, None)
+        self.assertEqual((state.action, state.remote_tip, state.matching_pr), expected)
+        self.assertEqual(state.branch, BRANCH)
         self.assertEqual(self.remote_tip(), new_tip)
 
     def test_branch_merged_in_ui_is_deleted_not_resumed(self):
