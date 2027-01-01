@@ -66,6 +66,7 @@ Change:
   - `scripts/harness/test_quality_checks.py` lines 104 to 108: `backend/link.py` is added to the symlink list. An added case, not a changed assertion.
   - `scripts/harness/test_coverage_settings.py` lines 6 to 14: `EXPECTED` source becomes `["scripts", "backend"]`, matching `pyproject.toml`.
   - `scripts/harness/test_harness_checks_workflow_parallel.py` line 34: the named-step count goes from 14 to 17. The positions the test asserts (4 to 6, 10 and 13) do not move, because the new steps are last.
+  - `scripts/harness/test_harness_checks_workflow.py` lines 109 to 111: the `${{` check changes from no expression to exactly one, `${{ secrets.POSTGRES_CI_PASSWORD }}`, the PostgreSQL password (Design item 2). The other lines of that file are unchanged.
   - `scripts/harness/test_harness_checks_workflow_coverage_steps.py` line 36: `is_measured` includes `backend` (see Files above).
 
 Create:
@@ -84,6 +85,8 @@ Create:
      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_CI_PASSWORD }}
    run: IMAGE="$(cat backend/db/postgres-image.txt)"; docker run -d --name feliroo-postgres -e POSTGRES_PASSWORD=$POSTGRES_PASSWORD -p 127.0.0.1:5432:5432 "$IMAGE"; for attempt in $(seq 1 30); do docker exec feliroo-postgres pg_isready -h 127.0.0.1 -U postgres && exit 0; sleep 2; done; exit 1
    ```
+
+   This corrects the PostgreSQL password step that #75 (commit 928bb69) specified, which named the password as a test value written in the CI step's shell. The password now comes from the repository secret `POSTGRES_CI_PASSWORD` through the step's `env:` block, and no password value is committed.
 
    The loop is bounded, so the step fails when the database never accepts a connection. The wait checks for the final server, not the temporary one. The image's entrypoint starts a temporary server during initialisation with no TCP listen address, and that server answers a Unix-socket check. `pg_isready -h 127.0.0.1` uses TCP, so it succeeds only once the final server listens. The temporary-server and TCP behaviour above were not run here (Open item 7). What was run: the command with a fake `docker` and `sleep` on a temporary PATH. A database ready on the third check exits 0 after 3 checks, and one that never becomes ready exits 1 after 30 checks.
 3. **SQL apply.** Every `.sql` file directly in `backend/db/` is applied in name order, and the step stops on the first error. The step is named `Apply the SQL files in backend/db`:
@@ -129,10 +132,11 @@ Create:
 | `test_backend_gate_rules.py` | the `harness-checks` step named `Apply the SQL files in backend/db` has a `run:` equal to the full command in Design item 3. An exact comparison fails when `-maxdepth 1` is removed, the folder or `*.sql` case changes (the same as `unchecked-code.py`), `-v ON_ERROR_STOP=1` is removed from `psql`, or `\|\| exit 1` is removed | no step | equal to the command |
 | `test_backend_gate_rules.py` | the audit step runs the exact command in Design item 4, including `--ignore-vuln CVE-2026-137940` and no other ignore | no step | present |
 | `test_harness_checks_workflow.py` lines 69, 101 and 137 | checkouts 2, three parts on `persist-credentials: false`, coverage report steps 3 | the same | unchanged, guard |
-| `test_harness_checks_workflow.py` | permissions stay `contents: read`, checkout has `persist-credentials: false`, no `pull_request_target`, no `${{` in the workflow | none, guard | unchanged |
+| `test_harness_checks_workflow.py` | permissions stay `contents: read`, checkout has `persist-credentials: false`, no `pull_request_target` | none, guard | unchanged |
+| `test_harness_checks_workflow.py` lines 109 to 111 | the workflow has exactly one `${{` expression, `${{ secrets.POSTGRES_CI_PASSWORD }}` (a named change, see Files) | the check forbids every `${{` | the one expression is allowed and no other |
 | `test_coverage_settings.py` lines 6 to 14 | `EXPECTED` source includes `backend` and `pyproject.toml` line 2 matches it | source is `["scripts"]` | matches |
 
-Changing a guard row is not allowed in this PR. The named changes are the rows in Files above, and no other existing assertion changes.
+Changing a guard row is not allowed in this PR. The named changes are the rows in Files above, and no other existing assertion changes. The `${{` check in `test_harness_checks_workflow.py` is a named change, so it is not a guard row.
 
 ## Steps
 
@@ -192,13 +196,14 @@ Changing a guard row is not allowed in this PR. The named changes are the rows i
 ## Success check
 
 - Every test row that is not a guard row passes on the PR head, and each one was seen failing before the code change (recorded in the PR body).
-- The guard rows are exempt from the fail-first check, because they describe behavior already on the branch. They are lines 105, 107, 108, 109, 112, 113, 118, 123, 129 and 130 of this file.
+- Fail-first for the gate-level line-limit and comments tests: on `origin/develop`, before the gate change, `python3 -m unittest scripts/harness/test_backend_gate_rules.py` must exit 1, with `test_backend_file_of_200_lines_fails_the_line_limit` failing on `'line-limit: FAIL (exit 1)' not found` and `test_backend_comment_fails_the_comments_check` failing on `'comments: FAIL (exit 1)' not found`. The PR body quotes that command's output and its exit code.
+- The guard rows are exempt from the fail-first check, because they describe behavior already on the branch. They are the rows whose test cell reads: `app/main.py`, `web/x.py`, `scripts.py`, `Scripts/a.py` stay unchanged; `backend/schema.sql`, `backend/db/nested/x.sql`, `backend/db/schema.SQL`, `scripts/a.sql`, `db/a.sql` stay unchanged; `backend/.hidden/x.py`, `backend/__pycache__/x.py` stay unchecked; `backend/run.bash` stays unchecked; `scripts/user_store.py` still fails with "use kebab-case"; `backend/tests/test_user_store.py` passes; the docs-only case in `test_quality_gate.py`; lint and format "not applicable" with no tracked Python (`test_quality_gate.py` lines 121 to 128); the coverage-step lines of `test_harness_checks_workflow.py` (lines 69, 101 and 137); and the permissions, checkout and `pull_request_target` row of `test_harness_checks_workflow.py`.
 - `python3 scripts/harness/quality-gate.py --base origin/develop` passes on the PR head. The output is quoted in the PR body.
 - A throwaway branch with `backend/app/user-store.py` (hyphen) is refused by the names check with "use snake_case". The same file with `snake_case` passes. Recorded in the PR body, then deleted.
 - The `harness-checks` and `code-evidence` runs are green on the latest head, after Open item 2 is decided.
 
 ## Security
 
-- The PostgreSQL container has no secret. Its password is a test value written in the CI step's shell, not in a secret.
-- No new `pull_request_target`, no new write permission, no new secret.
+- The PostgreSQL container's password comes from the repository secret `POSTGRES_CI_PASSWORD`, which this PR adds as a reference at `.github/workflows/harness-checks.yml` line 55, through the step's `env:` block. No password value is committed.
+- No new `pull_request_target` and no new write permission. The workflow reads one secret, `POSTGRES_CI_PASSWORD`, and nothing else.
 - The audit step is read-only and adds no token.
