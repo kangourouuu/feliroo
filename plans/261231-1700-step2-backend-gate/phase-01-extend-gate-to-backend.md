@@ -77,10 +77,12 @@ Create:
 ## Design
 
 1. **One job for the database and the backend tests.** The PostgreSQL steps and the backend unit tests run in `harness-checks`. `TEST_JOB` (`test_harness_checks_workflow_coverage_steps.py` line 11) scans only that job, so a backend test in another job would fail the coverage-step test. GitHub runs each job on its own machine, so a database in another job could not serve these tests either. The outline (phase-02, line 72) asks for CI to start PostgreSQL and names no job. This PR therefore adds three named steps to `harness-checks`, with no new job and no new checkout.
-2. **PostgreSQL start.** The image is not in a `services:` block. The `services:` block is not used. Its image value cannot read `backend/db/postgres-image.txt` in the way this design needs (GitHub's handling of `services:` images was not checked here). A `${{ ... }}` expression would read the file, but the workflow test forbids `${{` (`scripts/harness/test_harness_checks_workflow.py` line 109). So the step, named `Start PostgreSQL from the image file`, reads the file in shell:
+2. **PostgreSQL start.** The image is not in a `services:` block. The `services:` block is not used. Its image value cannot read `backend/db/postgres-image.txt` in the way this design needs (GitHub's handling of `services:` images was not checked here). A `${{ ... }}` expression would read the file, but the workflow test allows only one expression, `${{ secrets.POSTGRES_CI_PASSWORD }}`, and forbids every other `${{` (`scripts/harness/test_harness_checks_workflow.py` line 109). So the step, named `Start PostgreSQL from the image file`, reads the file in shell, and its password comes from the repository secret `POSTGRES_CI_PASSWORD` through an `env:` block, so no password literal is committed:
 
    ```
-   IMAGE="$(cat backend/db/postgres-image.txt)"; docker run -d --name feliroo-postgres -e POSTGRES_PASSWORD=$POSTGRES_PASSWORD -p 127.0.0.1:5432:5432 "$IMAGE"; for attempt in $(seq 1 30); do docker exec feliroo-postgres pg_isready -h 127.0.0.1 -U postgres && exit 0; sleep 2; done; exit 1
+   env:
+     POSTGRES_PASSWORD: ${{ secrets.POSTGRES_CI_PASSWORD }}
+   run: IMAGE="$(cat backend/db/postgres-image.txt)"; docker run -d --name feliroo-postgres -e POSTGRES_PASSWORD=$POSTGRES_PASSWORD -p 127.0.0.1:5432:5432 "$IMAGE"; for attempt in $(seq 1 30); do docker exec feliroo-postgres pg_isready -h 127.0.0.1 -U postgres && exit 0; sleep 2; done; exit 1
    ```
 
    The loop is bounded, so the step fails when the database never accepts a connection. The wait checks for the final server, not the temporary one. The image's entrypoint starts a temporary server during initialisation with no TCP listen address, and that server answers a Unix-socket check. `pg_isready -h 127.0.0.1` uses TCP, so it succeeds only once the final server listens. The temporary-server and TCP behaviour above were not run here (Open item 7). What was run: the command with a fake `docker` and `sleep` on a temporary PATH. A database ready on the third check exits 0 after 3 checks, and one that never becomes ready exits 1 after 30 checks.
@@ -183,7 +185,7 @@ Changing a guard row is not allowed in this PR. The named changes are the rows i
 | `CODE_DIR` or `LINK_DIRS` is read in a place the plan misses | Each reader is in the Current state table, and the test rows cover the gate, test selection, test strength, the unchecked list and the symlinks check. |
 | A CI step runs a different command from the local check | Each new step has a workflow test that compares the command. |
 | Test strength does not see `backend/` | The `check-test-strength` rows cover it, with a case that a test notices the change. |
-| The `$POSTGRES_PASSWORD` password literal trips the secrets check | The implementer runs the secrets check on the workflow change and records the result. If it trips, the value is moved to a named variable and the finding is recorded in the PR body. |
+| The PostgreSQL password trips the secrets check | Resolved: the password is the `POSTGRES_CI_PASSWORD` secret reference (Design item 2), so no literal is committed. The secrets check result is recorded in the PR body. |
 | The pinned `pillow` fails the audit | Open item 2: the audit ignores CVE-2026-137940 by its ID, and no other finding. |
 | `quality-gate.py` grows past 199 lines | The check list moves to `quality-gate-checks.py` before any `backend/` line is added. |
 

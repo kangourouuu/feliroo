@@ -123,7 +123,12 @@ class BackendConfigAndWorkflowTest(unittest.TestCase):
         self.assertEqual(measured([PurePosixPath("backend/tests/test_user_store.py")]), set())
 
     def test_postgres_start_step_runs_the_exact_command(self):
-        pattern = r"(?m)^      - name: Start PostgreSQL from the image file\n        run: (.*)$"
+        pattern = (
+            r"(?m)^      - name: Start PostgreSQL from the image file\n"
+            r"        env:\n"
+            r"          POSTGRES_PASSWORD: \$\{\{ secrets\.POSTGRES_CI_PASSWORD \}\}\n"
+            r"        run: (.*)$"
+        )
         self.assertEqual(self.workflow_runs(pattern), [POSTGRES_START])
 
     def test_sql_apply_step_runs_the_exact_command(self):
