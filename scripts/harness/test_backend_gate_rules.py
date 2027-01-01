@@ -1,5 +1,6 @@
 import re
 import runpy
+import subprocess  # nosec B404
 import sys
 import tempfile
 import tomllib
@@ -78,15 +79,32 @@ class BackendGateTest(QualityGateTestCase):
         checks = ("lint", "format", "types", "build", "security", "secrets")
         self.assert_gate(0, dict.fromkeys(checks, "pass"))
 
+    def run_check(self, check, name):
+        completed = subprocess.run(  # nosec B603
+            [sys.executable, str(HARNESS / "quality-checks.py"), check, name],
+            cwd=self.repo,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        return completed.returncode, completed.stdout
+
     def test_backend_file_of_200_lines_fails_the_line_limit(self):
         self.commit({BACKEND_FILE: CLEAN * 200})
-        output = self.assert_gate(1, {"line-limit": FAIL})
-        self.assertIn(f"{BACKEND_FILE}:200: line-limit: file has 200 lines", output)
+        self.assertEqual(
+            self.run_check("line-limit", BACKEND_FILE),
+            (1, f"{BACKEND_FILE}:200: line-limit: file has 200 lines; stay under 200\n"),
+        )
 
     def test_backend_comment_fails_the_comments_check(self):
         self.commit({BACKEND_FILE: "count = 1  # note\n"})
-        output = self.assert_gate(1, {"comments": FAIL})
-        self.assertIn(f"{BACKEND_FILE}:1: comments: remove the comment", output)
+        self.assertEqual(
+            self.run_check("comments", BACKEND_FILE),
+            (
+                1,
+                f"{BACKEND_FILE}:1: comments: remove the comment; only tool directives are allowed\n",
+            ),
+        )
 
 
 class BackendConfigAndWorkflowTest(unittest.TestCase):
