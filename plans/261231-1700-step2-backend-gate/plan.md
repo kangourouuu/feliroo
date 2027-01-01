@@ -40,7 +40,7 @@ One phase, one PR. It is split only if the blind plan review asks for it.
 - Python modules in `backend/` use `snake_case` file names. This is an approved exception to kebab-case (AGENTS.md section 2). `scripts/` keeps kebab-case.
 - No two `backend/` modules may stop mypy with "Duplicate module named".
 - CI starts PostgreSQL in the `harness-checks` job, with the image read from `backend/db/postgres-image.txt`, the same file the computer uses. The step design is in the phase file.
-- A dependency audit (`pip-audit`) covers the hashed requirement files, starting with `requirements-snapshots.txt`. A known vulnerability fails the step. The current `pillow` pin reports one, which is an owner decision in the phase file.
+- A dependency audit (`pip-audit`) covers the hashed requirement files, starting with `requirements-snapshots.txt`. A known vulnerability fails the step. The current `pillow` pin reports CVE-2026-137940, which the owner accepted as pending on 2027-01-01; the phase file's Open item 2 records the decision.
 
 ## Risks
 
@@ -49,7 +49,7 @@ One phase, one PR. It is split only if the blind plan review asks for it.
 | The gate passes with no `backend/` code, so the new checks prove nothing | The phase defines the result of each gate check with no backend code, and adds no backend CI step until backend tests exist, so no step runs over an empty folder. Open item 1 in the phase file. |
 | A rule change breaks existing tests that assert `backend/` is unchecked, or count the workflow's named steps | Those tests change in the same commit as the rule (harness-test rules). The phase file lists each one. |
 | The PR grows past 400 changed lines | Split by check (lint and types first, then CI and the PostgreSQL steps). Each part gets its own review. |
-| The pinned `pillow` version fails the audit on day one | The phase file's Open item 2 names the owner decision. |
+| The pinned `pillow` version fails the audit on day one | The phase file's Open item 2 records the owner's pending acceptance of CVE-2026-137940. |
 | AGENTS.md change is not reviewed as a guardrail change | The PR is High trust and needs owner approval. |
 | `scripts/harness/quality-gate.py` is already at the 199-line limit | The phase splits its check list into a helper module before adding any `backend/` line. |
 

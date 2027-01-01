@@ -152,9 +152,7 @@ Changing a guard row is not allowed in this PR. The named changes are the rows i
    | CI backend unit test and coverage report steps | not in this PR. See Design item 5. | Reproduced: unittest exits 1 for a missing folder and 5 for an empty one. The coverage exit 1 is not reproduced here, because `coverage` is not installed on this machine. |
 
    The recommendation is to keep these results, with a test for each row that changes.
-2. Known vulnerability in the pinned requirements. The audit fails on a known vulnerability, as the reviewer asked. Run on this branch's `requirements-snapshots.txt` with the command in Design item 4, pip-audit reports `pillow 13.0.0`, CVE-2026-137940, and lists no fix version. As written, this PR's `harness-checks` run is red on the current pin. The owner decides one of two options, and the PR cannot go green until one is chosen:
-   - A separate PR upgrades `pillow` with new hashes, or removes it from the requirements, and this PR waits for it to merge.
-   - An explicit, reviewed allowance for `CVE-2026-137940` in the audit command (`--ignore-vuln CVE-2026-137940`), with the reason in the PR body.
+2. Known vulnerability in the pinned requirements: decided. The audit finds CVE-2026-137940 in the pinned `pillow==13.0.0` in `requirements-snapshots.txt` (line 357). The owner accepted the CVE as pending on 2027-01-01. Nothing in this repository imports PIL or ImageMath; the pin is a transitive dependency. The CVE is rated Medium (CVSS 4.0 5.7 by one aggregator) and has no published fix. The audit step will be changed to fail on this CVE only after a fixed pillow release is available, and the pin is then bumped.
 3. Mypy and "Duplicate module named". The unit test checks the command text only, because the stubbed runner never runs mypy. A fake runner passes whether or not the setting is present. The real proof is a real mypy run:
    - on a throwaway tree with `backend/a/util.py` and `backend/b/util.py`, with and without the setting, and the output recorded in the PR body;
    - and CI's `types` step, which runs the real mypy on the PR head.
