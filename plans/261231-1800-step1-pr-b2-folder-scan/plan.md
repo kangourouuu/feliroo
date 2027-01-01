@@ -1,7 +1,7 @@
 ---
 title: "Step 1 PR B2 folder scan: save raw pages from a folder without a live fetch"
 description: "Plan for a --manual-folder mode of the official-page fetcher: the owner drops saved HTML or PDF pages into a folder and the script saves them through the existing manual save path"
-status: "the blind review has not passed yet"
+status: "planned"
 priority: P1
 effort: "to be set by the owner"
 branch: chore/mvp-step1-b2-folder-scan-plan
@@ -19,7 +19,7 @@ Phase file: [phase-01](./phase-01-folder-scan.md).
 
 Adds a `--manual-folder` mode to `scripts/snapshots/fetch-official-pages.py`. The owner puts raw saved pages in one folder, and the run saves them from that folder. The mode makes no network request. It reuses the manual save path in `scripts/snapshots/snapshot-manual-save.py`, so the quote checks, the shrink rule and the output rules stay as they are.
 
-The files this work needs are listed under Files. The decisions in this plan are recorded on the branch `chore/mvp-step1-b2-folder-scan-plan` and are not yet on `origin/develop`. The code that each decision touches is read from `origin/develop`.
+The files this work needs are listed under Files. The decisions are recorded in this plan itself, under Decisions. The code that each decision touches is on `origin/develop`, and the line numbers below were read from there.
 
 ## Decisions
 
@@ -54,6 +54,13 @@ The files this work needs are listed under Files. The decisions in this plan are
   - In `main`, the folder branch is two lines (an `if` and one dispatch call to `collect_folder`), placed before `if args.from_file:`. The live branch condition gains `and args.manual_folder is None`. That is 2 lines.
   - Net: 191 - 10 + 2 + 2 = 185.
 - `snapshot-manual-folder.py` is a new module, and it must stay at most 198 lines.
+
+## Module imports
+
+- `snapshot-manual-folder.py` imports only the standard library at module top. It does not import `snapshot-manual-save.py` or any required package.
+- The manual-save module is passed in as a parameter named `man`: `validate_captured_on`, `scan_folder` and `collect_folder` each receive it.
+- `parse_args` loads the folder module outside `main`'s try, so the load cannot fail on a missing package.
+- A missing required package fails when `main` imports the packages (`fetch-official-pages.py:140-141`) and loads the manual-save module through `mods` (lines 142-145). Both are inside the try at line 139, so the run exits 3.
 
 ## What changes
 
