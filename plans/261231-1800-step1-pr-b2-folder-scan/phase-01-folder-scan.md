@@ -47,7 +47,7 @@ Parent: [plan.md](./plan.md). Decisions 1 to 6 are stated there as decided; this
 ## Item 7: accept-shrink
 
 - **Files:** `collect_folder` calls `build_manual_outcome` without `accept_shrink` (its default is `False`, `snapshot-manual-save.py:134`), so a folder save never accepts a shrink. `--accept-shrink` with `--manual-folder` is refused in Item 1.
-- **Red tests:** a folder page shorter than the existing snapshot, of any origin, is not saved; the old file is kept with reason `shrink` and the run exits 0; `--accept-shrink fda-personal-importation` with `--manual-folder` exits 2 and writes nothing.
+- **Red tests:** the shrink rule is `len(text) * 2 < len(old_text)` (`scripts/snapshots/snapshot-checks.py:25`), applied to the old text of any origin. A folder page whose text is less than half the old length is not saved: the old file is kept with reason `shrink` and the run exits 0. A folder page of exactly half the old length, which passes the other checks, is saved. `--accept-shrink fda-personal-importation` with `--manual-folder` exits 2 and writes nothing.
 - **Mutation check:** pass `accept_shrink=True` in the `collect_folder` call; the shrink test must fail.
 - **Success check:** the CI unittest step passes.
 
