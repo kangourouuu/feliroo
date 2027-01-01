@@ -5,7 +5,7 @@ from pathlib import Path
 PYPROJECT = Path(__file__).resolve().parents[2] / "pyproject.toml"
 EXPECTED = {
     "run": {
-        "source": ["scripts"],
+        "source": ["scripts", "backend"],
         "omit": ["*/test_*.py", "*-test-support.py", "*/fixtures/*"],
         "parallel": True,
         "patch": ["subprocess"],

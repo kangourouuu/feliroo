@@ -1,5 +1,5 @@
 [tool.coverage.run]
-source = ["scripts"]
+source = ["scripts", "backend"]
 omit = ["*/test_*.py", "*-test-support.py", "*/fixtures/*"]
 parallel = true
 patch = ["subprocess"]
@@ -39,6 +39,8 @@ python_version = "3.14"
 files = ["scripts"]
 warn_redundant_casts = true
 warn_unused_ignores = true
+explicit_package_bases = true
+mypy_path = ["scripts/harness", "scripts/snapshots", "scripts"]
 
 [[tool.mypy.overrides]]
 module = ["yaml", "markdownify", "bs4", "pdfplumber"]
