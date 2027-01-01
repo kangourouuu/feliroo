@@ -5,7 +5,7 @@ globs: plans/**/*.md, .github/pull_request_template.md
 
 # Plan evidence rules
 
-- A plan refers to a section by its heading and to a test by its name, never by a line number. Why: a line number goes stale after any edit above it and then points to a blank line or the wrong text, so a reviewer checks the wrong place and approves a reference that no longer exists.
+- Code comments, test names and file names never cite a line number. Why: a line number goes stale after any edit above it and then points to a blank line or the wrong text, so a reviewer checks the wrong place and approves a reference that no longer exists.
 - When a plan or PR changes an existing test assertion, including one that is relaxed, renamed or removed, its Files list and its description of changed tests name that file and each changed assertion, and name any guard rule file it changes. Why: an implementer who follows a plan that omits a relaxed assertion restores it against the new code, and an approver never learns that a guard was loosened.
 - When a change relaxes a guard, the plan and the PR description name each relaxed guard and the exact exception it allows, and no sentence says that no guard is relaxed while one is. Why: an owner who approves guardrail changes from a summary that says "none" approves a loosened guard without seeing it.
 - A plan or PR that adds or reads a repository secret names the secret, each workflow step that reads it and each file that refers to it in its Security section, and says which checks run without it. Why: approvers decide whether CI reads a secret from that section, so an omitted secret gets a plan approved on a false premise.
