@@ -63,3 +63,10 @@ Parent: [plan.md](./plan.md). Decisions 1 to 6 are stated there as decided; this
 - **Files:** `scripts/snapshots/test_fetch_official_pages_manual_folder.py` (new, kept at most 198 lines by sharing one set of helpers across its cases). `scripts/snapshots/fixtures/fda-personal-importation-folder-page.html` (new, hand-written test data that contains the phrase `personal importation`; the PR body labels it as hand-written test data, not a saved official page). The CI coverage step already covers `scripts/snapshots/*`.
 - **Red tests:** every case above. Tests use temporary folders and fake openers; none uses the network.
 - **Success check:** the CI coverage report is at least 80% for `scripts/snapshots/*`.
+
+## Item 10: exit 3 when the folder module cannot load
+
+- **Files:** `scripts/snapshots/test_fetch_official_pages_manual_folder.py`, test `test_check_only_exits_3_when_folder_module_cannot_load`. The test sets `sys.modules["snapshot_manual_folder"]` to `None` inside `mock.patch.dict(sys.modules, ...)`, so `_load` raises `ModuleNotFoundError` (`scripts/snapshots/fetch-official-pages.py:53-54`). It runs `main(["--check-only"])` with a fake opener and asserts that the return value is 3, that nothing is written, and that stderr is `error: ModuleNotFoundError: snapshot_manual_folder`.
+- **Red tests:** this case. It returns 3 only because `args = parse_args(argv)` is the first statement inside the try (`fetch-official-pages.py:139`).
+- **Mutation check:** move `args = parse_args(argv)` back above `try:` (`fetch-official-pages.py:138`). The `ModuleNotFoundError` then escapes `main`, so the process exits 1 instead of 3, and the test fails because `main` does not return 3.
+- **Success check:** the CI unittest step passes.

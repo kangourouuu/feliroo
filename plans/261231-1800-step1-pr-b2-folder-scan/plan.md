@@ -1,7 +1,6 @@
 ---
 title: "Step 1 PR B2 folder scan: save raw pages from a folder without a live fetch"
 description: "Plan for a --manual-folder mode of the official-page fetcher: the owner drops saved HTML or PDF pages into a folder and the script saves them through the existing manual save path"
-status: "planned"
 priority: P1
 effort: "to be set by the owner"
 branch: chore/mvp-step1-b2-folder-scan-plan
@@ -71,7 +70,7 @@ The files this work needs are listed under Files. The decisions are recorded in 
 
 - `plans/261231-1800-step1-pr-b2-folder-scan/plan.md` (this file)
 - `plans/261231-1800-step1-pr-b2-folder-scan/phase-01-folder-scan.md`
-- `plans/261213-1642-san-jose-grounded-chat-mvp/phase-01-collect-official-pages-from-us-server.md` (a dated note on line 84 and on line 164, decision 4 above)
+- `plans/261213-1642-san-jose-grounded-chat-mvp/phase-01-collect-official-pages-from-us-server.md` (dated notes on lines 84 and 165 for decision 4 above, and on line 141 for the module load order in Module imports)
 - `scripts/snapshots/fetch-official-pages.py` (edit: two parse calls, one dispatch call, `_old_state` removed, `fold_m` threaded through `_collect`)
 - `scripts/snapshots/snapshot-manual-folder.py` (new: `add_folder_flags`, `refuse_folder_conflicts`, `old_state`, `validate_captured_on`, folder scan, acceptance, `collect_folder`)
 - `scripts/snapshots/test_fetch_official_pages_manual_folder.py` (new; every case in the phase file, kept at most 198 lines)
