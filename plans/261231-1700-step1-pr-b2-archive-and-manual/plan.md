@@ -1,7 +1,7 @@
 ---
 title: "Step 1 PR B2: archive fallback, manual saves and --accept-shrink"
 description: "Plan for the B2 part of the official-page fetcher, checked line by line against scripts/snapshots/ on origin/develop, with the unmet points left open"
-status: "plan written, not yet reviewed; the B2 code is already on develop (PRs #47, #50, #53 to #56)"
+status: "not yet reviewed"
 priority: P1
 effort: "to be set by the owner"
 branch: chore/mvp-step1-b2-plan
@@ -50,7 +50,7 @@ No harness, CI or dependency file changes in B2 (phase-01, Files).
 
 - Before this plan is approved, a fresh hard-tier reviewer (Claude Opus 5.6, per AGENTS.md section 6) gets this plan and the repository, not the author's reasoning. The reviewer checks each file and line cited in the phase file against `origin/develop`, and posts `PASS` or `CHANGES NEEDED` with the reviewed commit.
 - The phase-01 source requires the owner's approval of B2 as well ("PR B2: its own plan review and approval"). This plan touches no product rule in AGENTS.md section 5, so the owner approves it as a plan, not as a guardrail change.
-- **Status: not yet reviewed.** The reviews and CI runs are in the PR comments and the run log.
+- The reviews and CI runs are in the PR comments and the run log.
 
 ## Open items
 
