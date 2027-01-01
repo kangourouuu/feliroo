@@ -16,7 +16,7 @@ Feliroo helps new green card holders settle in San José, Sacramento and Elk Gro
 - Write the least code that solves the task. Nothing speculative.
 - Standard library first, then installed packages. A new package needs a reason in the PR.
 - No abstraction with one user, and no option nobody asked for.
-- Hand-written code files stay under 200 lines, with descriptive kebab-case names. Python scripts keep their current kebab-case names. Python test files are named `test_*.py`, as pytest requires. Generated or saved content is exempt from the line limit: `data/snapshots/`, lockfiles and YAML data. GitHub-required names such as `pull_request_template.md` are exempt.
+- Hand-written code files stay under 200 lines, with descriptive kebab-case names. Python scripts keep their current kebab-case names. Python modules under `backend/` use snake_case file names, because Python imports cannot use hyphens. Python test files are named `test_*.py`, as pytest requires. Generated or saved content is exempt from the line limit: `data/snapshots/`, lockfiles and YAML data. GitHub-required names such as `pull_request_template.md` are exempt.
 
 ## 3. Surgical changes
 
