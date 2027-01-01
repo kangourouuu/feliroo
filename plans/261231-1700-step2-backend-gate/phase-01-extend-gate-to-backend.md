@@ -60,7 +60,7 @@ Change:
 - `AGENTS.md` section 2 (line 19): adds the `backend/` `snake_case` exception, with the reason (Python imports cannot use hyphens). Changes no other rule.
 - `.github/workflows/harness-checks.yml`: three named steps appended after `Rule caps`, at the end of the `harness-checks` job (see Design).
 - `docs/outer-harness-overview.md` line 12 (the CI row): names the PostgreSQL start, the SQL apply and the dependency audit steps. Line 75 is kept, because no backend test runs in CI in this PR.
-- Existing tests that change (each change is named, and none weakens a guard):
+- Existing tests that change (each change is named. None weakens a guard except the no-secret guard, which is relaxed as described in line 140):
   - `scripts/harness/test_unchecked_code.py` line 52: `backend/main.py` and `backend/scripts/a.py` move from the unchecked tuple to a checked assertion. Line 101: `backend/main.py` moves from the expected unchecked result to the checked result. Line 99 is the input list and does not change.
   - `scripts/harness/test_unchecked_code_in_the_gate.py` line 12: `backend/main.py` moves out of the unchecked list.
   - `scripts/harness/test_quality_checks.py` lines 104 to 108: `backend/link.py` is added to the symlink list. An added case, not a changed assertion.
@@ -69,6 +69,7 @@ Change:
   - `scripts/harness/test_harness_checks_workflow.py` lines 109 to 111: the `${{` check changes from no expression to exactly one, `${{ secrets.POSTGRES_CI_PASSWORD }}`, the PostgreSQL password (Design item 2).
   - `scripts/harness/test_harness_checks_workflow.py` lines 113 to 115: the test `test_harness_workflow_needs_no_secret_github_cli_or_agent_runs` is renamed to `test_harness_workflow_reads_no_secret_except_the_postgres_password`. Its `assertNotIn("secrets.", self.text)` becomes `assertEqual(self.text.count("secrets."), 1)` with `assertIn("${{ secrets.POSTGRES_CI_PASSWORD }}", self.text)`. The no-secret guard now allows exactly one `secrets.` reference, and that reference must be the PostgreSQL password. Lines 116 to 118 and the rest of that file are unchanged.
   - `scripts/harness/test_harness_checks_workflow_coverage_steps.py` line 36: `is_measured` includes `backend` (see Files above).
+- `.agents/rules/ci-workflow-rules.md` line 11: the rule on workflow test assertions changes from no expression interpolation to exactly one, `${{ secrets.POSTGRES_CI_PASSWORD }}`, matching the named `${{` and `secrets.` test changes above. Rule text only, no code.
 
 Create:
 
