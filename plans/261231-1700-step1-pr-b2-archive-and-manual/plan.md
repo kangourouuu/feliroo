@@ -19,7 +19,7 @@ Parent plan: [MVP plan](../261213-1642-san-jose-grounded-chat-mvp/plan.md), Step
 
 - The B2 code is already on `origin/develop`. The phase-01 Todo says it was merged as #47, #50, #53 to #56, with rules #52 and #57. The plan review and owner approval of B2 are not recorded there, so that Todo item stays open.
 - This plan does not add code, tests or CI changes. It records, for each B2 requirement, the file and line on `origin/develop` that meets it, the tests that guard it, and the success check. It lists what the code does not meet as open items.
-- Every claim below was read from the code on `origin/develop` (commit `43b052e`, which is an ancestor of develop). Nothing was run: the local CI was not run, per the task constraint. Each test named below was located with `git grep`; none was executed.
+- Every claim below was read from the code on `origin/develop` (commit `43b052e`, which is an ancestor of develop), and each test named below was located with `git grep`. Run on this branch: the `test_fetch_official_pages_*.py` files (`unittest discover` in `scripts/snapshots`, 56 tests, OK) and the two item 7 mutation checks, each in a temporary copy (`return 3` at `fetch-official-pages.py:168`, and the catch-all at line 185 narrowed to `except SystemExit`; the failing tests are named in the phase file). Not run: the full snapshot suite, the other mutation checks in the phase file, and CI.
 
 ## Scope
 
@@ -50,7 +50,7 @@ No harness, CI or dependency file changes in B2 (phase-01, Files).
 
 - Before this plan is approved, a fresh hard-tier reviewer (Claude Opus 5.6, per AGENTS.md section 6) gets this plan and the repository, not the author's reasoning. The reviewer checks each file and line cited in the phase file against `origin/develop`, and posts `PASS` or `CHANGES NEEDED` with the reviewed commit.
 - The phase-01 source requires the owner's approval of B2 as well ("PR B2: its own plan review and approval"). This plan touches no product rule in AGENTS.md section 5, so the owner approves it as a plan, not as a guardrail change.
-- **Status: not yet reviewed.** Two blind reviews of this plan have run on PR 76, and both posted `CHANGES NEEDED`: the first on the plan as first committed, and the second on the revision that fixed the first review's findings. The findings of the second review are fixed in this text. No review has passed, so nothing in this plan counts as approved.
+- **Status: not yet reviewed.** Three blind reviews of this plan had run on PR 76 before the current head, and each posted `CHANGES NEEDED`: on `41d28b2` (the plan as first committed), on `8f1a383`, and on `93634f1`. A later review on `c222f69` also posted `CHANGES NEEDED`; its text findings are fixed in the commit after `c222f69`. No review has passed, so nothing in this plan counts as approved.
 
 ## Open items
 
@@ -60,7 +60,7 @@ No harness, CI or dependency file changes in B2 (phase-01, Files).
    - (b) **An existing `origin: archive` file whose `archive_copy` date changed in `data/sources.yaml`.** A normal run, when live is refused, requests the archive at the new date and saves the new copy, because an archive result replaces an `archive` file (`scripts/snapshots/snapshot-output-rules.py:121-125`). `--retry-manual` keeps the old copy and records the live reason (`kept`). **The owner accepts this difference.**
 
    This corrects the earlier note that the two paths differ only when the source has no file yet: they also differ in case (b).
-3. **Not verified by running.** No B2 test was run in this turn. The success checks in the phase file are the CI commands, and a CI run is the first real test of this code on the branch.
+3. **Partly run.** The `test_fetch_official_pages_*.py` files were run and pass, and the two item 7 mutation checks were run in temporary copies, as stated at the top of this plan. The rest of the B2 suite, the other mutation checks and the CI success checks were not run; CI is the first run of those on the branch.
 4. **Source Todo is stale.** `plans/261213-1642-san-jose-grounded-chat-mvp/phase-01-collect-official-pages-from-us-server.md` (Todo, line 178) still lists B2 as open. This plan changes that file in the same PR, at lines 84, 162 and 178, to record the two owner decisions. The Todo stays open until the plan review passes and the owner approves B2.
 
 ## Files
