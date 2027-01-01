@@ -24,7 +24,7 @@ def chain(city_id: str, places: dict[str, dict[str, str]]) -> list[str]:
     current = city_id
     while current:
         found.append(current)
-        current = places[current].get("parent")
+        current = places[current].get("parent", "")
     return found
 
 
