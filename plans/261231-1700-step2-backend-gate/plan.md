@@ -40,7 +40,7 @@ One phase, one PR. It is split only if the blind plan review asks for it.
 - Python modules in `backend/` use `snake_case` file names. This is an approved exception to kebab-case (AGENTS.md section 2). `scripts/` keeps kebab-case.
 - No two `backend/` modules may stop mypy with "Duplicate module named".
 - CI starts PostgreSQL in the `harness-checks` job, with the image read from `backend/db/postgres-image.txt`, the same file the computer uses. The step design is in the phase file.
-- A dependency audit (`pip-audit`) covers the hashed requirement files, starting with `requirements-snapshots.txt`. A known vulnerability fails the step. The current `pillow` pin reports CVE-2026-137940, which the owner accepted as pending on 2027-01-01; the phase file's Open item 2 records the decision.
+- A dependency audit (`pip-audit`) covers the hashed requirement files, starting with `requirements-snapshots.txt`. A known vulnerability fails the step, except CVE-2026-137940: the owner accepted it as pending on 2027-01-01, and the audit ignores that one ID only. The phase file's Open item 2 records the decision, who checks for a fixed pillow release, and how the pin and the ignore entry are removed together.
 
 ## Risks
 
