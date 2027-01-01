@@ -32,6 +32,7 @@ GUARDED_HARNESS = [
     "review-checks.py",
     "github-approval-review.py",
     "quality-gate.py",
+    "quality-gate-checks.py",
     "quality-checks.py",
     "unchecked-code.py",
     "secret-scan-scope.py",

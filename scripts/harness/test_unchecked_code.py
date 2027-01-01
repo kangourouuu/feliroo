@@ -47,10 +47,23 @@ class UncheckedCodeTest(unittest.TestCase):
                 (f"web/file{suffix}", f"scripts/file{suffix}", f"web/FILE{suffix.upper()}", suffix)
             )
 
-    def test_python_outside_the_scripts_folder_is_unchecked(self):
+    def test_python_outside_the_checked_folders_is_unchecked(self):
+        self.assert_unchecked(("main.py", "app/main.py", "web/x.py", "scripts.py", "Scripts/a.py"))
+
+    def test_python_in_the_backend_folder_is_checked(self):
+        self.assert_ignored(("backend/main.py", "backend/app/main.py", "backend/scripts/a.py"))
+
+    def test_sql_directly_in_the_backend_db_folder_is_checked(self):
+        self.assert_ignored(("backend/db/schema.sql",))
+
+    def test_sql_outside_backend_db_or_in_upper_case_is_unchecked(self):
         self.assert_unchecked(
-            ("backend/main.py", "main.py", "scripts.py", "Scripts/a.py", "backend/scripts/a.py")
+            ("backend/schema.sql", "backend/db/nested/x.sql", "backend/db/schema.SQL")
         )
+        self.assert_unchecked(("scripts/a.sql", "db/a.sql"))
+
+    def test_hidden_and_cache_python_in_the_backend_folder_is_unchecked(self):
+        self.assert_unchecked(("backend/.hidden/x.py", "backend/__pycache__/x.py"))
 
     def test_python_that_the_tools_skip_inside_the_scripts_folder_is_unchecked(self):
         self.assert_unchecked(
@@ -97,9 +110,7 @@ class UncheckedCodeTest(unittest.TestCase):
 
     def test_every_unchecked_file_is_returned_in_order(self):
         names = ["web/b.ts", "README.md", "scripts/a.py", "backend/main.py", "db/a.sql"]
-        self.assertEqual(
-            self.find_unchecked_code(names), ["web/b.ts", "backend/main.py", "db/a.sql"]
-        )
+        self.assertEqual(self.find_unchecked_code(names), ["web/b.ts", "db/a.sql"])
 
 
 class UncheckedCodeGuardTest(unittest.TestCase):

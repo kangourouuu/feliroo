@@ -33,7 +33,7 @@ def tracked_python_files() -> list[PurePosixPath]:
 
 def is_measured(path: PurePosixPath) -> bool:
     support = path.match("test_*.py") or path.name.endswith("-test-support.py")
-    return path.parts[0] == "scripts" and "fixtures" not in path.parts and not support
+    return path.parts[0] in ("scripts", "backend") and "fixtures" not in path.parts and not support
 
 
 def folders_with_tests(files: list[PurePosixPath]) -> set[str]:

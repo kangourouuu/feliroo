@@ -45,6 +45,20 @@ class QualityChecksTest(QualityGateTestCase):
                 self.assert_fails("names", f"{HARNESS}/{name}", 1, text)
                 path.unlink()
 
+    def name_problems(self, name):
+        quality_checks = runpy.run_path(str(Path(__file__).resolve().parent / "quality-checks.py"))
+        return [text for _, _, text in quality_checks["find_problems"]("names", name)]
+
+    def test_backend_python_names_are_snake_case(self):
+        self.assertEqual(self.name_problems("backend/user_store.py"), [])
+
+    def test_backend_hyphenated_python_names_fail_with_snake_case(self):
+        self.assertEqual(self.name_problems("backend/user-store.py"), ["use snake_case"])
+
+    def test_scripts_names_stay_kebab_case(self):
+        self.assertEqual(self.name_problems("scripts/user_store.py"), ["use kebab-case"])
+        self.assertEqual(self.name_problems("backend/tests/test_user_store.py"), [])
+
     def test_only_tool_directives_are_allowed_as_comments(self):
         directives = "count = 1  # nosec B603, B607\npage = []  # type: ignore[x]\n"
         strings = 'text = "# note"\nimport os  # noqa: F401\n'
@@ -105,7 +119,12 @@ class QualityChecksTest(QualityGateTestCase):
         SUPPORT["symlink_or_skip"](self.repo / "linked.md", "pyproject.toml")
         self.commit({})
         self.assert_passes()
-        for name in ("scripts/link.py", ".agents/skills", ".claude/settings.json"):
+        for name in (
+            "scripts/link.py",
+            ".agents/skills",
+            ".claude/settings.json",
+            "backend/link.py",
+        ):
             with self.subTest(name=name):
                 link = self.repo / name
                 link.parent.mkdir(parents=True, exist_ok=True)

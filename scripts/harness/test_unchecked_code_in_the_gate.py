@@ -9,7 +9,6 @@ CLEAN, SAMPLE = fixture["CLEAN"], fixture["SAMPLE"]
 CHECK = "unchecked-code"
 MESSAGE = "no check covers this code; extend the gate first"
 UNCHECKED = (
-    "backend/main.py",
     "web/app/page.tsx",
     "db/schema.sql",
     "web/APP.TSX",
