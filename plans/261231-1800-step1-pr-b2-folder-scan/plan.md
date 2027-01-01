@@ -1,7 +1,7 @@
 ---
 title: "Step 1 PR B2 folder scan: save raw pages from a folder without a live fetch"
 description: "Plan for a --manual-folder mode of the official-page fetcher: the owner drops saved HTML or PDF pages into a folder and the script saves them through the existing manual save path"
-status: "not yet reviewed"
+status: "the blind review has not passed yet"
 priority: P1
 effort: "to be set by the owner"
 branch: chore/mvp-step1-b2-folder-scan-plan
@@ -19,7 +19,7 @@ Phase file: [phase-01](./phase-01-folder-scan.md).
 
 Adds a `--manual-folder` mode to `scripts/snapshots/fetch-official-pages.py`. The owner puts raw saved pages in one folder, and the run saves them from that folder. The mode makes no network request. It reuses the manual save path in `scripts/snapshots/snapshot-manual-save.py`, so the quote checks, the shrink rule and the output rules stay as they are.
 
-The files this work needs are listed under Files. The decisions and the code each one touches are recorded on `origin/develop`.
+The files this work needs are listed under Files. The decisions in this plan are recorded on the branch `chore/mvp-step1-b2-folder-scan-plan` and are not yet on `origin/develop`. The code that each decision touches is read from `origin/develop`.
 
 ## Decisions
 
@@ -28,7 +28,7 @@ The files this work needs are listed under Files. The decisions and the code eac
 3. **Capture date.** A required `--captured-on YYYY-MM-DD` flag gives `captured_on`. It is checked before any file in the folder is read. A value that is not a real date, or a date later than the run date, exits 2. The check runs even when every file would be skipped. The script never guesses the date. Without the flag, `--manual-folder` exits 2.
 4. **No network, same save path.** The folder mode never builds an opener or a request session. Each accepted file goes through `build_manual_outcome` in `snapshot-manual-save.py` (lines 128-149), which the `--from-file` path already uses. The byte rule, the `must_contain` check and the output rules are unchanged. Folder saves never accept a shrink: `--accept-shrink` with `--manual-folder` exits 2. A folder save replaces an existing `origin: manual` file when its checks pass, as `--from-file` does, because `snapshot-output-rules.py:116-118` writes any manual outcome. The parent plan records this inline.
 5. **Exclusive modes.** `--manual-folder` cannot be combined with `--from-file`, `--retry-manual`, `--accept-shrink` or `--check-only`. `--captured-on` cannot be used without `--manual-folder`. Each of these exits 2 before any file is read.
-6. **Exit codes.** A missing folder, a folder that is not a directory, a bad `--captured-on`, duplicate official ids and an unreadable accepted file all exit 2, and none writes anything. A skipped file is not an error and exits 0.
+6. **Exit codes.** A missing folder, a folder that is not a directory, a blank folder path, a bad `--captured-on`, duplicate official ids and an unreadable accepted file all exit 2, and none writes anything. A skipped file is not an error and exits 0.
 
 ## Later item, not in this PR
 
@@ -36,7 +36,7 @@ The files this work needs are listed under Files. The decisions and the code eac
 
 ## Current code on origin/develop
 
-- `scripts/snapshots/fetch-official-pages.py`: flags at lines 27-31; `--from-file` and `--retry-manual` are refused together at lines 44-45; the snapshots-directory check at lines 46-47; the run splits into the `--from-file` path and the live path at lines 157-180; exit 2 for manual errors at lines 166-168; exit 3 for any other error at lines 185-187. The file has 191 lines.
+- `scripts/snapshots/fetch-official-pages.py`: flags at lines 27-31; the parse is at line 32; `--from-file` and `--retry-manual` are refused together at lines 44-45; the snapshots-directory check at lines 46-47; `_old_state` at lines 63-72 (the function and its two trailing blank lines); `_collect` reads the old state at line 93; the run splits into the `--from-file` path and the live path at lines 157-180; the `--from-file` lambda reads the old state at line 162; exit 2 for manual errors at lines 166-168; exit 3 for any other error at lines 185-187. The file has 191 lines.
 - `scripts/snapshots/snapshot-manual-save.py`: duplicate id refused at lines 59-60; `los_angeles_today` at lines 43-45; `_validate_path` at lines 76-92; `_validate_saved_on` at lines 95-106, whose messages name `SAVED_ON`; `validate_from_file_entries` at lines 109-125; `build_manual_outcome` at lines 128-149, with the byte rule at line 138 and `accept_shrink` defaulting to `False` at line 134; `collect_from_file` at lines 173-196, which gives every unnamed official id a `skipped` outcome with reason `not in this run` (lines 188-196). The file has 196 lines.
 - `scripts/snapshots/snapshot-sources.py`: `official_sources` at lines 15-16 treats a source as official unless its `official` field is `false`.
 - `data/sources.yaml`: `refresh: manual` on `fda-personal-importation` (line 373) and `edd-unemployment` (line 779). Two sources set `official: false` (lines 968 and 978). No source writes `official: true`, so the default applies.
@@ -45,30 +45,32 @@ The files this work needs are listed under Files. The decisions and the code eac
 ## Line budget
 
 - `scripts/harness/quality-checks.py:9` sets `MAX_LINES = 199`, and the gate fails above it (lines 43-44).
-- `fetch-official-pages.py` is 191 lines today. After this change it must be at most 198 lines.
-- The folder logic goes in a new module, `scripts/snapshots/snapshot-manual-folder.py`, which must also stay at most 198 lines.
-- If the entry point would exceed 198 lines, the argument assembly for the folder call moves into `snapshot-manual-folder.py`. The refusals stay in `parse_args`.
+- `fetch-official-pages.py` is 191 lines today. The planned count after this change is 185 lines, and the rule is at most 198.
+- The change, line by line:
+  - Remove `_old_state` (lines 63-72, 10 lines). It moves to the new module as `old_state`, unchanged.
+  - In `parse_args`, after the flags at line 31: one line that loads the new module and calls `add_folder_flags(p)`. After the snapshots-directory check at lines 46-47: one line that calls `refuse_folder_conflicts(p, args)`. That is 2 lines.
+  - In `_collect`, the `mods` tuple gains the module as a fourth element, and `_old_state` is called as `fold_m.old_state`. Line count unchanged.
+  - In `main`, the `mods` tuple and its unpacking gain `manual-folder`. Line count unchanged.
+  - In `main`, the folder branch is two lines (an `if` and one dispatch call to `collect_folder`), placed before `if args.from_file:`. The live branch condition gains `and args.manual_folder is None`. That is 2 lines.
+  - Net: 191 - 10 + 2 + 2 = 185.
+- `snapshot-manual-folder.py` is a new module, and it must stay at most 198 lines.
 
 ## What changes
 
+- The flags, their refusals and the folder logic live in `scripts/snapshots/snapshot-manual-folder.py`. The entry point keeps only the two parse calls and one dispatch call in `main`.
 - `--from-file` does not change. Its acceptance rule is still "any official id", which does not meet decision 2. That gap is not part of this PR.
-- The entry point adds the two flags, the refusals, the loader name in the existing `mods` tuple and one folder branch placed before the `--from-file` branch.
 
 ## Files
 
 - `plans/261231-1800-step1-pr-b2-folder-scan/plan.md` (this file)
 - `plans/261231-1800-step1-pr-b2-folder-scan/phase-01-folder-scan.md`
-- `plans/261213-1642-san-jose-grounded-chat-mvp/phase-01-collect-official-pages-from-us-server.md` (a dated note on line 164, decision 4 above)
-- `scripts/snapshots/fetch-official-pages.py` (flags, refusals, folder branch; edit)
-- `scripts/snapshots/snapshot-manual-folder.py` (new; folder scan, captured-on check, duplicate check, acceptance, outcomes)
-- `scripts/snapshots/test_fetch_official_pages_manual_folder.py` (new; every case in the phase file)
+- `plans/261213-1642-san-jose-grounded-chat-mvp/phase-01-collect-official-pages-from-us-server.md` (a dated note on line 84 and on line 164, decision 4 above)
+- `scripts/snapshots/fetch-official-pages.py` (edit: two parse calls, one dispatch call, `_old_state` removed, `fold_m` threaded through `_collect`)
+- `scripts/snapshots/snapshot-manual-folder.py` (new: `add_folder_flags`, `refuse_folder_conflicts`, `old_state`, `validate_captured_on`, folder scan, acceptance, `collect_folder`)
+- `scripts/snapshots/test_fetch_official_pages_manual_folder.py` (new; every case in the phase file, kept at most 198 lines)
 - `scripts/snapshots/fixtures/fda-personal-importation-folder-page.html` (new; read by the save test; hand-written test data, labelled as such in the PR body)
 
 ## Open items
 
 1. Refusing `refresh: manual` ids under `--retry-manual` (a later PR; see above).
 2. `official: true` is not written in `data/sources.yaml`. This plan reads decision 1 as "official, which is any source whose `official` field is not `false`", the same rule as `official_sources`. If the owner wants the field written explicitly on every source, that is a data change in a separate PR.
-
-## Status
-
-Not yet reviewed.
