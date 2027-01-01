@@ -59,8 +59,8 @@ The files this work needs are listed under Files. The decisions are recorded in 
 
 - `snapshot-manual-folder.py` imports only the standard library at module top. It does not import `snapshot-manual-save.py` or any required package.
 - The manual-save module is passed in as a parameter named `man`: `validate_captured_on`, `scan_folder` and `collect_folder` each receive it.
-- `parse_args` loads the folder module outside `main`'s try, so the load cannot fail on a missing package.
-- A missing required package fails when `main` imports the packages (`fetch-official-pages.py:140-141`) and loads the manual-save module through `mods` (lines 142-145). Both are inside the try at line 139, so the run exits 3.
+- `parse_args` loads the folder module, and `main` calls `parse_args` inside its try block, as the first statement, so a load failure exits 3 in every mode, `--check-only` included. The change moves `args = parse_args(argv)` from before the `try:` (`fetch-official-pages.py:138`) to the first line of the try (line 139). The line count does not change.
+- A missing required package fails when `main` imports the packages (`fetch-official-pages.py:140-141`) and loads the manual-save module through `mods` (lines 142-145). All of these are inside the try, so the run exits 3.
 
 ## What changes
 
