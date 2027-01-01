@@ -1,9 +1,9 @@
 ---
 title: "Step 2 backend gate"
 description: "Extends the quality gate, the code-evidence check and CI to backend/, so Step 2 code can merge"
-status: not-yet-reviewed
+status: planned
 priority: P1
-effort: to be estimated after the blind plan review
+effort: to be estimated
 branch: develop
 tags: [harness, quality-gate, ci, backend]
 blockedBy: []
@@ -15,7 +15,7 @@ created: 2026-12-31
 
 ## Status
 
-- Blind plan review: **not yet reviewed**. Nothing in this folder is approved.
+- Review and approval history is kept in the PR comments and the run log, not in this plan.
 - Owner approval: required before the code starts. The plan changes guardrail paths (`AGENTS.md`, `scripts/harness/`, `.github/workflows/`, `pyproject.toml`), so AGENTS.md section 6 step 3 applies. The approval request names `pyproject.toml` as a guardrail path, because it sets the coverage source and the mypy settings.
 - Scope was approved as an outline on 2026-12-25 (`../261213-1642-san-jose-grounded-chat-mvp/phase-02-database-and-passage-search.md`, owner decision 4). This plan writes that outline out in full. Nothing else in Step 2 may merge before this PR merges.
 
@@ -25,21 +25,21 @@ The quality gate refuses every Python file outside `scripts/` and every `.sql` f
 
 ## Phases
 
-| Phase | File | Status |
-| --- | --- | --- |
-| 1 | [Extend the gate to backend/](./phase-01-extend-gate-to-backend.md) | Not yet reviewed |
+| Phase | File |
+| --- | --- |
+| 1 | [Extend the gate to backend/](./phase-01-extend-gate-to-backend.md) |
 
 One phase, one PR. It is split only if the blind plan review asks for it.
 
 ## Requirements
 
-- `backend/` gets lint, format, types, build, security and file checks through the quality gate in CI, now. Its unit tests and its 80% line coverage run in CI from the first Step 2 PR that adds a backend test file, and this PR's coverage-step test enforces that.
+- `backend/` gets lint, format, types, build, security and file checks through the quality gate in CI, now. Its unit tests and its 80% line coverage run in CI from the first Step 2 PR that adds backend Python code. This PR's coverage-step test then requires a backend test step for a tracked backend test file and a backend report step for a tracked backend source file (phase-01, Design item 5).
 - The `code-evidence` check (test strength on changed lines) covers `backend/`.
 - The gate refuses every Python file outside `scripts/` and `backend/` that has no check. Other folders stay refused.
 - `.sql` files are allowed only directly in `backend/db/`, and the CI job applies every one of them to the database.
 - Python modules in `backend/` use `snake_case` file names. This is an approved exception to kebab-case (AGENTS.md section 2). `scripts/` keeps kebab-case.
-- No two `backend/` modules may stop mypy with "Duplicate module named".
-- CI starts PostgreSQL in the `harness-checks` job, with the image read from `backend/db/postgres-image.txt`, the same file the computer uses. The step design is in the phase file.
+- mypy on `backend/` must not stop with "Duplicate module named". `pyproject.toml` `[tool.mypy]` sets `explicit_package_bases = true` for that, and `mypy_path` for the `scripts/` sibling imports that the first setting breaks (phase-01, Files and Open item 3).
+- CI starts PostgreSQL in the `harness-checks` job, with the image read from `backend/db/postgres-image.txt`, the same file the computer uses. The step design is in the phase file. The container steps were not run for this plan, so no PostgreSQL pass is claimed (phase-01, Open item 7).
 - A dependency audit (`pip-audit`) covers the hashed requirement files, starting with `requirements-snapshots.txt`. A known vulnerability fails the step, except CVE-2026-137940: the owner accepted it as pending on 2027-01-01, and the audit ignores that one ID only. The phase file's Open item 2 records the decision, who checks for a fixed pillow release, and how the pin and the ignore entry are removed together.
 
 ## Risks
