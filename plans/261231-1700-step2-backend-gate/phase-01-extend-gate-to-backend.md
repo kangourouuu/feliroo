@@ -60,7 +60,7 @@ Change:
 - `AGENTS.md` section 2 (line 19): adds the `backend/` `snake_case` exception, with the reason (Python imports cannot use hyphens). Changes no other rule.
 - `.github/workflows/harness-checks.yml`: three named steps appended after `Rule caps`, at the end of the `harness-checks` job (see Design).
 - `docs/outer-harness-overview.md` line 12 (the CI row): names the PostgreSQL start, the SQL apply and the dependency audit steps. Line 75 is kept, because no backend test runs in CI in this PR.
-- Existing tests that change (each change is named. None weakens a guard except the no-secret guard, which is relaxed as described in line 140):
+- Existing tests that change (each change is named. None weakens a guard except two guards in `scripts/harness/test_harness_checks_workflow.py`, the `${{` check at lines 109 to 111 and the `secrets.` check at lines 113 to 115, both relaxed as described in the paragraph that begins "Changing a guard row is not allowed in this PR."):
   - `scripts/harness/test_unchecked_code.py` line 52: `backend/main.py` and `backend/scripts/a.py` move from the unchecked tuple to a checked assertion. Line 101: `backend/main.py` moves from the expected unchecked result to the checked result. Line 99 is the input list and does not change.
   - `scripts/harness/test_unchecked_code_in_the_gate.py` line 12: `backend/main.py` moves out of the unchecked list.
   - `scripts/harness/test_quality_checks.py` lines 104 to 108: `backend/link.py` is added to the symlink list. An added case, not a changed assertion.
