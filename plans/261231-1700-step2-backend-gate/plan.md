@@ -1,9 +1,9 @@
 ---
 title: "Step 2 backend gate"
 description: "Extends the quality gate, the code-evidence check and CI to backend/, so Step 2 code can merge"
-status: not-yet-reviewed
+status: planned
 priority: P1
-effort: to be estimated after the blind plan review
+effort: to be estimated
 branch: develop
 tags: [harness, quality-gate, ci, backend]
 blockedBy: []
@@ -15,7 +15,7 @@ created: 2026-12-31
 
 ## Status
 
-- Blind plan review: **not yet reviewed**. Nothing in this folder is approved.
+- Review and approval history is kept in the PR comments and the run log, not in this plan.
 - Owner approval: required before the code starts. The plan changes guardrail paths (`AGENTS.md`, `scripts/harness/`, `.github/workflows/`, `pyproject.toml`), so AGENTS.md section 6 step 3 applies. The approval request names `pyproject.toml` as a guardrail path, because it sets the coverage source and the mypy settings.
 - Scope was approved as an outline on 2026-12-25 (`../261213-1642-san-jose-grounded-chat-mvp/phase-02-database-and-passage-search.md`, owner decision 4). This plan writes that outline out in full. Nothing else in Step 2 may merge before this PR merges.
 
@@ -25,9 +25,9 @@ The quality gate refuses every Python file outside `scripts/` and every `.sql` f
 
 ## Phases
 
-| Phase | File | Status |
-| --- | --- | --- |
-| 1 | [Extend the gate to backend/](./phase-01-extend-gate-to-backend.md) | Not yet reviewed |
+| Phase | File |
+| --- | --- |
+| 1 | [Extend the gate to backend/](./phase-01-extend-gate-to-backend.md) |
 
 One phase, one PR. It is split only if the blind plan review asks for it.
 
