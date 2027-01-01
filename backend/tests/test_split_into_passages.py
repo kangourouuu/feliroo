@@ -131,6 +131,24 @@ class SplitIntoPassagesTest(unittest.TestCase):
         self.assertEqual(passages[0].body, text)
         self.assertEqual(passages[0].heading, "")
 
+    def test_heading_without_text_at_the_end_is_its_own_passage(self):
+        text = "## Housing\n\nHousing text.\n\n## Empty"
+        passages = self.assert_bodies_cover_text(text)
+        self.assertEqual(
+            [passage.body for passage in passages], ["## Housing\n\nHousing text.", "## Empty"]
+        )
+
+    def test_table_with_only_an_oversized_header_stays_whole(self):
+        text = f"| {'h' * 1700} |\n|---|"
+        passages = self.assert_bodies_cover_text(text)
+        self.assertEqual([passage.body for passage in passages], [text])
+
+    def test_word_longer_than_the_limit_is_not_cut(self):
+        passages = self.assert_bodies_cover_text("x" * 1700 + " " + "y" * 10)
+        self.assertEqual([passage.body for passage in passages], ["x" * 1700, "y" * 10])
+        passages = self.assert_bodies_cover_text("x" * 1700)
+        self.assertEqual([passage.body for passage in passages], ["x" * 1700])
+
     def test_table_over_the_limit_is_cut_between_rows_and_keeps_its_header(self):
         text = table(40, "y" * 50)
         passages = self.assert_bodies_cover_text(text)

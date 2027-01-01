@@ -4,6 +4,7 @@ from dataclasses import dataclass, replace
 LIMIT = 1600
 HEADING = re.compile(r"^(#{1,6})[ \t]+(\S.*?)[ \t\r]*$", re.MULTILINE)
 LINE = re.compile(r"[^\n]*\n?")
+BLOCK = re.compile(r"^[ \t\r]*\S[^\n]*(?:\n[ \t\r]*\S[^\n]*)*", re.MULTILINE)
 SEPARATOR = re.compile(r"\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?")
 SENTENCE_END = re.compile(r"[.!?](?=\s)")
 WHITESPACE = re.compile(r"\s")
@@ -72,18 +73,7 @@ def _units(text: str, start: int, content: int, end: int) -> list[Unit]:
 
 
 def _blocks(text: str, start: int, end: int) -> list[tuple[int, int]]:
-    blocks: list[tuple[int, int]] = []
-    block_start: int | None = None
-    for line in LINE.finditer(text, start, end):
-        if line.group().strip():
-            if block_start is None:
-                block_start = line.start()
-        elif block_start is not None:
-            blocks.append((block_start, line.start()))
-            block_start = None
-    if block_start is not None:
-        blocks.append((block_start, end))
-    return blocks
+    return [(match.start(), match.end()) for match in BLOCK.finditer(text, start, end)]
 
 
 def _block_units(text: str, start: int, end: int) -> list[Unit]:
