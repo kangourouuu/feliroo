@@ -82,5 +82,5 @@ Parent: [plan.md](./plan.md). Source requirements: [phase-01 of the MVP plan](..
 
 1. `--retry-manual` still fetches `refresh: manual` sources live (`snapshot-run.py:163`). Owner decision 1 requires refusing them; the code change is a later PR (see plan.md, open item 1).
 2. `--retry-manual` skips the archive (`snapshot-run.py:177-179`). This is owner decision 2 (see plan.md, open item 2); the code matches it.
-3. The `test_fetch_official_pages_*.py` files were run in this turn and pass (56 tests), and the two item 7 mutation checks were run in temporary copies. The rest of the B2 suite and the other mutation checks have not been run; the first run of those is the CI run on the branch.
+3. The `test_fetch_official_pages_*.py` files were run in this turn and pass (56 tests), and the item 3, item 6 and item 7 mutation checks were run in temporary copies. The rest of the B2 suite and the other mutation checks have not been run; the first run of those is the CI run on the branch.
 4. `plans/261213-1642-san-jose-grounded-chat-mvp/phase-01-collect-official-pages-from-us-server.md` still shows B2 as open (Todo, line 178).
