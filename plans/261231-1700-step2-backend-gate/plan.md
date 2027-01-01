@@ -33,13 +33,13 @@ One phase, one PR. It is split only if the blind plan review asks for it.
 
 ## Requirements
 
-- `backend/` gets lint, format, types, build, security and file checks through the quality gate in CI, now. Its unit tests and its 80% line coverage run in CI from the first Step 2 PR that adds a backend test file, and this PR's coverage-step test enforces that.
+- `backend/` gets lint, format, types, build, security and file checks through the quality gate in CI, now. Its unit tests and its 80% line coverage run in CI from the first Step 2 PR that adds backend Python code. This PR's coverage-step test then requires a backend test step for a tracked backend test file and a backend report step for a tracked backend source file (phase-01, Design item 5).
 - The `code-evidence` check (test strength on changed lines) covers `backend/`.
 - The gate refuses every Python file outside `scripts/` and `backend/` that has no check. Other folders stay refused.
 - `.sql` files are allowed only directly in `backend/db/`, and the CI job applies every one of them to the database.
 - Python modules in `backend/` use `snake_case` file names. This is an approved exception to kebab-case (AGENTS.md section 2). `scripts/` keeps kebab-case.
-- No two `backend/` modules may stop mypy with "Duplicate module named".
-- CI starts PostgreSQL in the `harness-checks` job, with the image read from `backend/db/postgres-image.txt`, the same file the computer uses. The step design is in the phase file.
+- mypy on `backend/` must not stop with "Duplicate module named". `pyproject.toml` `[tool.mypy]` sets `explicit_package_bases = true` for that, and `mypy_path` for the `scripts/` sibling imports that the first setting breaks (phase-01, Files and Open item 3).
+- CI starts PostgreSQL in the `harness-checks` job, with the image read from `backend/db/postgres-image.txt`, the same file the computer uses. The step design is in the phase file. The container steps were not run for this plan, so no PostgreSQL pass is claimed (phase-01, Open item 7).
 - A dependency audit (`pip-audit`) covers the hashed requirement files, starting with `requirements-snapshots.txt`. A known vulnerability fails the step, except CVE-2026-137940: the owner accepted it as pending on 2027-01-01, and the audit ignores that one ID only. The phase file's Open item 2 records the decision, who checks for a fixed pillow release, and how the pin and the ignore entry are removed together.
 
 ## Risks
