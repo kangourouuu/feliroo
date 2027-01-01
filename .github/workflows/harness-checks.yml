@@ -50,6 +50,14 @@ jobs:
         run: python3 scripts/check-sources-and-questions.py
       - name: Rule caps
         run: python3 scripts/harness/rule-scope.py check --rules-dir .agents/rules
+      - name: Start PostgreSQL from the image file
+        env:
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_CI_PASSWORD }}
+        run: IMAGE="$(cat backend/db/postgres-image.txt)"; docker run -d --name feliroo-postgres -e POSTGRES_PASSWORD=$POSTGRES_PASSWORD -p 127.0.0.1:5432:5432 "$IMAGE"; for attempt in $(seq 1 30); do docker exec feliroo-postgres pg_isready -h 127.0.0.1 -U postgres && exit 0; sleep 2; done; exit 1
+      - name: Apply the SQL files in backend/db
+        run: find backend/db -maxdepth 1 -name '*.sql' | sort | while read -r file; do docker exec -i feliroo-postgres psql -v ON_ERROR_STOP=1 -U postgres -d postgres < "$file" || exit 1; done
+      - name: Audit the pinned dependencies
+        run: uvx --from pip-audit==2.10.1 pip-audit -r requirements-snapshots.txt --no-deps --disable-pip --ignore-vuln CVE-2026-137940
   code-evidence:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest

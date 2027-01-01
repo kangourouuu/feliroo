@@ -18,7 +18,7 @@ from typing import Any, NamedTuple
 
 selection = runpy.run_path(str(Path(__file__).with_name("select-tests.py")))
 trials = runpy.run_path(str(Path(__file__).with_name("try-code-changes.py")))
-CODE_DIR: str = selection["CODE_DIR"]
+CODE_DIR: tuple[str, ...] = selection["CODE_DIR"]
 git = trials["git"]
 HUNK = re.compile(r"(?m)^@@ -\S+ \+(\d+)(?:,(\d+))? @@")
 LONGEST_TEXT = 100
@@ -45,7 +45,7 @@ def is_checked(path: str) -> bool:
 
 def list_changed_paths(root: Path, base: str, head: str) -> Paths:
     options = ("--name-status", "-z", "--find-renames", "--diff-filter=d")
-    fields = iter(git(root, "diff", *options, base, head, "--", CODE_DIR).split("\0"))
+    fields = iter(git(root, "diff", *options, base, head, "--", *CODE_DIR).split("\0"))
     changed = {}
     for status in fields:
         if status:

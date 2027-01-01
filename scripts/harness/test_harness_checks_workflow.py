@@ -106,11 +106,13 @@ class HarnessChecksWorkflowTest(unittest.TestCase):
     def test_harness_workflow_does_not_use_pull_request_target(self):
         self.assertNotIn("pull_request_target", self.text)
 
-    def test_harness_workflow_interpolates_no_github_context(self):
-        self.assertNotIn("${{", self.text)
+    def test_harness_workflow_interpolates_only_the_postgres_secret(self):
+        self.assertEqual(self.text.count("${{"), 1)
+        self.assertEqual(self.text.count("${{ secrets.POSTGRES_CI_PASSWORD }}"), 1)
 
-    def test_harness_workflow_needs_no_secret_github_cli_or_agent_runs(self):
-        self.assertNotIn("secrets.", self.text)
+    def test_harness_workflow_reads_no_secret_except_the_postgres_password(self):
+        self.assertEqual(self.text.count("secrets."), 1)
+        self.assertIn("${{ secrets.POSTGRES_CI_PASSWORD }}", self.text)
         self.assertNotRegex(self.text, r"run: .*\bgh\b")
         self.assertNotIn(".agent-runs", self.text)
         self.assertNotIn("check-merge-gates", self.text)

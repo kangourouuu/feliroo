@@ -11,10 +11,10 @@ BASELINE = ".secrets.baseline"
 CHECKS_SCRIPT = Path(__file__).resolve().with_name("quality-checks.py")
 unchecked_code = runpy.run_path(str(CHECKS_SCRIPT.with_name("unchecked-code.py")))
 secret_scan_scope = runpy.run_path(str(CHECKS_SCRIPT.with_name("secret-scan-scope.py")))
-CODE_DIR: str = unchecked_code["CODE_DIR"]
-FILE_CHECKS = ("line-limit", "names", "comments", "test-isolation")
-LINK_CHECK = "symlinks"
-LINK_DIRS = ("scripts", ".agents", ".claude")
+gate_checks = runpy.run_path(str(CHECKS_SCRIPT.with_name("quality-gate-checks.py")))
+CODE_DIR: tuple[str, ...] = unchecked_code["CODE_DIR"]
+CODE_PREFIXES = tuple(f"{folder}/" for folder in CODE_DIR)
+LINK_DIRS = ("scripts", ".agents", ".claude", "backend")
 TOOL_PYTHON = "3.14"
 TOOL_VERSIONS = {
     "ruff": "0.17.7",
@@ -135,31 +135,14 @@ def run_gate(root: Path, quick: bool, base: str, temp: Path, runner: Runner) -> 
 
     judged = changed if quick else list_tracked_files(root, head)
     linted = [name for name in judged if name.endswith(".py")]
-    python = [n for n in changed if n.startswith(f"{CODE_DIR}/") and n.endswith(".py")]
+    python = [n for n in changed if n.startswith(CODE_PREFIXES) and n.endswith(".py")]
     entries = list_index_entries(root, index)
     reviewed = [name for name in entries if not quick or name in changed]
-    scripts = [n for n in reviewed if n.startswith(f"{CODE_DIR}/") and n.endswith(".py")]
-    checks = [
-        ("lint", linted, tool_command("ruff", "ruff", "check", "--no-cache", "--", *linted)),
-        (
-            "format",
-            linted,
-            tool_command("ruff", "ruff", "format", "--check", "--no-cache", "--", *linted),
-        ),
-    ]
-    if not quick:
-        bandit = ("bandit", "-q", "-x", "nothing//excluded", "--", *scripts)
-        mypy = ("mypy", f"--cache-dir={os.devnull}", "--", *scripts)
-        checks += [
-            ("types", python, tool_command("mypy", *mypy)),
-            ("build", python, [sys.executable, "-m", "compileall", "-q", CODE_DIR]),
-            ("security", python, tool_command("bandit", *bandit)),
-        ]
-
+    code = [n for n in reviewed if n.startswith(CODE_PREFIXES) and n.endswith(".py")]
     links = [entries[name] for name in reviewed]
-    script = [sys.executable, str(CHECKS_SCRIPT)]
-    checks += [(check, scripts, [*script, check, *scripts]) for check in FILE_CHECKS]
-    checks.append((LINK_CHECK, links, [*script, LINK_CHECK, *links]))
+    checks = gate_checks["build_checks"](
+        quick, CODE_DIR, linted, python, code, links, tool_command, CHECKS_SCRIPT
+    )
 
     results = [unchecked_code["report_unchecked_code"](judged)]
     for name, files, command in checks:

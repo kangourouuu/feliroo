@@ -1,4 +1,7 @@
-CODE_DIR = "scripts"
+from pathlib import PurePosixPath
+
+CODE_DIR = ("scripts", "backend")
+SQL_DIR = PurePosixPath("backend/db")
 SKIPPED_FOLDERS = {"site-packages", "node_modules", "__pycache__", "CVS"}
 UNCHECKED_SUFFIXES = (
     ".pyi",
@@ -19,18 +22,22 @@ UNCHECKED_SUFFIXES = (
     ".ps1",
     ".bat",
     ".cmd",
-    ".sql",
 )
 
 
 def is_checked_python(name: str) -> bool:
     *folders, file_name = name.split("/")
     return (
-        folders[:1] == [CODE_DIR]
+        bool(folders)
+        and folders[0] in CODE_DIR
         and file_name.endswith(".py")
         and not any(part.startswith(".") for part in (*folders, file_name))
         and SKIPPED_FOLDERS.isdisjoint(folders)
     )
+
+
+def is_checked_sql(name: str) -> bool:
+    return PurePosixPath(name).parent == SQL_DIR and name.endswith(".sql")
 
 
 def find_unchecked_code(names: list[str]) -> list[str]:
@@ -39,6 +46,7 @@ def find_unchecked_code(names: list[str]) -> list[str]:
         for name in names
         if name.lower().endswith(UNCHECKED_SUFFIXES)
         or (name.lower().endswith(".py") and not is_checked_python(name))
+        or (name.lower().endswith(".sql") and not is_checked_sql(name))
     ]
 
 

@@ -8,6 +8,7 @@ from pathlib import Path, PurePath
 Problem = tuple[str, int, str]
 MAX_LINES = 199
 KEBAB_CASE = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*\.py")
+SNAKE_CASE = re.compile(r"[a-z0-9]+(_[a-z0-9]+)*\.py")
 DIRECTIVE = re.compile(r"#\s*(nosec\b|noqa\b|type:)")
 SYMLINK_MODE = "120000"
 EXTERNAL_TOOLS = {
@@ -51,6 +52,9 @@ def find_bad_names(name: str) -> Iterator[Problem]:
         return
     if "test" in (words[0], words[-1]):
         yield name, 1, "name test files test_*.py so they are discovered"
+    elif path.parts[0] == "backend":
+        if not SNAKE_CASE.fullmatch(path.name):
+            yield name, 1, "use snake_case"
     elif not KEBAB_CASE.fullmatch(path.name):
         yield name, 1, "use kebab-case"
 

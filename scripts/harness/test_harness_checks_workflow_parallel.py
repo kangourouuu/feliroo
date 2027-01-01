@@ -31,7 +31,7 @@ class ParallelWorkflowTest(unittest.TestCase):
         self.assertNotIn("continue-on-error", jobs[0])
         self.assertEqual(jobs[0].count(f"        run: {SNAPSHOT_TEST_STEP}\n"), 1)
         names = STEP_HEADER.findall(jobs[0])
-        self.assertEqual(len(names), 14)
+        self.assertEqual(len(names), 17)
         self.assertEqual(
             names[4:7],
             [

@@ -4,7 +4,7 @@ import sys
 from collections.abc import Iterator
 from pathlib import Path, PurePosixPath
 
-CODE_DIR = "scripts"
+CODE_DIR = ("scripts", "backend")
 LOADERS = {"run_path", "spec_from_file_location", "SourceFileLoader", "joinpath"}
 LONGEST_LINKING_LIST = 3
 Links = dict[str, set[str]]
@@ -49,7 +49,7 @@ def find_path_parts(node: ast.AST) -> list[ast.AST]:
 
 def build_links(root: Path) -> Links:
     trees: dict[str, ast.AST] = {}
-    for file in sorted((root / CODE_DIR).rglob("*.py")):
+    for file in sorted(file for folder in CODE_DIR for file in (root / folder).rglob("*.py")):
         try:
             trees[file.relative_to(root).as_posix()] = ast.parse(file.read_bytes())
         except SyntaxError:
