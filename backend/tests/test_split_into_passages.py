@@ -67,11 +67,12 @@ class SplitIntoPassagesTest(unittest.TestCase):
         self.assertEqual(big[0].table_header, HEADER)
 
     def test_paragraph_over_the_limit_is_cut_at_a_line_end(self):
-        text = "\n".join(["x" * 99] * 20)
+        line = " ".join(["x" * 9] * 9)
+        text = "\n".join([line] * 30)
         passages = self.assert_bodies_cover_text(text)
         self.assertGreater(len(passages), 1)
         for passage in passages:
-            self.assertTrue(all(len(line) == 99 for line in passage.body.split("\n")))
+            self.assertTrue(all(row == line for row in passage.body.split("\n")))
 
     def test_paragraph_over_the_limit_is_cut_at_a_sentence_end_without_a_line_end(self):
         text = " ".join(["This is one sentence."] * 200)
