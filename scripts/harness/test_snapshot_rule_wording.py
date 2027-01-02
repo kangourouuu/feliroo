@@ -121,6 +121,13 @@ class SnapshotRuleWordingTest(unittest.TestCase):
         verdict_intro = line_starting_with(skill, "Validate the reviewer report")
         self.assertIn(RULES_READ_LINE, verdict_intro)
 
+    def test_orchestrate_pr_pass_line_checks_rules_read_after_reviewed_commit(self):
+        skill = read_repo_text(".agents/skills/orchestrate-pr/SKILL.md")
+        pass_line = line_starting_with(skill, "- **On `PASS`:**")
+        self.assertIn(RULES_READ_LINE, pass_line)
+        self.assertIn("`Reviewed commit`", pass_line)
+        self.assertLess(pass_line.index("`Reviewed commit`"), pass_line.index(RULES_READ_LINE))
+
     def test_pr_review_docs_place_rules_read_after_reviewed_commit(self):
         overview = read_repo_text("docs/outer-harness-overview.md")
         orchestrate_skill = read_repo_text(".agents/skills/orchestrate-pr/SKILL.md")
