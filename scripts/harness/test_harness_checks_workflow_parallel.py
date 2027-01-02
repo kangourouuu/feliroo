@@ -31,17 +31,18 @@ class ParallelWorkflowTest(unittest.TestCase):
         self.assertNotIn("continue-on-error", jobs[0])
         self.assertEqual(jobs[0].count(f"        run: {SNAPSHOT_TEST_STEP}\n"), 1)
         names = STEP_HEADER.findall(jobs[0])
-        self.assertEqual(len(names), 17)
+        self.assertEqual(len(names), 19)
         self.assertEqual(
-            names[4:7],
+            names[4:8],
             [
                 "Unit tests for the harness",
                 "Unit tests for the snapshot scripts",
+                "Backend unit tests under coverage",
                 "Combine the coverage data",
             ],
         )
-        self.assertEqual(names[10], "Quality gate against develop")
-        self.assertEqual(names[13], "Rule caps")
+        self.assertEqual(names[12], "Quality gate against develop")
+        self.assertEqual(names[15], "Rule caps")
 
     def test_mutated_workflows_fail_the_parallel_checks(self):
         text = self.text

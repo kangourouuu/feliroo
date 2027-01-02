@@ -95,14 +95,14 @@ class CoverageStepsTest(unittest.TestCase):
         self.assertLessEqual({"scripts", "scripts/harness"}, measured_folders(self.files))
 
     def test_removing_a_report_step_is_reported(self):
-        for folder in ("scripts", "scripts/harness"):
+        for folder in ("scripts", "scripts/harness", "backend"):
             with self.subTest(folder=folder):
                 step = f"        run: {report_step(folder)}\n"
                 problem = f"{folder}: no report step that fails under 80%"
                 self.assert_change_is_reported(step, "", problem)
 
     def test_lowering_the_minimum_is_reported(self):
-        for folder in ("scripts", "scripts/harness"):
+        for folder in ("scripts", "scripts/harness", "backend"):
             with self.subTest(folder=folder):
                 step = report_step(folder)
                 lowered = step.replace("--fail-under=80", "--fail-under=79")
