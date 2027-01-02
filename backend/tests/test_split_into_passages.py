@@ -163,6 +163,12 @@ class SplitIntoPassagesTest(unittest.TestCase):
         text = "Intro text.\n\nHousing\n-- not an underline\n\nMore text."
         self.assertEqual(len(split_into_passages(text)), 1)
 
+    def test_heading_stays_with_the_first_paragraph_after_it(self):
+        text = "## Rent increases\n\n" + " ".join(["word"] * 320)
+        passages = self.assert_bodies_cover_text(text)
+        self.assertTrue(passages[0].body.startswith("## Rent increases\n\nword "))
+        self.assertLessEqual(len(passages[0].body), LIMIT)
+
     def test_word_longer_than_the_limit_is_not_cut(self):
         passages = self.assert_bodies_cover_text("x" * 1700 + " " + "y" * 10)
         self.assertEqual([passage.body for passage in passages], ["x" * 1700, "y" * 10])
