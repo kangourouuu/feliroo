@@ -1,7 +1,9 @@
 import unittest
 
-from backend.split_into_passages import split_into_passages
+from backend.split_into_passages import QUESTION_ROW, split_into_passages
 from backend.tests.test_split_into_passages import HEADER, LIMIT, WORDS_316, table
+
+SHORT_HEADER = "| Q | A |\n| --- | --- |"
 
 
 class SplitIntoPassagesTablesTest(unittest.TestCase):
@@ -91,14 +93,89 @@ class SplitIntoPassagesTablesTest(unittest.TestCase):
         self.assertEqual(passages[-1].body, "### Notes\n\n# Sacramento\n\nSacramento text.")
         self.assertEqual(passages[-1].heading, "Sacramento")
 
-    def test_intro_line_above_a_long_table_gives_every_table_passage_the_header(self):
+    def test_intro_line_above_a_long_table_gives_only_the_continuation_parts_the_header(self):
         for separator in ("\n", "\n\n"):
             with self.subTest(separator=repr(separator)):
                 passages = split_into_passages("Income limits:" + separator + table(40, "y" * 50))
                 table_passages = [passage for passage in passages if "\n|" in "\n" + passage.body]
                 self.assertGreater(len(table_passages), 1)
-                for passage in table_passages:
-                    self.assertTrue(passage.table_header)
+                self.assertEqual(table_passages[0].table_header, "")
+                for passage in table_passages[1:]:
+                    self.assertEqual(passage.table_header, HEADER)
+
+    def test_row_without_a_leading_pipe_stays_in_its_table(self):
+        rows = [f"| row {index} | {'y' * 50} |" for index in range(1, 41)]
+        rows[2] = " **3.** | text |"
+        passages = split_into_passages("\n".join([SHORT_HEADER, *rows]))
+        self.assertGreater(len(passages), 1)
+        self.assertTrue(any(" **3.** | text |" in passage.body for passage in passages))
+        for passage in passages:
+            self.assertIn(passage.table_header, ("", SHORT_HEADER))
+            self.assertTrue(SHORT_HEADER in passage.body or passage.table_header == SHORT_HEADER)
+
+    def test_question_rows_are_joined_only_up_to_the_limit(self):
+        rows = [f"| **Question {index}?** | answer {index} {'x' * 300} |" for index in range(40)]
+        passages = split_into_passages("\n".join([SHORT_HEADER, *rows]))
+        longest = max(len(passage.body) for passage in passages)
+        self.assertLessEqual(longest, LIMIT)
+        self.assertGreater(longest, LIMIT - 400)
+        question_lines = [
+            line
+            for passage in passages
+            for line in passage.body.split("\n")
+            if line.startswith("| **Question")
+        ]
+        self.assertEqual(question_lines, rows)
+
+    def test_first_part_of_a_table_after_text_has_no_table_header(self):
+        passages = split_into_passages("## Limits\n\nIntro.\n\n" + table(40, "y" * 50))
+        first_part_index = next(i for i, passage in enumerate(passages) if HEADER in passage.body)
+        self.assertEqual(passages[first_part_index].table_header, "")
+        self.assertEqual(passages[first_part_index].body.count(HEADER), 1)
+        continuation = passages[first_part_index + 1 :]
+        self.assertGreater(len(continuation), 0)
+        for passage in continuation:
+            self.assertEqual(passage.table_header, HEADER)
+
+    def test_first_part_of_a_table_under_a_heading_has_no_table_header(self):
+        passages = split_into_passages("## Limits\n\n" + table(40, "y" * 50))
+        self.assertEqual(passages[0].table_header, "")
+        self.assertEqual(passages[0].body.count(HEADER), 1)
+        for passage in passages[1:]:
+            self.assertEqual(passage.table_header, HEADER)
+
+    def test_text_under_a_heading_does_not_take_a_later_higher_heading(self):
+        text = (
+            "# San Jose\n\nIntro.\n\n## Rent cap\n\nThe San Jose limit is 5%."
+            "\n\n# Sacramento\n\nSacramento text."
+        )
+        passages = split_into_passages(text)
+        rent_passage = next(passage for passage in passages if "The San Jose limit" in passage.body)
+        self.assertEqual(rent_passage.heading, "San Jose")
+        self.assertEqual(passages[-1].body, "# Sacramento\n\nSacramento text.")
+        self.assertEqual(passages[-1].heading, "")
+
+    def test_empty_headings_before_a_higher_heading_take_its_path(self):
+        text = (
+            "# San Jose\n\n## Rent cap\n\nRent text.\n\n### Notes\n\n### More"
+            "\n\n# Sacramento\n\nSacramento text."
+        )
+        passages = split_into_passages(text)
+        self.assertEqual(
+            passages[-1].body, "### Notes\n\n### More\n\n# Sacramento\n\nSacramento text."
+        )
+        self.assertEqual(passages[-1].heading, "Sacramento")
+
+    def test_link_with_a_question_mark_in_its_url_is_not_a_question_row(self):
+        self.assertIsNone(
+            QUESTION_ROW.search(
+                "| **1.** | [Link](codes_displaySection.xhtml?lawCode=LAB) | answer |"
+            )
+        )
+        self.assertIsNone(
+            QUESTION_ROW.search("| **[Link](codes_displaySection.xhtml?lawCode=LAB)** | answer |")
+        )
+        self.assertIsNotNone(QUESTION_ROW.search("| **Question?** | answer |"))
 
 
 if __name__ == "__main__":
