@@ -152,7 +152,7 @@ class SplitIntoPassagesTablesTest(unittest.TestCase):
         )
         passages = split_into_passages(text)
         rent_passage = next(passage for passage in passages if "The San Jose limit" in passage.body)
-        self.assertEqual(rent_passage.heading, "San Jose")
+        self.assertEqual(rent_passage.heading, "San Jose > Rent cap")
         self.assertEqual(passages[-1].body, "# Sacramento\n\nSacramento text.")
         self.assertEqual(passages[-1].heading, "Sacramento")
 

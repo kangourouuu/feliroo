@@ -146,13 +146,25 @@ def _spans(text: str, units: list[Unit]) -> list[tuple[int, int, str]]:
     return spans
 
 
+def _has_text(text: str, headings: list[Heading], index: int) -> bool:
+    heading = headings[index]
+    cursor = heading.end
+    for following in headings[index + 1 :]:
+        if text[cursor : following.start].strip():
+            return True
+        if following.level <= heading.level:
+            return False
+        cursor = following.end
+    return bool(text[cursor:].strip())
+
+
 def _reach(headings: list[Heading], position: int, text: str) -> int:
     index = next((i for i, heading in enumerate(headings) if heading.start == position), None)
     if index is None:
         return position
     while (
         index + 1 < len(headings)
-        and not text[headings[index].end : headings[index + 1].start].strip()
+        and not _has_text(text, headings, index)
         and headings[index + 1].level <= headings[index].level
     ):
         index += 1
@@ -162,12 +174,12 @@ def _reach(headings: list[Heading], position: int, text: str) -> int:
 def _heading_path(headings: list[Heading], position: int, text: str) -> str:
     reach = _reach(headings, position, text)
     path: list[Heading] = []
-    for heading in headings:
+    for index, heading in enumerate(headings):
         if heading.start > reach:
             break
+        if not _has_text(text, headings, index):
+            continue
         while path and path[-1].level >= heading.level:
             path.pop()
         path.append(heading)
-    if path and path[-1].start == position:
-        path.pop()
     return " > ".join(heading.title for heading in path)
