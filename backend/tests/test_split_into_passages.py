@@ -143,6 +143,11 @@ class SplitIntoPassagesTest(unittest.TestCase):
         passages = self.assert_bodies_cover_text(text)
         self.assertEqual([passage.body for passage in passages], [text])
 
+    def test_paragraphs_starting_with_unicode_spaces_keep_their_words(self):
+        text = "Intro text.\n\n\u00a0The limit is 5%.\n\n\u2009Thin space paragraph."
+        passages = self.assert_bodies_cover_text(text)
+        self.assertEqual([passage.body for passage in passages], [text])
+
     def test_word_longer_than_the_limit_is_not_cut(self):
         passages = self.assert_bodies_cover_text("x" * 1700 + " " + "y" * 10)
         self.assertEqual([passage.body for passage in passages], ["x" * 1700, "y" * 10])
