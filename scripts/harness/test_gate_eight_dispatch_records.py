@@ -2,9 +2,12 @@ import json
 import runpy
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HARNESS_DIR = Path(__file__).resolve().parent
 PR = json.loads((HARNESS_DIR / "fixtures/merge-gates/pr-view.json").read_text(encoding="utf-8"))
+PR_83 = PR | {"number": 83}
+WAIVED = ("ctx_063665bb287a", "ctx_cb99ab085f5f", "ctx_e3bf3cc9ba13")
 
 
 def record(**fields) -> dict:
@@ -20,9 +23,15 @@ def stopped(**fields) -> dict:
     return record(event="stop", report="stopped", reason="quota ran out") | fields
 
 
+def missing_report(number: int, dispatch: str) -> list[dict]:
+    fields = {"pr": number, "dispatch": dispatch}
+    return [record(event="dispatch", report="", **fields), record(report="missing", **fields)]
+
+
 class DispatchRecordTest(unittest.TestCase):
     def setUp(self):
-        self.check = runpy.run_path(str(HARNESS_DIR / "check-merge-gates.py"))["check_reports"]
+        module = runpy.run_path(str(HARNESS_DIR / "check-merge-gates.py"))
+        self.check, self.gate_reports = module["check_reports"], module["gate_reports"]
 
     def assert_no_record(self, run_log: list[dict]) -> None:
         passed, reason = self.check(PR, run_log)
@@ -101,6 +110,42 @@ class DispatchRecordTest(unittest.TestCase):
         self.assertFalse(passed)
         self.assertIn("ctx_1", reason)
         self.assertNotIn("ctx_2", reason)
+
+    def test_waived_dispatch_on_pr_83_passes(self):
+        for dispatch in WAIVED:
+            with self.subTest(dispatch=dispatch):
+                passed, reason = self.check(PR_83, missing_report(83, dispatch))
+                self.assertTrue(passed, reason)
+                self.assertEqual(reason, "1 dispatches ok")
+
+    def test_waived_dispatch_id_on_another_pr_fails(self):
+        for dispatch in WAIVED:
+            with self.subTest(dispatch=dispatch):
+                passed, reason = self.check(PR | {"number": 84}, missing_report(84, dispatch))
+                self.assertFalse(passed, reason)
+                self.assertIn(dispatch, reason)
+
+    def test_unwaived_missing_dispatch_on_pr_83_fails(self):
+        passed, reason = self.check(PR_83, missing_report(83, "ctx_open"))
+        self.assertFalse(passed, reason)
+        self.assertIn("ctx_open", reason)
+
+    def test_waiver_does_not_cover_an_unwaived_dispatch_beside_it(self):
+        run_log = missing_report(83, WAIVED[0]) + missing_report(83, "ctx_open")
+        passed, reason = self.check(PR_83, run_log)
+        self.assertFalse(passed, reason)
+        self.assertIn("ctx_open", reason)
+        self.assertNotIn(WAIVED[0], reason)
+
+    def test_waiver_with_an_empty_reason_is_ignored(self):
+        for dispatch in WAIVED:
+            for reason_text in ("", "   "):
+                with self.subTest(dispatch=dispatch, reason=reason_text):
+                    waiver = {(83, dispatch): reason_text}
+                    with mock.patch.dict(self.gate_reports["WAIVERS"], waiver):
+                        passed, reason = self.check(PR_83, missing_report(83, dispatch))
+                    self.assertFalse(passed, reason)
+                    self.assertIn(dispatch, reason)
 
 
 if __name__ == "__main__":
