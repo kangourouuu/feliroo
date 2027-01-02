@@ -23,6 +23,7 @@ def line_starting_with(text, prefix):
 
 RULE_SCOPE_COMMAND = "python3 scripts/harness/rule-scope.py match --rules-dir .agents/rules"
 RULES_READ_LINE = "`Rules read:`"
+RULES_AFTER_REVIEWED_COMMIT = "directly after the `Reviewed commit` line"
 PLAN_PATH_PHRASE = "the plan's own `plans/` path and every file the plan names"
 
 
@@ -119,6 +120,21 @@ class SnapshotRuleWordingTest(unittest.TestCase):
         skill = read_repo_text(".agents/skills/orchestrate-pr/SKILL.md")
         verdict_intro = line_starting_with(skill, "Validate the reviewer report")
         self.assertIn(RULES_READ_LINE, verdict_intro)
+
+    def test_pr_review_docs_place_rules_read_after_reviewed_commit(self):
+        overview = read_repo_text("docs/outer-harness-overview.md")
+        orchestrate_skill = read_repo_text(".agents/skills/orchestrate-pr/SKILL.md")
+        lines = {
+            "AGENTS.md": agents_step("7. **Blind PR review.**"),
+            "docs/outer-harness-overview.md": line_starting_with(overview, "6. **Blind review.**"),
+            ".agents/skills/orchestrate-pr/SKILL.md": line_starting_with(
+                orchestrate_skill, "Validate the reviewer report"
+            ),
+        }
+        for path, line in lines.items():
+            with self.subTest(path=path):
+                self.assertIn(RULES_READ_LINE, line)
+                self.assertIn(RULES_AFTER_REVIEWED_COMMIT, line)
 
     def test_plan_evidence_rules_name_file_and_symbol_for_current_behaviour(self):
         rules = read_repo_text(".agents/rules/plan-evidence-rules.md")
