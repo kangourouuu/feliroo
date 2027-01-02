@@ -162,11 +162,7 @@ def _reach(headings: list[Heading], position: int, text: str) -> int:
     index = next((i for i, heading in enumerate(headings) if heading.start == position), None)
     if index is None:
         return position
-    while (
-        index + 1 < len(headings)
-        and not _has_text(text, headings, index)
-        and headings[index + 1].level <= headings[index].level
-    ):
+    while index + 1 < len(headings) and not _has_text(text, headings, index):
         index += 1
     return headings[index].start
 
