@@ -142,7 +142,7 @@ def _cut_paragraph(text: str, start: int, end: int) -> list[tuple[int, int]]:
 def _cut_point(text: str, pos: int, end: int) -> int:
     limit = min(end, pos + LIMIT)
     newline = text.rfind("\n", pos, limit)
-    if newline > pos:
+    if newline > pos and not HEADING.fullmatch(text[pos:newline].strip()):
         return newline + 1
     sentence = _last_match(SENTENCE_END, text, pos, limit)
     if sentence is not None:
