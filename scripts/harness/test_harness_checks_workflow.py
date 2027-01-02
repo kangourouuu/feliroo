@@ -136,7 +136,7 @@ class HarnessChecksWorkflowTest(unittest.TestCase):
 
     def assert_coverage_reports_block(self, text: str) -> None:
         lines = COVERAGE_REPORT_RUN.findall(text)
-        self.assertEqual(len(lines), 3)
+        self.assertEqual(len(lines), 4)
         for line in lines:
             self.assertRegex(line, r'--fail-under=80 --include="[^"]+"$')
 
