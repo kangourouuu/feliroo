@@ -2,7 +2,7 @@ import re
 from dataclasses import dataclass, replace
 
 LIMIT = 1600
-HEADING = re.compile(r"^(#{1,6})[ \t]+(\S.*?)[ \t\r]*$", re.MULTILINE)
+HEADING = re.compile(r"^(?:(#{1,6})[ \t]+(\S.*?)|(\S[^\n]*)\n(=+|-+))[ \t\r]*$", re.MULTILINE)
 LINE = re.compile(r"[^\n]*\n?")
 BLOCK = re.compile(r"^[^\n]*\S[^\n]*(?:\n[^\n]*\S[^\n]*)*", re.MULTILINE)
 SEPARATOR = re.compile(r"\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?")
@@ -18,6 +18,14 @@ class Passage:
 
 
 @dataclass(frozen=True)
+class Heading:
+    start: int
+    end: int
+    level: int
+    title: str
+
+
+@dataclass(frozen=True)
 class Unit:
     start: int
     end: int
@@ -26,9 +34,9 @@ class Unit:
 
 
 def split_into_passages(text: str) -> list[Passage]:
-    headings = [(m.start(), len(m.group(1)), m.group(2)) for m in HEADING.finditer(text)]
+    headings = [_heading(match) for match in HEADING.finditer(text)]
     passages: list[Passage] = []
-    for start, end, content in _sections(text):
+    for start, end, content in _sections(text, headings):
         for span_start, span_end, header in _spans(text, _units(text, start, content, end)):
             body_start, body_end = _trim(text, span_start, span_end)
             if body_start < body_end:
@@ -37,15 +45,24 @@ def split_into_passages(text: str) -> list[Passage]:
     return passages
 
 
-def _sections(text: str) -> list[tuple[int, int, int]]:
-    heading_starts = {m.start() for m in HEADING.finditer(text)}
-    starts = sorted({0, *heading_starts})
+def _heading(match: re.Match[str]) -> Heading:
+    if match.group(1):
+        level = len(match.group(1))
+    else:
+        level = 1 if match.group(4).startswith("=") else 2
+    title = (match.group(2) or match.group(3)).strip()
+    return Heading(match.start(), match.end(), level, title)
+
+
+def _sections(text: str, headings: list[Heading]) -> list[tuple[int, int, int]]:
+    by_start = {heading.start: heading for heading in headings}
+    starts = sorted({0, *by_start})
     ends = [*starts[1:], len(text)]
     sections: list[tuple[int, int, int]] = []
     pending: int | None = None
     content = 0
     for start, end in zip(starts, ends):
-        content = _content_start(text, start, end, start in heading_starts)
+        content = by_start[start].end if start in by_start else start
         if pending is None:
             pending = start
         if text[content:end].strip():
@@ -54,13 +71,6 @@ def _sections(text: str) -> list[tuple[int, int, int]]:
     if pending is not None:
         sections.append((pending, len(text), content))
     return sections
-
-
-def _content_start(text: str, start: int, end: int, is_heading: bool) -> int:
-    if not is_heading:
-        return start
-    newline = text.find("\n", start, end)
-    return end if newline < 0 else newline
 
 
 def _units(text: str, start: int, content: int, end: int) -> list[Unit]:
@@ -149,17 +159,17 @@ def _last_match(pattern: re.Pattern[str], text: str, pos: int, limit: int) -> re
     return matches[-1] if matches else None
 
 
-def _heading_path(headings: list[tuple[int, int, str]], position: int) -> str:
-    path: list[tuple[int, int, str]] = []
-    for offset, level, title in headings:
-        if offset > position:
+def _heading_path(headings: list[Heading], position: int) -> str:
+    path: list[Heading] = []
+    for heading in headings:
+        if heading.start > position:
             break
-        while path and path[-1][1] >= level:
+        while path and path[-1].level >= heading.level:
             path.pop()
-        path.append((offset, level, title))
-    if path and path[-1][0] == position:
+        path.append(heading)
+    if path and path[-1].start == position:
         path.pop()
-    return " > ".join(title for _, _, title in path)
+    return " > ".join(heading.title for heading in path)
 
 
 def _skip_space(text: str, pos: int, end: int) -> int:
