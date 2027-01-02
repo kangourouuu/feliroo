@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: merge-gates-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   merge-gates:
     runs-on: ubuntu-latest
