@@ -2,7 +2,7 @@ import re
 
 LIMIT = 1600
 HEADING = re.compile(r"^(?:(#{1,6})[ \t]+(\S.*?)|(\S[^\n]*)\n(=+|-+))[ \t\r]*$", re.MULTILINE)
-SENTENCE_END = re.compile(r"(?:(?<!\bU\.S)(?<!\bINA)(?<!\b[A-Z0-9])\.|[!?])(?=\s)")
+SENTENCE_END = re.compile(r"(?:(?<!\bINA)(?<!\b[A-Z0-9])\.|[!?])(?=\s)")
 WHITESPACE = re.compile(r"\s")
 LABEL = re.compile(r"\*[^*\n]+:\*")
 LABEL_TAIL = re.compile(r"\*[^*\n]+:\*\s*$")

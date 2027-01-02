@@ -1,12 +1,11 @@
 import re
 from dataclasses import dataclass, replace
-from itertools import pairwise
 
 from backend.split_passage_cuts import HEADING, LIMIT, cut_paragraph, trim
 
 LINE = re.compile(r"[^\n]*\n?")
 BLOCK = re.compile(
-    r"^[ \t]*\|[^\n]*(?:\n[ \t]*\|[^\n]*)*"
+    r"^[ \t]*\|[^\n]*(?:\n[^\n]*\|[^\n]*)*"
     r"|^(?![ \t]*\|)[^\n]*\S[^\n]*(?:\n(?![ \t]*\|)[^\n]*\S[^\n]*)*",
     re.MULTILINE,
 )
@@ -44,7 +43,7 @@ def split_into_passages(text: str) -> list[Passage]:
         for span_start, span_end, header in _spans(text, _units(text, start, content, end)):
             body_start, body_end = trim(text, span_start, span_end)
             if body_start < body_end:
-                heading = _heading_path(headings, body_start)
+                heading = _heading_path(headings, body_start, text)
                 passages.append(Passage(heading, header, text[body_start:body_end]))
     return passages
 
@@ -81,8 +80,8 @@ def _units(text: str, start: int, content: int, end: int) -> list[Unit]:
     blocks = _blocks(text, content, end)
     if not blocks:
         return [Unit(start, end, False, "")]
-    units = _block_units(text, *blocks[0], start, False)
-    units += [unit for block in blocks[1:] for unit in _block_units(text, *block, block[0], True)]
+    units = _block_units(text, *blocks[0], start)
+    units += [unit for block in blocks[1:] for unit in _block_units(text, *block, block[0])]
     units[0] = replace(units[0], start=start)
     return units
 
@@ -91,16 +90,16 @@ def _blocks(text: str, start: int, end: int) -> list[tuple[int, int]]:
     return [(match.start(), match.end()) for match in BLOCK.finditer(text, start, end)]
 
 
-def _block_units(text: str, start: int, end: int, origin: int, inherits: bool) -> list[Unit]:
+def _block_units(text: str, start: int, end: int, origin: int) -> list[Unit]:
     block = text[start:end]
     if not block.lstrip().startswith("|"):
         return [Unit(start, end, True, "")]
     if len(text[origin:end].strip()) <= LIMIT:
         return [Unit(start, end, False, "")]
-    return _row_units(text, start, end, inherits)
+    return _row_units(text, start, end)
 
 
-def _row_units(text: str, start: int, end: int, inherits: bool) -> list[Unit]:
+def _row_units(text: str, start: int, end: int) -> list[Unit]:
     rows = [(m.start(), m.end()) for m in LINE.finditer(text, start, end) if m.group().strip()]
     second_is_separator = len(rows) > 1 and SEPARATOR.fullmatch(text[slice(*rows[1])].strip())
     header_rows = 2 if second_is_separator else 1
@@ -108,7 +107,7 @@ def _row_units(text: str, start: int, end: int, inherits: bool) -> list[Unit]:
         return [Unit(start, end, False, "")]
     header = text[rows[0][0] : rows[header_rows - 1][1]].strip()
     groups = _joined_rows(text, rows[header_rows:])
-    first = Unit(start, groups[0][1], False, header if inherits else "")
+    first = Unit(start, groups[0][1], False, "")
     return [first, *(Unit(s, e, False, header) for s, e in groups[1:])]
 
 
@@ -116,7 +115,7 @@ def _joined_rows(text: str, rows: list[tuple[int, int]]) -> list[tuple[int, int]
     groups: list[tuple[int, int]] = []
     previous_is_question = False
     for row_start, row_end in rows:
-        if previous_is_question:
+        if previous_is_question and len(text[groups[-1][0] : row_end].strip()) <= LIMIT:
             groups[-1] = (groups[-1][0], row_end)
         else:
             groups.append((row_start, row_end))
@@ -147,11 +146,21 @@ def _spans(text: str, units: list[Unit]) -> list[tuple[int, int, str]]:
     return spans
 
 
-def _heading_path(headings: list[Heading], position: int) -> str:
-    reach = position
-    for current, following in pairwise(headings):
-        if current.start == position and following.level < current.level:
-            reach = following.start
+def _reach(headings: list[Heading], position: int, text: str) -> int:
+    index = next((i for i, heading in enumerate(headings) if heading.start == position), None)
+    if index is None:
+        return position
+    while (
+        index + 1 < len(headings)
+        and not text[headings[index].end : headings[index + 1].start].strip()
+        and headings[index + 1].level <= headings[index].level
+    ):
+        index += 1
+    return headings[index].start
+
+
+def _heading_path(headings: list[Heading], position: int, text: str) -> str:
+    reach = _reach(headings, position, text)
     path: list[Heading] = []
     for heading in headings:
         if heading.start > reach:

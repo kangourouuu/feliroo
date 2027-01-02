@@ -77,8 +77,9 @@ class SplitIntoPassagesTablesTest(unittest.TestCase):
 
     def test_question_row_stays_in_the_passage_with_the_next_row(self):
         question_row = f"| **Can I apply for this benefit?** | {'x' * 700} |"
-        answer_row = f"| Yes | {'y' * 1000} |"
-        text = f"{HEADER}\n{question_row}\n{answer_row}"
+        answer_row = f"| Yes | {'y' * 700} |"
+        last_row = f"| Last | {'z' * 800} |"
+        text = f"{HEADER}\n{question_row}\n{answer_row}\n{last_row}"
         self.assertGreater(len(text), LIMIT)
         passages = split_into_passages(text)
         for passage in passages:
