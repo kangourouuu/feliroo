@@ -98,7 +98,7 @@ def check_reports(pr: dict, run_log: list[dict]) -> GateResult:
     }
     if not dispatches:
         return False, "no dispatch record for this PR; record-run.py writes one for each worker"
-    return gate_reports["check_latest_records"](run_log, dispatches)
+    return gate_reports["check_latest_records"](run_log, dispatches, pr["number"])
 
 
 def evaluate_gates(facts: dict) -> dict[str, GateResult]:
