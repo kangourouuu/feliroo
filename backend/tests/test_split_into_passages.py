@@ -148,6 +148,21 @@ class SplitIntoPassagesTest(unittest.TestCase):
         passages = self.assert_bodies_cover_text(text)
         self.assertEqual([passage.body for passage in passages], [text])
 
+    def test_underlined_headings_set_the_heading_path(self):
+        text = "Housing\n=\n\nHousing text.\n\nRent increases\n-----\n\nRent text."
+        passages = self.assert_bodies_cover_text(text)
+        self.assertEqual(
+            [(passage.heading, passage.body) for passage in passages],
+            [
+                ("", "Housing\n=\n\nHousing text."),
+                ("Housing", "Rent increases\n-----\n\nRent text."),
+            ],
+        )
+
+    def test_underline_with_other_characters_is_not_a_heading(self):
+        text = "Intro text.\n\nHousing\n-- not an underline\n\nMore text."
+        self.assertEqual(len(split_into_passages(text)), 1)
+
     def test_word_longer_than_the_limit_is_not_cut(self):
         passages = self.assert_bodies_cover_text("x" * 1700 + " " + "y" * 10)
         self.assertEqual([passage.body for passage in passages], ["x" * 1700, "y" * 10])
