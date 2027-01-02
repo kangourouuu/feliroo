@@ -1,7 +1,7 @@
 import unittest
 
 from backend.split_into_passages import split_into_passages
-from backend.tests.test_split_into_passages import LIMIT, table
+from backend.tests.test_split_into_passages import LIMIT, WORDS_316, table
 
 
 class SplitIntoPassagesTablesTest(unittest.TestCase):
@@ -30,6 +30,16 @@ class SplitIntoPassagesTablesTest(unittest.TestCase):
         passages = split_into_passages(f"{intro}\n\n{small_table}")
         self.assertEqual([passage.body for passage in passages], [intro, small_table])
         self.assertEqual(passages[1].table_header, "")
+
+    def test_higher_heading_drops_the_deeper_heading_before_it_from_the_path(self):
+        text = (
+            "## Rent increases\n\n### Rent caps\n\nCap text.\n\n## Housing\n\n"
+            + WORDS_316
+            + "\n\nThe limit is 5%."
+        )
+        passages = split_into_passages(text)
+        self.assertEqual(passages[-1].body, "The limit is 5%.")
+        self.assertEqual(passages[-1].heading, "Housing")
 
 
 if __name__ == "__main__":
