@@ -1,13 +1,17 @@
 import re
 from dataclasses import dataclass, replace
+from itertools import pairwise
 
-LIMIT = 1600
-HEADING = re.compile(r"^(?:(#{1,6})[ \t]+(\S.*?)|(\S[^\n]*)\n(=+|-+))[ \t\r]*$", re.MULTILINE)
+from backend.split_passage_cuts import HEADING, LIMIT, cut_paragraph, trim
+
 LINE = re.compile(r"[^\n]*\n?")
-BLOCK = re.compile(r"^[^\n]*\S[^\n]*(?:\n[^\n]*\S[^\n]*)*", re.MULTILINE)
+BLOCK = re.compile(
+    r"^[ \t]*\|[^\n]*(?:\n[ \t]*\|[^\n]*)*"
+    r"|^(?![ \t]*\|)[^\n]*\S[^\n]*(?:\n(?![ \t]*\|)[^\n]*\S[^\n]*)*",
+    re.MULTILINE,
+)
 SEPARATOR = re.compile(r"\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?")
-SENTENCE_END = re.compile(r"[.!?](?=\s)")
-WHITESPACE = re.compile(r"\s")
+QUESTION_ROW = re.compile(r"\*\*[^*\n]*\?\*\*")
 
 
 @dataclass(frozen=True)
@@ -38,7 +42,7 @@ def split_into_passages(text: str) -> list[Passage]:
     passages: list[Passage] = []
     for start, end, content in _sections(text, headings):
         for span_start, span_end, header in _spans(text, _units(text, start, content, end)):
-            body_start, body_end = _trim(text, span_start, span_end)
+            body_start, body_end = trim(text, span_start, span_end)
             if body_start < body_end:
                 heading = _heading_path(headings, body_start)
                 passages.append(Passage(heading, header, text[body_start:body_end]))
@@ -77,8 +81,8 @@ def _units(text: str, start: int, content: int, end: int) -> list[Unit]:
     blocks = _blocks(text, content, end)
     if not blocks:
         return [Unit(start, end, False, "")]
-    units = _block_units(text, *blocks[0], start)
-    units += [unit for block in blocks[1:] for unit in _block_units(text, *block, block[0])]
+    units = _block_units(text, *blocks[0], start, False)
+    units += [unit for block in blocks[1:] for unit in _block_units(text, *block, block[0], True)]
     units[0] = replace(units[0], start=start)
     return units
 
@@ -87,91 +91,70 @@ def _blocks(text: str, start: int, end: int) -> list[tuple[int, int]]:
     return [(match.start(), match.end()) for match in BLOCK.finditer(text, start, end)]
 
 
-def _block_units(text: str, start: int, end: int, origin: int) -> list[Unit]:
+def _block_units(text: str, start: int, end: int, origin: int, inherits: bool) -> list[Unit]:
     block = text[start:end]
     if not block.lstrip().startswith("|"):
         return [Unit(start, end, True, "")]
     if len(text[origin:end].strip()) <= LIMIT:
         return [Unit(start, end, False, "")]
-    return _row_units(text, start, end)
+    return _row_units(text, start, end, inherits)
 
 
-def _row_units(text: str, start: int, end: int) -> list[Unit]:
+def _row_units(text: str, start: int, end: int, inherits: bool) -> list[Unit]:
     rows = [(m.start(), m.end()) for m in LINE.finditer(text, start, end) if m.group().strip()]
     second_is_separator = len(rows) > 1 and SEPARATOR.fullmatch(text[slice(*rows[1])].strip())
     header_rows = 2 if second_is_separator else 1
     if len(rows) <= header_rows:
         return [Unit(start, end, False, "")]
     header = text[rows[0][0] : rows[header_rows - 1][1]].strip()
-    first = Unit(start, rows[header_rows][1], False, "")
-    rest = [
-        Unit(row_start, row_end, False, header) for row_start, row_end in rows[header_rows + 1 :]
-    ]
-    return [first, *rest]
+    groups = _joined_rows(text, rows[header_rows:])
+    first = Unit(start, groups[0][1], False, header if inherits else "")
+    return [first, *(Unit(s, e, False, header) for s, e in groups[1:])]
+
+
+def _joined_rows(text: str, rows: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    groups: list[tuple[int, int]] = []
+    previous_is_question = False
+    for row_start, row_end in rows:
+        if previous_is_question:
+            groups[-1] = (groups[-1][0], row_end)
+        else:
+            groups.append((row_start, row_end))
+        previous_is_question = QUESTION_ROW.search(text, row_start, row_end) is not None
+    return groups
 
 
 def _spans(text: str, units: list[Unit]) -> list[tuple[int, int, str]]:
     spans: list[tuple[int, int, str]] = []
-    group: tuple[int, int, str] | None = None
+    group: Unit | None = None
     for unit in units:
-        if group is not None and len(text[group[0] : unit.end].strip()) <= LIMIT:
-            group = (group[0], unit.end, group[2])
+        if (
+            group is not None
+            and not (unit.header and group.splittable)
+            and len(text[group.start : unit.end].strip()) <= LIMIT
+        ):
+            group = replace(group, end=unit.end)
             continue
         if group is not None:
-            spans.append(group)
+            spans.append((group.start, group.end, group.header))
             group = None
         if unit.splittable and len(text[unit.start : unit.end].strip()) > LIMIT:
-            spans.extend((s, e, unit.header) for s, e in _cut_paragraph(text, unit.start, unit.end))
+            spans.extend((s, e, unit.header) for s, e in cut_paragraph(text, unit.start, unit.end))
         else:
-            group = (unit.start, unit.end, unit.header)
+            group = unit
     if group is not None:
-        spans.append(group)
+        spans.append((group.start, group.end, group.header))
     return spans
 
 
-def _cut_paragraph(text: str, start: int, end: int) -> list[tuple[int, int]]:
-    pieces: list[tuple[int, int]] = []
-    pos, end = _trim(text, start, end)
-    while end - pos > LIMIT:
-        cut = _cut_point(text, pos, end)
-        pieces.append((pos, cut))
-        pos = _skip_space(text, cut, end)
-    pieces.append((pos, end))
-    return pieces
-
-
-def _cut_point(text: str, pos: int, end: int) -> int:
-    limit = min(end, pos + LIMIT)
-    floor = _heading_run_end(text, pos, end)
-    newline = text.rfind("\n", floor, limit)
-    if newline > floor:
-        return newline + 1
-    sentence = _last_match(SENTENCE_END, text, floor, limit)
-    if sentence is not None:
-        return sentence.end()
-    space = _last_match(WHITESPACE, text, floor, limit)
-    if space is not None:
-        return space.start()
-    after = WHITESPACE.search(text, limit, end)
-    return after.start() if after else end
-
-
-def _heading_run_end(text: str, pos: int, end: int) -> int:
-    cursor = pos
-    while (match := HEADING.match(text, cursor, end)) is not None:
-        cursor = _skip_space(text, match.end(), end)
-    return cursor
-
-
-def _last_match(pattern: re.Pattern[str], text: str, pos: int, limit: int) -> re.Match[str] | None:
-    matches = list(pattern.finditer(text, pos, limit))
-    return matches[-1] if matches else None
-
-
 def _heading_path(headings: list[Heading], position: int) -> str:
+    reach = position
+    for current, following in pairwise(headings):
+        if current.start == position and following.level < current.level:
+            reach = following.start
     path: list[Heading] = []
     for heading in headings:
-        if heading.start > position:
+        if heading.start > reach:
             break
         while path and path[-1].level >= heading.level:
             path.pop()
@@ -179,16 +162,3 @@ def _heading_path(headings: list[Heading], position: int) -> str:
     if path and path[-1].start == position:
         path.pop()
     return " > ".join(heading.title for heading in path)
-
-
-def _skip_space(text: str, pos: int, end: int) -> int:
-    while pos < end and text[pos].isspace():
-        pos += 1
-    return pos
-
-
-def _trim(text: str, start: int, end: int) -> tuple[int, int]:
-    start = _skip_space(text, start, end)
-    while end > start and text[end - 1].isspace():
-        end -= 1
-    return start, end
