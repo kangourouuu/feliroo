@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 LIMIT = 1600
 HEADING = re.compile(r"^(#{1,6})[ \t]+(\S.*?)[ \t\r]*$", re.MULTILINE)
 LINE = re.compile(r"[^\n]*\n?")
-BLOCK = re.compile(r"^[ \t\r]*\S[^\n]*(?:\n[ \t\r]*\S[^\n]*)*", re.MULTILINE)
+BLOCK = re.compile(r"^[^\n]*\S[^\n]*(?:\n[^\n]*\S[^\n]*)*", re.MULTILINE)
 SEPARATOR = re.compile(r"\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?")
 SENTENCE_END = re.compile(r"[.!?](?=\s)")
 WHITESPACE = re.compile(r"\s")
