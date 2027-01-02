@@ -22,6 +22,15 @@ class SplitIntoPassagesTablesTest(unittest.TestCase):
         passages = split_into_passages(text)
         self.assertTrue(passages[0].body.startswith("## Who is eligible?\n\nword "))
 
+    def test_table_under_the_limit_is_not_split_when_the_text_before_it_overflows(self):
+        intro = " ".join(["word"] * 200)
+        small_table = table(10, "y" * 50)
+        self.assertLessEqual(len(small_table), LIMIT)
+        self.assertGreater(len(f"{intro}\n\n{small_table}"), LIMIT)
+        passages = split_into_passages(f"{intro}\n\n{small_table}")
+        self.assertEqual([passage.body for passage in passages], [intro, small_table])
+        self.assertEqual(passages[1].table_header, "")
+
 
 if __name__ == "__main__":
     unittest.main()

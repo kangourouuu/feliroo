@@ -159,6 +159,10 @@ class SplitIntoPassagesTest(unittest.TestCase):
             ],
         )
 
+    def test_heading_of_the_same_level_replaces_the_earlier_one_in_the_path(self):
+        text = "# Housing\n\n## Rent\n\nRent text.\n\n## Evictions\n\nEviction text."
+        self.assertEqual(self.assert_bodies_cover_text(text)[1].heading, "Housing")
+
     def test_underline_with_other_characters_is_not_a_heading(self):
         text = "Intro text.\n\nHousing\n-- not an underline\n\nMore text."
         self.assertEqual(len(split_into_passages(text)), 1)
