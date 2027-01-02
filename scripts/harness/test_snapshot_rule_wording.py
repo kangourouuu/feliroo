@@ -13,6 +13,19 @@ def agents_section_six():
     return text.split("## 6.", 1)[1].split("## 7.", 1)[0]
 
 
+def agents_step(prefix):
+    return next(line for line in agents_section_six().splitlines() if line.startswith(prefix))
+
+
+def line_starting_with(text, prefix):
+    return next(line for line in text.splitlines() if line.startswith(prefix))
+
+
+RULE_SCOPE_COMMAND = "python3 scripts/harness/rule-scope.py match --rules-dir .agents/rules"
+RULES_READ_LINE = "`Rules read:`"
+PLAN_PATH_PHRASE = "the plan's own `plans/` path and every file the plan names"
+
+
 class SnapshotRuleWordingTest(unittest.TestCase):
     def test_agents_md_names_snapshot_exception(self):
         section_six = agents_section_six()
@@ -76,6 +89,48 @@ class SnapshotRuleWordingTest(unittest.TestCase):
         self.assertNotIn("Gemini 4 Neon", agents_skill)
         positions = [agents_skill.index(item) for item in expected_lines]
         self.assertEqual(positions, sorted(positions))
+
+    def test_blind_review_skill_lists_matching_rules_before_verdict(self):
+        skill = read_repo_text(".agents/skills/blind-review/SKILL.md")
+        self.assertIn(RULE_SCOPE_COMMAND, skill)
+        self.assertIn(PLAN_PATH_PHRASE, skill)
+        self.assertIn("directly after the `Reviewed commit` line", skill)
+        self.assertIn(RULES_READ_LINE, skill)
+        self.assertLess(skill.index(RULE_SCOPE_COMMAND), skill.index("Write the verdict"))
+
+    def test_agents_md_pr_review_step_reads_matching_rules(self):
+        step_seven = agents_step("7. **Blind PR review.**")
+        self.assertIn(RULE_SCOPE_COMMAND, step_seven)
+        self.assertIn(RULES_READ_LINE, step_seven)
+
+    def test_agents_md_plan_review_step_reads_matching_rules(self):
+        step_two = agents_step("2. **Blind plan review.**")
+        self.assertIn(RULE_SCOPE_COMMAND, step_two)
+        self.assertIn(PLAN_PATH_PHRASE, step_two)
+        self.assertIn(RULES_READ_LINE, step_two)
+
+    def test_overview_blind_review_step_names_rules_read_line(self):
+        overview = read_repo_text("docs/outer-harness-overview.md")
+        step_six = line_starting_with(overview, "6. **Blind review.**")
+        self.assertIn(RULE_SCOPE_COMMAND, step_six)
+        self.assertIn(RULES_READ_LINE, step_six)
+
+    def test_orchestrate_pr_checks_rules_read_line_in_verdict(self):
+        skill = read_repo_text(".agents/skills/orchestrate-pr/SKILL.md")
+        verdict_intro = line_starting_with(skill, "Validate the reviewer report")
+        self.assertIn(RULES_READ_LINE, verdict_intro)
+
+    def test_plan_evidence_rules_name_file_and_symbol_for_current_behaviour(self):
+        rules = read_repo_text(".agents/rules/plan-evidence-rules.md")
+        self.assertIn("names the file and symbol", rules)
+
+    def test_plan_evidence_rules_match_claims_to_git_log(self):
+        rules = read_repo_text(".agents/rules/plan-evidence-rules.md")
+        self.assertIn("matches git log", rules)
+
+    def test_plan_evidence_rules_map_goals_to_named_file(self):
+        rules = read_repo_text(".agents/rules/plan-evidence-rules.md")
+        self.assertIn("maps to a named file", rules)
 
 
 if __name__ == "__main__":

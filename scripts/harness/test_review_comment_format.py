@@ -47,6 +47,12 @@ class ReviewCommentFormatTests(unittest.TestCase):
                 self.assertEqual(ok, not err and "CHANGES NEEDED" not in body, detail)
                 self.assertIn(err, detail)
 
+    def test_pass_accepts_rules_read_line_directly_after_reviewed_commit(self):
+        verdict = f"PASS\n{OPUS}\n\nReviewed commit: {HEAD}\nRules read: plan-evidence-rules.md"
+        ok, detail = self.fmt["check_verdict"](verdict, HEAD)
+        self.assertTrue(ok, detail)
+        self.assertEqual(detail, f"PASS on {HEAD}")
+
     def test_gate_one_uses_format_checker_while_legacy_checker_remains(self):
         c = {"authorAssociation": "OWNER", "createdAt": "1"}
         c["body"] = f"PASS\n\nReviewed commit: {HEAD}"
