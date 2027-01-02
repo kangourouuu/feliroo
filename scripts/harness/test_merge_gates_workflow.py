@@ -41,6 +41,14 @@ class MergeGatesWorkflowTest(unittest.TestCase):
         self.assertRegex(self.text, r"(?m)^  merge-gates:$")
         self.assertEqual(load_ci_module().CI_CHECK_NAME, "merge-gates")
 
+    def test_groups_runs_per_pull_request_and_cancels_superseded_ones(self):
+        self.assertRegex(
+            self.text,
+            r"(?m)^concurrency:\n"
+            r"  group: merge-gates-\$\{\{ github\.event\.pull_request\.number \}\}\n"
+            r"  cancel-in-progress: true$",
+        )
+
     def test_job_has_read_only_access_to_pull_requests_checks_and_actions(self):
         self.assertRegex(self.text, r"(?m)^      pull-requests: read$")
         self.assertRegex(self.text, r"(?m)^      checks: read$")
