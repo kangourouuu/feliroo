@@ -77,7 +77,8 @@ def _units(text: str, start: int, content: int, end: int) -> list[Unit]:
     blocks = _blocks(text, content, end)
     if not blocks:
         return [Unit(start, end, False, "")]
-    units = [unit for block in blocks for unit in _block_units(text, *block)]
+    units = _block_units(text, *blocks[0], start)
+    units += [unit for block in blocks[1:] for unit in _block_units(text, *block, block[0])]
     units[0] = replace(units[0], start=start)
     return units
 
@@ -86,11 +87,11 @@ def _blocks(text: str, start: int, end: int) -> list[tuple[int, int]]:
     return [(match.start(), match.end()) for match in BLOCK.finditer(text, start, end)]
 
 
-def _block_units(text: str, start: int, end: int) -> list[Unit]:
+def _block_units(text: str, start: int, end: int, origin: int) -> list[Unit]:
     block = text[start:end]
     if not block.lstrip().startswith("|"):
         return [Unit(start, end, True, "")]
-    if len(block.strip()) <= LIMIT:
+    if len(text[origin:end].strip()) <= LIMIT:
         return [Unit(start, end, False, "")]
     return _row_units(text, start, end)
 
