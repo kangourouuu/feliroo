@@ -122,14 +122,14 @@ class SplitIntoPassagesTest(unittest.TestCase):
             [passage.body for passage in passages],
             ["## Housing\n\nHousing text.", "### Rent increases\n\nRent text."],
         )
-        self.assertEqual(passages[1].heading, "Housing")
+        self.assertEqual(passages[1].heading, "Housing > Rent increases")
 
     def test_empty_heading_stays_with_the_next_heading(self):
         text = "# Housing\n\n## Rent increases\n\nRent text."
         passages = self.assert_bodies_cover_text(text)
         self.assertEqual(len(passages), 1)
         self.assertEqual(passages[0].body, text)
-        self.assertEqual(passages[0].heading, "")
+        self.assertEqual(passages[0].heading, "Housing")
 
     def test_heading_without_text_at_the_end_is_its_own_passage(self):
         text = "## Housing\n\nHousing text.\n\n## Empty"
@@ -154,14 +154,14 @@ class SplitIntoPassagesTest(unittest.TestCase):
         self.assertEqual(
             [(passage.heading, passage.body) for passage in passages],
             [
-                ("", "Housing\n=\n\nHousing text."),
-                ("Housing", "Rent increases\n-----\n\nRent text."),
+                ("Housing", "Housing\n=\n\nHousing text."),
+                ("Housing > Rent increases", "Rent increases\n-----\n\nRent text."),
             ],
         )
 
     def test_heading_of_the_same_level_replaces_the_earlier_one_in_the_path(self):
         text = "# Housing\n\n## Rent\n\nRent text.\n\n## Evictions\n\nEviction text."
-        self.assertEqual(self.assert_bodies_cover_text(text)[1].heading, "Housing")
+        self.assertEqual(self.assert_bodies_cover_text(text)[1].heading, "Housing > Evictions")
 
     def test_underline_with_other_characters_is_not_a_heading(self):
         text = "Intro text.\n\nHousing\n-- not an underline\n\nMore text."

@@ -154,7 +154,7 @@ class SplitIntoPassagesTablesTest(unittest.TestCase):
         rent_passage = next(passage for passage in passages if "The San Jose limit" in passage.body)
         self.assertEqual(rent_passage.heading, "San Jose")
         self.assertEqual(passages[-1].body, "# Sacramento\n\nSacramento text.")
-        self.assertEqual(passages[-1].heading, "")
+        self.assertEqual(passages[-1].heading, "Sacramento")
 
     def test_empty_headings_before_a_higher_heading_take_its_path(self):
         text = (
